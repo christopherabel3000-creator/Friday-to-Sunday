@@ -98,11 +98,29 @@ function fitTagFor(pk, id) {
   if (f >= .5) return " · good fit";
   return "";
 }
+// Play descriptions on the play buttons: on by default. Turned off, a button says just the play's
+// name, tag and how well it's known, and only the picked play keeps its description. Kept per device.
+let playDescOn = true;
+try { playDescOn = localStorage.getItem("friday-to-sunday-desc") !== "off"; } catch (e) { /* on */ }
+function togglePlayDesc() { playDescOn = !playDescOn; try { localStorage.setItem("friday-to-sunday-desc", playDescOn ? "on" : "off"); } catch (e) { /* this visit only */ } }
+const showDesc = picked => playDescOn || picked;
+// Without its description, a screen reader hears the play's name first: "Inside Run. Run, solid 74"
+const shortLabel = (on, nm, tag) => on ? ` aria-label="${esc(`${nm}. ${tag.replace(/ · /g, ", ")}`)}"` : "";
+const descBtn = () => `<button class="linkbtn" data-a="pdesc" aria-pressed="${playDescOn}">Play descriptions ${playDescOn ? "on" : "off"}</button>`;
+// The call sheet's filters: by side, the first is everything (Milestone 9)
+const CALL_FLTS = { off: [["all", "All"], ["gp", "Game plan"], ["run", "Run"], ["pass", "Pass"]], def: [["all", "All"], ["gp", "Game plan"], ["front", "Front"], ["cov", "Coverage"], ["pres", "Pressure"]] };
+const CALL_FLT_TAG = { front: "Front", cov: "Coverage", pres: "Pressure" };
+function callFltOf(side) { const f = (S.callFlt || {})[side]; return CALL_FLTS[side].some(x => x[0] === f) ? f : "all"; }
+function callFltFits(f, id, isOff) {
+  if (f === "all" || f === "gp") return true;
+  if (isOff) return !!OFFP[id] && OFFP[id].kind === f;
+  return !!DEFP[id] && DEFP[id].tag === CALL_FLT_TAG[f];
+}
 // At the line: the offense reads the defense's look and can change the play once
 function vLOS() {
   const o = S.poss, d = 1 - o, tm = S.teams[o], L = LOOKS[S.look.d], cur = OFFP[S.offCall];
-  const card = id => `<button class="play" data-a="audpick" data-v="${id}" aria-pressed="${S.audSel === id}">
-      <span class="tag">${OFFP[id].tag + fitTagFor(S.offPkg, id) + styleTag(true, id, o) + masteryTag(o, id)}</span><span class="sr-only">. </span><span class="nm">${OFFP[id].name}</span><span class="sr-only">. </span><span class="ds">${OFFP[id].desc}</span></button>`;
+  const card = id => `<button class="play" data-a="audpick" data-v="${id}" aria-pressed="${S.audSel === id}"${shortLabel(!showDesc(S.audSel === id), OFFP[id].name, OFFP[id].tag + fitTagFor(S.offPkg, id) + styleTag(true, id, o) + masteryTag(o, id))}>
+      <span class="tag">${OFFP[id].tag + fitTagFor(S.offPkg, id) + styleTag(true, id, o) + masteryTag(o, id)}</span><span class="sr-only">. </span><span class="nm">${OFFP[id].name}</span>${showDesc(S.audSel === id) ? `<span class="sr-only">. </span><span class="ds">${OFFP[id].desc}</span>` : ""}</button>`;
   const to = S.audSel && OFFP[S.audSel];
   return `${board()}
     <div style="--team:${tm.color};display:grid;gap:14px">
@@ -117,7 +135,7 @@ function vLOS() {
       ${S.look.flag ? `<p class="audnote">Your staff thinks this look is a disguise. They're showing something they aren't playing.</p>` : ""}
       <div class="mycall"><span class="eyebrow">Your call · ${OFF_PKGS[S.offPkg].short}</span><span class="nm">${cur.name}${S.offSide ? " · Sideline" : ""}</span></div>
       ${S.offSide ? `<p class="muted" style="font-size:14px">Checking to a play without a sideline version (Inside Run, Tackle Eligible) drops the sideline call.</p>` : ""}
-      <p class="sechead">Check to</p>
+      <p class="sechead" role="heading" aria-level="3">Check to</p>${descBtn()}
       <div class="plays">${audIds().map(card).join("")}</div>
       <div class="lockbar two">
         ${to ? `<button class="btn team" data-a="audible">Audible to ${esc(to.name)}</button>` : ""}
@@ -137,7 +155,13 @@ function vCall() {
   // The scheme's own plays have their own heading, so a screen reader reaches them as one group
   // (and the game plan's featured plays come first, under their own heading: gameplan.js)
   const gpIds = planFirst(t, isOff ? "off" : "def", allIds), gpLean = gpIds.length ? leanNow(t, isOff ? "off" : "def") : "bal";
-  const ids = allIds.filter(id => !isSchemeId(id) && !gpIds.includes(id)), schIds = allIds.filter(id => isSchemeId(id) && !gpIds.includes(id));
+  const side = isOff ? "off" : "def", flt = kickUnit ? "all" : callFltOf(side), fits = id => callFltFits(flt, id, isOff);
+  const gpShow = gpIds.filter(fits);
+  const ids = flt === "gp" ? [] : allIds.filter(id => !isSchemeId(id) && !gpIds.includes(id) && fits(id)), schIds = flt === "gp" ? [] : allIds.filter(id => isSchemeId(id) && !gpIds.includes(id) && fits(id));
+  const fltRow = kickUnit || !allIds.length ? "" : `<p class="sechead" role="heading" aria-level="3">Show</p>
+    <div class="seg wrap" role="group" aria-label="Show">${CALL_FLTS[side].map(([k, l]) => `<button data-a="cflt" data-v="${k}" aria-pressed="${flt === k}">${l}</button>`).join("")}</div>
+    ${descBtn()}
+    ${flt !== "all" && !gpShow.length && !ids.length && !schIds.length ? `<p class="muted pkdesc">${esc(flt === "gp" ? (gpIds.length ? "" : `No game plan ${isOff ? "plays" : "calls"} fit here. Tap All to see the rest.`) : `No ${CALL_FLTS[side].find(x => x[0] === flt)[1].toLowerCase()} ${isOff ? "plays" : "calls"} here. Tap All to see the rest.`)}</p>` : ""}`;
   const schName = isOff ? OFF_STYLES[offStyleOf(t)].name : DEF_STYLES[defStyleOf(t)].name;
   const fitTag = id => (isOff ? fitTagFor(pk, id) : "") + styleTag(isOff, id, t) + masteryTag(t, id);
   const pkgBook = isOff ? { ...OFF_PKGS, ...ST_PKGS } : DEF_PKGS;
@@ -148,24 +172,24 @@ function vCall() {
     ? `<p class="banner">No huddle. Personnel is locked: ${isOff ? "you stay" : "you're stuck"} in <b>${pkgBook[S.nhLock[isOff ? "off" : "def"]].name}</b>${isOff && stIds.length ? ", unless you send out the kicking unit" : ""}.</p>` : "";
   const fgNote = isOff && S.down < 4 && stIds.includes("fgu") ? (hsOT() ? "In overtime you can kick on any down." : otFgWins() ? "A field goal wins it, so you can send out the field goal unit on any down." : "") : "";
   const goNote = isOff && S.down === 4 && !S.twoPt ? fourthDownNote(t) : "";
-  const pkgPicker = `<p class="sechead">${isOff ? "Personnel" : "Your package"}</p>${lockNote}
+  const pkgPicker = `<p class="sechead" role="heading" aria-level="3">${isOff ? "Personnel" : "Your package"}</p>${lockNote}
     ${regIds.length > 1 || stIds.length ? `<div class="pkgs ${isOff && regIds.length > 1 ? "" : "two"}">${regIds.map(pkgBtn).join("")}</div>` : ""}
-    ${stIds.length ? `<p class="sechead">Special teams unit</p>${fgNote ? `<p class="muted pkdesc">${fgNote}</p>` : ""}<div class="pkgs two">${stIds.map(pkgBtn).join("")}</div>` : ""}
+    ${stIds.length ? `<p class="sechead" role="heading" aria-level="3">Special teams unit</p>${fgNote ? `<p class="muted pkdesc">${fgNote}</p>` : ""}<div class="pkgs two">${stIds.map(pkgBtn).join("")}</div>` : ""}
     <p class="muted pkdesc">${esc(pkgBook[pk].desc)}${isOff && S.down === 4 && !S.twoPt && stIds.length ? " The defense sees who runs onto the field before they call it." : ""}</p>
     ${goNote ? `<p class="banner">${esc(goNote)}</p>` : ""}
     ${!kickUnit ? `<p class="muted onfield">On the field: ${esc(onFieldLine(t, pk))}.</p><button class="linkbtn" data-a="lineup">Change the lineup</button>` : ""}`;
   const theirPkg = !isOff && S.offPkg ? `<p class="banner">${esc(tname(S.poss))} ${isST(S.offPkg)
       ? `sent out the <b>${ST_PKGS[S.offPkg].name.toLowerCase()}</b> (${ST_PKGS[S.offPkg].who}). They're lining up to kick, but it could be a fake.`
       : `are in <b>${OFF_PKGS[S.offPkg].name}</b> (${OFF_PKGS[S.offPkg].who}).${S.down === 4 && !S.twoPt && !hsOT() ? " They kept the offense on the field: they're going for it." : ""} Their play is hidden.`}</p>` : "";
-  const card = (id, nm, tag, ds, extra) => `<button class="play ${extra || ""}" data-a="pick" data-v="${id}" aria-pressed="${S.sel === id}">
-      <span class="tag">${tag}</span><span class="sr-only">. </span><span class="nm">${nm}</span><span class="sr-only">. </span><span class="ds">${ds}</span></button>`;
+  const card = (id, nm, tag, ds, extra, playCard) => `<button class="play ${extra || ""}" data-a="pick" data-v="${id}" aria-pressed="${S.sel === id}"${shortLabel(playCard && !showDesc(S.sel === id), nm, tag)}>
+      <span class="tag">${tag}</span><span class="sr-only">. </span><span class="nm">${nm}</span>${!playCard || showDesc(S.sel === id) ? `<span class="sr-only">. </span><span class="ds">${ds}</span>` : ""}</button>`;
   let st = "";
   if (isOff && !kickUnit && kneelAvailable()) {
-    st += `<p class="sechead">Run out the clock</p><div class="plays">` +
+    st += `<p class="sechead" role="heading" aria-level="3">Run out the clock</p><div class="plays">` +
       card("kneel", "Kneel down", "Clock", `Take a knee. Lose a yard and let about 40 seconds run off. ${esc(tname(1 - S.poss))} have no timeouts left.`, "st") + `</div>`;
   }
   if (kickUnit) {
-    st += `<p class="sechead">Kick</p><div class="plays">`;
+    st += `<p class="sechead" role="heading" aria-level="3">Kick</p><div class="plays">`;
     if (pk === "punt") {
       const pc = (k, nm, ds) => `<button class="play st" data-a="pick" data-v="punt" data-k="${k}" aria-pressed="${S.sel === "punt" && (S.selPunt || "normal") === k}">
         <span class="tag">Kick</span><span class="nm">${nm}</span><span class="ds">${ds}</span></button>`;
@@ -176,13 +200,13 @@ function vCall() {
         pc("boom", "Boom It", `Kick it as far as ${esc(P.last)} can, about ${avg + 6} yards. Flips the field when you're backed up, but it outkicks the coverage, so big returns happen, and from too close it sails into the end zone.`);
     }
     else { const k = kickDist(), fck = fcKickNow(); st += card("fg", `${k}-yd ${fck ? "fair-catch kick" : "field goal"}`, "Kick", `${fck ? "A free kick at the goal from the spot of the fair catch: nobody can rush it. " : ""}${esc(kickerOf(t).last)} makes it about ${Math.round(fgProbFor(t, k) * 100)}% of the time from here.`, "st"); }
-    st += `</div><p class="sechead">Trick play</p><div class="plays">`;
+    st += `</div><p class="sechead" role="heading" aria-level="3">Trick play</p><div class="plays">`;
     if (pk === "punt") st += card("fp", "Fake Punt", "Trick", "Line up to punt, then run or throw for the first down. Deadly if they sell out for the kick.", "st");
     else st += card("ffg", "Fake Field Goal", "Trick", "The holder keeps it. Works if they rush the kick, gets stuffed if they don't.", "st");
     st += `</div>`;
   }
   if (!isOff && isST(S.offPkg)) {
-    st += `<p class="sechead">Special teams</p><div class="plays">`;
+    st += `<p class="sechead" role="heading" aria-level="3">Special teams</p><div class="plays">`;
     st += card("blk", DEFP.blk.name, DEFP.blk.tag, DEFP.blk.desc, "st");
     if (S.offPkg === "punt") st += card("ret", DEFP.ret.name, DEFP.ret.tag, DEFP.ret.desc, "st");
     st += `</div>`;
@@ -193,7 +217,7 @@ function vCall() {
   const disgNow = canDisg && !!S.disgOn && !!realCall, fakeLook = disgNow && lookIdsFor(realCall).includes(S.disgSel) ? S.disgSel : null;
   const lookCard = id => `<button class="play" data-a="dlook" data-v="${id}" aria-pressed="${fakeLook === id}">
       <span class="tag">Look</span><span class="sr-only">. </span><span class="nm">${LOOKS[id].name}</span><span class="sr-only">. </span><span class="ds">${LOOKS[id].hint}</span></button>`;
-  const disgPicker = canDisg ? `<p class="sechead">Pre-snap look</p>
+  const disgPicker = canDisg ? `<p class="sechead" role="heading" aria-level="3">Pre-snap look</p>
       <div class="seg" role="group" aria-label="Pre-snap look">
         <button data-a="disg" data-v="0" aria-pressed="${!S.disgOn}">Show it<span class="sr-only">. </span><br><small class="muted">Line up in your real look</small></button>
         <button data-a="disg" data-v="1" aria-pressed="${!!S.disgOn}">Disguise it<span class="sr-only">. </span><br><small class="muted">Show something else</small></button>
@@ -201,9 +225,9 @@ function vCall() {
       <p class="muted pkdesc">${S.disgOn
         ? (realCall ? "Pick the look to show. A good fake can bait the offense into a bad audible, but rotating late leaves you a step slow at the snap: a small edge for the offense." : "Pick your call first, then the look to show.")
         : "The offense sees how you really line up. No cost, but a sharp offense will read it and check to a better play."}</p>
-      ${disgNow ? `<p class="sechead">Show them</p><div class="plays">${lookIdsFor(realCall).map(lookCard).join("")}</div>
+      ${disgNow ? `<p class="sechead" role="heading" aria-level="3">Show them</p><div class="plays">${lookIdsFor(realCall).map(lookCard).join("")}</div>
       ${fakeLook ? "" : `<p class="muted pkdesc">No look picked: a random one is shown.</p>`}` : ""}` : "";
-  const sideToggle = canSide ? `<p class="sechead">Clock</p>
+  const sideToggle = canSide ? `<p class="sechead" role="heading" aria-level="3">Clock</p>
       <button class="btn ghost" data-a="side" aria-pressed="${sideNow}" ${sideOn(S.sel) ? "" : "disabled"} style="width:100%">${sideNow ? "Sideline: get out of bounds ✓" : "Run it to the sideline"}<span class="sr-only">. </span><br><small style="font-family:var(--body);font-weight:500;font-size:14px;text-transform:none">${sideOn(S.sel) || !S.sel ? "Stops the clock on most gains. Fewer yards, and Cover 2 sits on short throws to the sideline." : "Not available on this play."}</small></button>` : "";
   const selName = S.sel ? (S.sel === "punt" ? puntName(S.selPunt) : S.sel === "fg" ? "Field goal" : S.sel === "kneel" ? "Kneel down" : S.sel === "fp" ? "Fake punt" : S.sel === "ffg" ? "Fake field goal" : book[S.sel].name) : "";
   return `${board()}
@@ -220,12 +244,13 @@ function vCall() {
       ${liveField()}
       ${theirPkg}
       ${pkgPicker}
-      ${gpIds.length ? `<p class="sechead">Game plan</p>${gpLean !== "bal" ? `<p class="muted pkdesc">${esc(`Your lean here: ${GP_LEANS[isOff ? "off" : "def"].find(x => x[0] === gpLean)[1].toLowerCase()}.`)}</p>` : ""}
-      <div class="plays">${gpIds.map(id => card(id, book[id].name, book[id].tag + fitTag(id), book[id].desc)).join("")}</div>` : ""}
-      ${ids.length ? `<p class="sechead">${isOff ? "Plays" : "Calls"}</p>
-      <div class="plays">${ids.map(id => card(id, book[id].name, book[id].tag + fitTag(id), book[id].desc)).join("")}</div>` : ""}
-      ${schIds.length ? `<p class="sechead">${esc(schName)} ${isOff ? "plays" : "calls"}</p>
-      <div class="plays">${schIds.map(id => card(id, book[id].name, book[id].tag + fitTag(id), book[id].desc)).join("")}</div>` : ""}
+      ${fltRow}
+      ${gpShow.length ? `<p class="sechead" role="heading" aria-level="3">Game plan</p>${gpLean !== "bal" ? `<p class="muted pkdesc">${esc(`Your lean here: ${GP_LEANS[isOff ? "off" : "def"].find(x => x[0] === gpLean)[1].toLowerCase()}.`)}</p>` : ""}
+      <div class="plays">${gpShow.map(id => card(id, book[id].name, book[id].tag + fitTag(id), book[id].desc, "", true)).join("")}</div>` : ""}
+      ${ids.length ? `<p class="sechead" role="heading" aria-level="3">${isOff ? "Plays" : "Calls"}</p>
+      <div class="plays">${ids.map(id => card(id, book[id].name, book[id].tag + fitTag(id), book[id].desc, "", true)).join("")}</div>` : ""}
+      ${schIds.length ? `<p class="sechead" role="heading" aria-level="3">${esc(schName)} ${isOff ? "plays" : "calls"}</p>
+      <div class="plays">${schIds.map(id => card(id, book[id].name, book[id].tag + fitTag(id), book[id].desc, "", true)).join("")}</div>` : ""}
       ${st}
       ${sideToggle}
       ${disgPicker}

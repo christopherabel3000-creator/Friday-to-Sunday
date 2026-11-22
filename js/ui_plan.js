@@ -28,14 +28,14 @@ function vGamePlan() {
       const counts = st.known && i >= 0 && i >= st.n ? " Doesn't count this week." : "";
       return `<li><button class="rowbtn" data-a="gpick" data-s="${side}" data-v="${id}" aria-pressed="${i >= 0}">${esc(`${playName(id)}, ${masteryWord(v)} ${v}${i >= 0 ? `. Featured, ${ordWord(i)}` : ""}${b.length ? `. Beats their ${andList(b.map(playName))}` : ""}.${counts}`)}</button></li>`;
     };
-    const leans = st.known && !st.lean ? "" : `<p class="sechead">Situation leans</p>${GP_BUCKETS.map(([b, nm]) => `<div role="group" aria-label="${nm}"><span class="eyebrow" aria-hidden="true">${nm}</span><div class="seg">
+    const leans = st.known && !st.lean ? "" : `<p class="sechead" role="heading" aria-level="4">Situation leans</p>${GP_BUCKETS.map(([b, nm]) => `<div role="group" aria-label="${nm}"><span class="eyebrow" aria-hidden="true">${nm}</span><div class="seg">
         ${GP_LEANS[side].map(([k, l]) => `<button data-a="glean" data-s="${side}" data-b="${b}" data-v="${k}" aria-pressed="${p.lean[side][b] === k}">${l}</button>`).join("")}</div></div>`).join("")}`;
     const exp = expectLines(side);
     return `<section class="panel"><h3>${side === "off" ? "Offense" : "Defense"}</h3>
       <p>${esc(on.length ? `Featured ${word}: ${andList(on.map(playName))}.` : `No featured ${word}.`)}</p>
       <ul class="roster">${ids.map(row).join("")}</ul>
       ${leans}
-      <p class="sechead">What they expect from you</p>${exp.length ? `<ul class="hlist">${exp.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="muted">No film of your ${side === "off" ? "offense" : "defense"} yet.</p>`}
+      <p class="sechead" role="heading" aria-level="4">What they expect from you</p>${exp.length ? `<ul class="hlist">${exp.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="muted">No film of your ${side === "off" ? "offense" : "defense"} yet.</p>`}
     </section>`;
   };
   const sides = role === "oc" ? ["off"] : role === "dc" ? ["def"] : ["off", "def"];
@@ -59,7 +59,7 @@ function halfPlanPanel() {
   const sec = sd => {
     const on = p[sd] || [], open = left > 0 && on.length < p.n, book = sd === "off" ? offBook(t) : defBook(t);
     const btn = id => { const v = Math.round(masteryOf(t, id)); return `<li><button class="rowbtn" data-a="gpswap" data-s="${sd}" data-v="${id}" aria-pressed="${on.includes(id)}">${esc(`${playName(id)}, ${masteryWord(v)} ${v}${on.includes(id) ? ". Featured" : ""}`)}</button></li>`; };
-    return `<p class="sechead">${sd === "off" ? "Offense" : "Defense"}</p><ul class="roster">${on.map(btn).join("")}${open ? book.filter(id => !on.includes(id)).map(btn).join("") : ""}</ul>`;
+    return `<p class="sechead" role="heading" aria-level="4">${sd === "off" ? "Offense" : "Defense"}</p><ul class="roster">${on.map(btn).join("")}${open ? book.filter(id => !on.includes(id)).map(btn).join("") : ""}</ul>`;
   };
   return `<section class="panel"><h3>Your game plan</h3>
     <p class="muted">${esc(`Tap a featured play to take it off. With a spot open, tap another to feature it: ${left ? `${plural(left, "swap")} left` : "no swaps left"}.`)}</p>

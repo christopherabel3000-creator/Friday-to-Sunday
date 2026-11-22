@@ -133,6 +133,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .seg { display: flex; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { flex: 1; appearance: none; border: 0; background: transparent; padding: 10px 6px; font-weight: 600; font-size: 15px; }
 .seg button + button { border-left: 1.5px solid var(--line); }
+.seg.wrap { flex-wrap: wrap; }
+.seg.wrap button { min-width: 25%; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .blockrow { display: grid; gap: 6px; }
 .blockrow .seg button { font-size: 20px; padding: 8px 6px; }

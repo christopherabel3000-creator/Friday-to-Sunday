@@ -903,6 +903,8 @@ function act(a, ds) {
       if (isOff && S.sel && !offCallsFor(ds.v).includes(S.sel)) { S.sel = null; S.selSide = false; }
       break;
     }
+    case "cflt": if (inGame && S.phase === "call" && CALL_FLTS[S.side] && CALL_FLTS[S.side].some(x => x[0] === ds.v)) S.callFlt = Object.assign({}, S.callFlt, { [S.side]: ds.v }); break;
+    case "pdesc": togglePlayDesc(); break;
     case "lock": if (inGame && S.phase === "call") { lock(); scrollTop(); } break;
     case "cont": if (inGame && S.phase === "result") { cont(); scrollTop(); } break;
     // A coordinator and his head coach: asking to go for it, and how the other side's plays are told

@@ -1058,6 +1058,14 @@ One screen, reached from the week screen once practice is held, next to the scou
 - What they expect from you: your season film (the one each coach starts a game with), by situation: the run or pass share and the most-used play on offense, the pressure or coverage share and the most-used call on defense.
 - Balance (400 computer games, both teams planning): high school 37.1 points a game, college 52.5, pros 52.8. While checking this, Milestone 7's tempo turned out to add about 3 snaps a team and 4 points a game in college with the computer going up-tempo as often as first set, so the computer's tempo was cut to 15 percent of snaps for the Air Raid, 8 for West Coast, 4 for Balanced and 2 for the rest. College is back at its old level; the pros are about 2 points a game over theirs (50.8), to watch.
 
+## Call sheet filters and short play names
+
+Built November 22, 2026, because scheme plays and the game plan made the call sheet long to scroll through, most of all with a screen reader.
+
+- Filters (Christopher's choice): a "Show" row above the plays. Offense: All, Game plan, Run, Pass. Defense: All, Game plan, Front, Coverage, Pressure. Run and Pass go by each play's kind; Front, Coverage and Pressure go by each call's tag. A filter works across every group (game plan, base, scheme), and Game plan shows only the featured plays. Kicking units, kneel downs and special teams calls always show. The filter stays put from snap to snap, for each side, until you change it. When nothing fits, a line says so and points to All.
+- Play descriptions: a switch on the call sheet and the audible screen, kept per device. Turned off, a play's button says only its name, tag, fit and how well it's known, with the name read first ("Inside Run. Run, solid 74"), and only the picked play keeps its description.
+- Real headings: the call sheet's group labels, the audible screen's "Check to", and the game plan screen's labels are headings to a screen reader now, so the H key and the headings rotor can jump between groups. They were styled like headings but were plain text before.
+
 ## The world
 
 - A fictional state with six classes, from 1A (the smallest schools) to 6A (the largest). Bigger schools have more students to draw players from. All six arrive in Milestone 3a.
