@@ -135,12 +135,13 @@ function vLOS() {
       ${S.look.flag ? `<p class="audnote">Your staff thinks this look is a disguise. They're showing something they aren't playing.</p>` : ""}
       <div class="mycall"><span class="eyebrow">Your call · ${OFF_PKGS[S.offPkg].short}</span><span class="nm">${cur.name}${S.offSide ? " · Sideline" : ""}</span></div>
       ${S.offSide ? `<p class="muted" style="font-size:14px">Checking to a play without a sideline version (Inside Run, Tackle Eligible) drops the sideline call.</p>` : ""}
-      <p class="sechead" role="heading" aria-level="3">Check to</p>${descBtn()}
+      <p class="sechead" role="heading" aria-level="3">Check to</p>
       <div class="plays">${audIds().map(card).join("")}</div>
       <div class="lockbar two">
         ${to ? `<button class="btn team" data-a="audible">Audible to ${esc(to.name)}</button>` : ""}
         <button class="btn ${to ? "ghost" : "team"}" data-a="snap">Run ${esc(cur.name)}</button>
       </div>
+      ${descBtn()}
     </div>`;
 }
 // Typical punt for this team's punter
@@ -160,8 +161,8 @@ function vCall() {
   const ids = flt === "gp" ? [] : allIds.filter(id => !isSchemeId(id) && !gpIds.includes(id) && fits(id)), schIds = flt === "gp" ? [] : allIds.filter(id => isSchemeId(id) && !gpIds.includes(id) && fits(id));
   const fltRow = kickUnit || !allIds.length ? "" : `<p class="sechead" role="heading" aria-level="3">Show</p>
     <div class="seg wrap" role="group" aria-label="Show">${CALL_FLTS[side].map(([k, l]) => `<button data-a="cflt" data-v="${k}" aria-pressed="${flt === k}">${l}</button>`).join("")}</div>
-    ${descBtn()}
-    ${flt !== "all" && !gpShow.length && !ids.length && !schIds.length ? `<p class="muted pkdesc">${esc(flt === "gp" ? (gpIds.length ? "" : `No game plan ${isOff ? "plays" : "calls"} fit here. Tap All to see the rest.`) : `No ${CALL_FLTS[side].find(x => x[0] === flt)[1].toLowerCase()} ${isOff ? "plays" : "calls"} here. Tap All to see the rest.`)}</p>` : ""}`;
+    ${descBtn()}`;
+  const fltNote = `${flt !== "all" && !gpShow.length && !ids.length && !schIds.length ? `<p class="muted pkdesc">${esc(flt === "gp" ? (gpIds.length ? "" : `No game plan ${isOff ? "plays" : "calls"} fit here. Pick All, under the lock-in button, to see the rest.`) : `No ${CALL_FLTS[side].find(x => x[0] === flt)[1].toLowerCase()} ${isOff ? "plays" : "calls"} here. Pick All, under the lock-in button, to see the rest.`)}</p>` : ""}`;
   const schName = isOff ? OFF_STYLES[offStyleOf(t)].name : DEF_STYLES[defStyleOf(t)].name;
   const fitTag = id => (isOff ? fitTagFor(pk, id) : "") + styleTag(isOff, id, t) + masteryTag(t, id);
   const pkgBook = isOff ? { ...OFF_PKGS, ...ST_PKGS } : DEF_PKGS;
@@ -244,7 +245,7 @@ function vCall() {
       ${liveField()}
       ${theirPkg}
       ${pkgPicker}
-      ${fltRow}
+      ${fltNote}
       ${gpShow.length ? `<p class="sechead" role="heading" aria-level="3">Game plan</p>${gpLean !== "bal" ? `<p class="muted pkdesc">${esc(`Your lean here: ${GP_LEANS[isOff ? "off" : "def"].find(x => x[0] === gpLean)[1].toLowerCase()}.`)}</p>` : ""}
       <div class="plays">${gpShow.map(id => card(id, book[id].name, book[id].tag + fitTag(id), book[id].desc, "", true)).join("")}</div>` : ""}
       ${ids.length ? `<p class="sechead" role="heading" aria-level="3">${isOff ? "Plays" : "Calls"}</p>
@@ -255,6 +256,7 @@ function vCall() {
       ${sideToggle}
       ${disgPicker}
       <div class="lockbar"><button class="btn team" data-a="lock" ${S.sel ? "" : "disabled"}>${S.sel ? `Lock in ${esc(selName)}${sideNow ? " · Sideline" : ""}${disgNow ? ` · Disguised${fakeLook ? " as " + esc(LOOKS[fakeLook].name.toLowerCase()) : ""}` : ""}` : "Pick a call"}</button></div>
+      ${fltRow}
     </div>`;
 }
 
