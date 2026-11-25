@@ -118,3 +118,10 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 ## Encryption
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
+
+## Version 1.1: What's New (4,000 characters)
+
+Calling plays is faster and easier to follow.
+- Filters on the call sheet: on offense, All, Game plan, Run or Pass; on defense, All, Game plan, Front, Coverage or Pressure. Your filter stays put from snap to snap.
+- A Play descriptions switch shortens each play button to its name, tag and mastery. The setting is remembered on your device.
+- The call sheet, audible and game plan sections are now real headings, so VoiceOver users can jump straight to them.
