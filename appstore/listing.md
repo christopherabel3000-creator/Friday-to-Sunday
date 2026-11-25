@@ -53,7 +53,7 @@ football,coach,coaching,career,high school,college,simulation,play calling,voice
 - Marketing URL: (optional, leave blank)
 - Privacy policy URL: https://christopherabel3000-creator.github.io/Friday-to-Sunday/privacy.html
 - Copyright: 2026 Christopher Abel
-- Version: 1.0
+- Version: 1.0 (1.1 submitted Nov 25 2026 with .github/workflows/submit.yml)
 
 ## Screenshots
 
