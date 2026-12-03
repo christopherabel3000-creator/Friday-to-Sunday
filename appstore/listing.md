@@ -119,6 +119,15 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.2: What's New (4,000 characters)
+
+Ideas from players, built in.
+- Your worlds: every career in a world gets the same high schools, colleges and pro teams, with the names you've given them. Download a world or copy its code to keep it or share it with other players.
+- Up to five careers at once, from Your careers on the main menu. Switching puts the one you're playing away first.
+- Coaches have an age that goes up every season.
+- Retire your coach from his page. The next coach starts at a small high school in the same world, and every coach you've had is on the new coaches page.
+- Join the Friday to Sunday Discord from the main menu to talk with other players.
+
 ## Version 1.1: What's New (4,000 characters)
 
 Calling plays is faster and easier to follow.

@@ -114,6 +114,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 
 /* Buttons */
 .btn { appearance: none; border: 0; border-radius: 8px; padding: 14px 18px; font-family: var(--display); font-weight: 800; font-size: 21px; letter-spacing: .03em; text-transform: uppercase; background: var(--ink); color: var(--paper); width: 100%; }
+a.btn { display: block; box-sizing: border-box; text-align: center; text-decoration: none; }
 .btn.team { background: var(--team); color: #fff; }
 .btn:disabled { opacity: .35; cursor: not-allowed; }
 .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); font-size: 17px; padding: 10px 14px; }

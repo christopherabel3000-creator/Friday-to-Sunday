@@ -4,6 +4,9 @@ const SAVE_KEY = "friday-to-sunday-v1";
 // Version of the game code. Raise it by 1 with every release (GitHub Pages and itch.io together).
 // Saves record it, so older saves can be upgraded when they load.
 const BUILD = 21;
+// The players' Discord server and the contact form (main menu, How to play, support page)
+const DISCORD_URL = "https://discord.gg/AJyaS2CdY";
+const CONTACT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc91eMuUMB3YPctlmEdd_t9hAssYmMKs3LLN4PpvJBwI7OUrg/viewform";
 
 /* ---------- The app ---------- */
 // APP holds everything outside the game itself:
@@ -247,6 +250,11 @@ function vHome() {
       <span class="eyebrow">Saves</span>
       <p class="muted">The game saves on this device as you play. Save to the cloud or keep a save code to play on another device.</p>
       <button class="btn ghost" data-a="saves">Cloud saves and save codes</button>
+    </section>
+    <section class="panel">
+      <span class="eyebrow">Players</span>
+      <p class="muted">Talk about the game with other players, share worlds, and suggest what comes next.</p>
+      <div class="choices"><a class="btn ghost" href="${DISCORD_URL}" target="_blank" rel="noopener">Join the Discord</a><a class="btn ghost" href="${CONTACT_URL}" target="_blank" rel="noopener">Send feedback</a></div>
     </section>
     <section class="panel">
       <span class="eyebrow">Careers and worlds</span>
@@ -539,6 +547,7 @@ function vHelp() {
       "Your coach gets a year older every season. His age never changes his ratings or his jobs.",
       "Retire from your coach's page, any time. The season and the offseason finish first. Then he goes on the coaches page, and the next coach starts at a small 1A high school in the same world, with every school where it stands."
     ]))}
+    ${sec("Other players", `<p>Join the <a href="${DISCORD_URL}" target="_blank" rel="noopener">Friday to Sunday Discord</a> to talk about the game, share your worlds, and suggest what comes next. Bugs and ideas can also go through the <a href="${CONTACT_URL}" target="_blank" rel="noopener">contact form</a>.</p>`)}
     ${sec("Saves", ul([
       "The game saves on this device after every tap.",
       "Save to the cloud to get a 12-character cloud save code. Enter it on another device to load your game there. Anyone with the code can load or replace that save, so keep it like a password.",
