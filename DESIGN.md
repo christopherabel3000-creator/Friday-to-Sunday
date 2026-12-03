@@ -1058,6 +1058,57 @@ One screen, reached from the week screen once practice is held, next to the scou
 - What they expect from you: your season film (the one each coach starts a game with), by situation: the run or pass share and the most-used play on offense, the pressure or coverage share and the most-used call on defense.
 - Balance (400 computer games, both teams planning): high school 37.1 points a game, college 52.5, pros 52.8. While checking this, Milestone 7's tempo turned out to add about 3 snaps a team and 4 points a game in college with the computer going up-tempo as often as first set, so the computer's tempo was cut to 15 percent of snaps for the Air Raid, 8 for West Coast, 4 for Balanced and 2 for the rest. College is back at its old level; the pros are about 2 points a game over theirs (50.8), to watch.
 
+## Milestone 9: your worlds, five careers, and a coach's whole life
+
+Designed December 3, 2026, from a player's suggestions on the contact form: keep the world (every high school, college and pro team) apart from any one career, so a world you've named can be used again and shared, and give coaches an age and a retirement, with a page of every coach who has worked in a world, before the next coach starts at the bottom.
+
+### Christopher's decisions (December 3, 2026)
+
+- After a coach retires, the next coach starts in the same world as it is then: the years keep going, and the retired coach's records stay.
+- Age is just a number: it goes up every season and shows on the coach's page, but it never changes ratings or jobs, and there's no forced retirement. A coach retires when you say so.
+- A saved world is the same schools plus your names: every career in it gets the same high schools, colleges, conferences and pro teams, with the names, mascots and abbreviations you gave them. It can be downloaded as a file or copied as a code, and loaded on another device or by another player.
+- Five careers can be kept at once.
+
+### Worlds
+
+- Every world is built from one number, its seed, so the same seed always makes the same state, college world and pro league. A saved world is its seed, its name and its names list.
+- Starting a career, you pick a world: one of yours, or a brand-new one (which is saved as a new world, World 2, World 3 and so on, to rename). Two careers in one world start with the same schools, each in a district picked at random, and each world then goes its own way as the seasons are played.
+- Names belong to a world now. Renaming a school in a career renames it in that career's world, so every career in the world, and the world's file, gets the name. Before this, one names list covered every career on the device: it becomes the names of the world of the career you have now, called My world.
+- The Worlds screen, from the main menu: each world with its name (a box to rename it), how many names it has, and which careers use it; Download the world file; Copy the world code; Delete (only a world no career uses, with a second tap). Below them, Load a world: paste a world code or open a world file. A world code is FTW1Z. and the world gzipped, in base64, like a save code (FTW1. without compression). A world loaded twice is the same world: loading it again updates its names.
+- Loading a save code or a cloud save brings its world: a world this device doesn't have yet is added with the save's names, and one it has keeps the names typed here and gains the ones it didn't have, as names did before.
+
+### Five careers
+
+- The Careers screen, from the main menu: five slots. A slot with a career shows its coach, his age, his school, the year, the world and when it was last played, with Play this career (or Playing now) and Delete this career (two taps). An empty slot has Start a new career here.
+- The career being played is the save the game has always kept. Switching careers puts it away in its slot first, then brings the other one out, so nothing is lost. Each slot keeps its own exhibition, game in progress and cloud save code.
+- A save from before this milestone is the career in slot 1.
+- Start a new career (on the main menu and the season summary) still starts over in the slot you're in, after a second tap, keeping the old career as the backup on the saves screen.
+
+### Age
+
+- Creating a coach, you set his age, 22 to 75 (30 to start). The game keeps the year he was born, so his age goes up a year with every season. A coach from before this milestone is 35 in his first season; his age can be changed on his page, as his name can.
+- His age is on his page, the main menu, the Careers screen and the coaches page. It never changes a rating, a job offer or anything else.
+
+### Retirement
+
+- On your coach's page: Retire at the end of this season (two taps), and once it's set, Keep coaching instead. It can be set any time, and it takes effect when the year turns over, after the offseason, so the season and the offseason finish as they would.
+- When the year turns, your coach's last school hires a new coach (a coordinator just leaves), and the coach goes on the coaches page. Then you create the next coach: name, background, age and schemes, as for a new career, but in the same world. He starts at the bottom: eight 1A schools in a district picked at random, in the year that's just starting, and you pick one. His XP, ratings, reputation and money start fresh.
+
+### The coaches page
+
+- From the main menu and your coach's page: every coach in this career's world, the one coaching now first, then the retired ones, most recent first. Each with his background, his years (first season to last), his age when he retired (or now), seasons, record, titles, the schools he coached, career earnings, and Season by season to open his full list.
+- A career that has never had a coach retire shows just the coach now, with a line on how retiring works.
+
+### How it's built (Milestone 9)
+
+- legacy.js: worlds, the career slots, age and retirement; ui_legacy.js: the Careers, Worlds and coaches screens, and the retirement panel on the coach's page.
+- A world: { id, name, seed, names, at }, kept on the device under friday-to-sunday-worlds (IndexedDB, localStorage, and the app's own file, like a save). CAREER.world is the id of the career's world; the save also carries { id, name, seed } as world, so a save code can bring it along.
+- The slots: the career being played is under friday-to-sunday-v1 as before, and APP.slot says which slot it is. Each career put away is under friday-to-sunday-slot-N. friday-to-sunday-slots holds a line about each slot for the Careers screen.
+- newSeason(seed, year, district): a career in a saved world starts with the world's seed and a random district.
+- Age: coach.born, the year he was born; his age in a season is the season's year minus born.
+- Retirement: CAREER.retire is the year he retires after. When the year turns (nextSeason), the coach becomes a record in CAREER.hall, his school gets a computer coach, the world's high school state comes in full with a random 1A district at the pick, and CAREER waits for the next coach (CAREER.wait). Making the next coach keeps CAREER.hall and the world and starts everything else fresh.
+- The coaches page reads CAREER.hall: { first, last, bg, born, retired (year), age, seasons (the career's season lines), w, l, t, titles, schools, earned, xp }.
+
 ## Call sheet filters and short play names
 
 Built November 22, 2026, because scheme plays and the game plan made the call sheet long to scroll through, most of all with a screen reader.
@@ -1403,11 +1454,15 @@ Built November 2026. See Milestone 7 near the top.
 
 Built November 2026. See Milestone 8 near the top.
 
+### Milestone 9: worlds, five careers, age and retirement
+
+Built December 2026. See Milestone 9 near the top.
+
 ## Saves
 
 - A career is one save. It saves on the device after every snap and every menu choice, like Gridiron Duel.
 - Where it saves (Nov 2026): in IndexedDB, and in localStorage too when it fits. localStorage alone used to fill up (browsers allow about 5 MB for a whole site, shared by every game on the same github.io address, and a career with three worlds is close to 2 MB), and then saves failed without a word: a finished game came back with two minutes left after a reload. Each save carries the time it was made, and loading takes the newer copy. A full localStorage first lets go of the backup kept from before a load (that's in IndexedDB too). If neither place takes a save, every screen warns that the game isn't saving and points to a save code or cloud save.
-- Up to three careers at once (later).
+- Up to five careers at once (Milestone 9).
 - A cloud save code, 12 characters long, restores the career on any device. It uses the shared Firebase project, with its own section in the shared rules file, the same way Shardkin's cloud saves work. That rules file has to stay the same in every repo that shares the project.
 - Export and import a save as text.
 - The reason for all three: iPhone Safari can wipe saved data for games inside itch.io's frame, and a career is too much to lose.

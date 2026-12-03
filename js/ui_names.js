@@ -74,7 +74,7 @@ function vNames() {
     <div class="masthead">
       <p class="eyebrow">Names</p>
       <h2 data-focus tabindex="-1">Rename schools and teams</h2>
-      <p class="muted">Any school, conference, bowl or pro team, and the pro league itself, can have a name you choose. The game itself comes with made-up names. Names you type are yours: they stay on this device and in your saves. Clear a box to go back to the game's name.</p>
+      <p class="muted">Any school, conference, bowl or pro team, and the pro league itself, can have a name you choose. The game itself comes with made-up names. Names you type belong to this career's world${curWorld() ? `, ${esc(curWorld().name)}` : ""}: every career in it gets them, and the world can be downloaded from Your worlds on the main menu. Clear a box to go back to the game's name.</p>
     </div>
     ${nmMsg ? `<p class="banner" id="nmmsg" tabindex="-1">${esc(nmMsg)}</p>` : ""}
     ${nmSeg("nmtab", NM_TABS, N.tab, "Show")}

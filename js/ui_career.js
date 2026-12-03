@@ -4,7 +4,8 @@
 
 /* ---------- Creating your coach ---------- */
 // APP.coachDraft holds the coach being created: { first, last, bg, off, def }
-const newDraft = () => ({ first: "", last: "", bg: "qb", off: "bal", def: "bal" });
+// (age and world: Milestone 9; world is "new" or one of your worlds)
+const newDraft = () => ({ first: "", last: "", bg: "qb", off: "bal", def: "bal", age: String(AGE_START), world: "new" });
 let draftErr = false;
 // "Offense 52, Defense 40, ..."
 const ratingsLine = c => COACH_RATINGS.map(([k, nm]) => `${nm} ${c[k]}`).join(", ");
@@ -28,19 +29,23 @@ function vNewCoach() {
   const bad = k => draftErr && !cleanName(d[k]) ? ` aria-invalid="true" aria-describedby="cnameerr"` : "";
   const missing = draftErr && (!cleanName(d.first) || !cleanName(d.last));
   const bgBtn = id => `<button class="play" data-a="cbg" data-v="${id}" aria-pressed="${d.bg === id}"><span class="nm">${BACKGROUNDS[id].name}</span><span class="sr-only">. </span><span class="ds">${BACKGROUNDS[id].desc}</span></button>`;
-  const perks = bgPerks(c);
+  const perks = bgPerks(c), next = !!(CAREER && CAREER.wait), last = next && CAREER.hall && CAREER.hall[CAREER.hall.length - 1];
+  const W = next ? curWorld() : null;
   return `
     <div class="masthead">
-      <p class="eyebrow">New career</p>
-      <h2 data-focus tabindex="-1">Your coach</h2>
-      <p class="muted">You're a first-time head coach. Every new head coach starts at 40 in each rating, plus what the background brings.</p>
+      <p class="eyebrow">${next ? `The next coach${W ? ` · ${esc(W.name)}` : ""}` : "New career"}</p>
+      <h2 data-focus tabindex="-1">${next ? "The next coach" : "Your coach"}</h2>
+      <p class="muted">${next && last ? `${esc(hallName(last))} has retired. ` : ""}You're a first-time head coach${next ? `, starting at a 1A school in ${SEASON.year}` : ""}. Every new head coach starts at 40 in each rating, plus what the background brings.</p>
     </div>
     <section class="panel">
       <h3>Name</h3>
       ${nameField("cfirst", "first", "First name", d.first, `${bad("first")} enterkeyhint="next" data-next="clast"`)}
       ${nameField("clast", "last", "Last name", d.last, `${bad("last")} enterkeyhint="done" data-enter="makecoach"`)}
       ${missing ? `<p class="err" id="cnameerr">Your coach needs a first and last name.</p>` : ""}
+      ${ageField("cage-new", "dage", d.age)}
+      <p class="muted">${AGE_MIN} to ${AGE_MAX}. He gets a year older every season.</p>
     </section>
+    ${worldPickPanel(d)}
     <section class="panel" style="--team:var(--ink)">
       <h3>Background</h3>
       <div class="plays one" role="group" aria-label="Background">${BACKGROUND_IDS.map(bgBtn).join("")}</div>
@@ -58,10 +63,26 @@ function makeCoachNow() {
   const d = APP.coachDraft || newDraft(), first = cleanName(d.first), last = cleanName(d.last);
   if (!first || !last) { draftErr = true; focusNext = { id: first ? "clast" : "cfirst" }; return false; }
   draftErr = false;
-  newCareer(first, last, d.bg, d.off, d.def);
-  APP.coachDraft = null;
+  const age = cleanAge(d.age === "" || d.age == null ? AGE_START : d.age);
   if (S && S.season) S = null;
-  newSeason();
+  // The next coach after a retirement: the same world, at the pick it's waiting at (legacy.js)
+  if (CAREER && CAREER.wait && SEASON && SEASON.phase === "pick") {
+    makeSuccessor(first, last, d.bg, d.off, d.def, age);
+    APP.coachDraft = null;
+    return true;
+  }
+  newCareer(first, last, d.bg, d.off, d.def);
+  // The world: one of yours, or a brand-new one saved as a world of its own. Its names are the ones in
+  // play, and the career starts in a district picked at random.
+  if (!worldsRead) readWorlds();
+  const W = (d.world && d.world !== "new" && worldById(d.world)) || addWorld({ name: nextWorldName(), seed: newSeed(), names: {} });
+  CAREER.world = W.id;
+  NAMES = normNames(W.names);
+  try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch (e) { /* best-effort */ }
+  APP.coachDraft = null;
+  newSeason(W.seed, null, 1 + Math.floor(Math.random() * DISTRICTS));
+  nameAll();
+  CAREER.coach.born = SEASON.year - age;
   return true;
 }
 
@@ -79,7 +100,7 @@ function vCoach() {
     <div class="masthead"${me ? ` style="--team:${me.color}"` : ""}>
       <p class="eyebrow">Your coach${me ? ` · ${esc(nameOf(me.id))}` : ""}</p>
       <h2 data-focus tabindex="-1">${esc(coachFullName(c))}</h2>
-      <p class="muted">${bg ? `${esc(bg.name)}. ` : ""}${esc(schemes)}</p>
+      <p class="muted">${coachAge(c) != null ? `Age ${coachAge(c)}. ` : ""}${bg ? `${esc(bg.name)}. ` : ""}${esc(schemes)}</p>
     </div>
     ${xpSpendPanel()}
     ${jobPanel()}
@@ -100,8 +121,10 @@ function vCoach() {
       <h3>Name</h3>
       ${nameField("pfirst", "first", "First name", c.first)}
       ${nameField("plast", "last", "Last name", c.last)}
+      ${ageField("cage-now", "cage", coachAge(c))}
       <p class="muted">Changes save as you type.</p>
     </section>
+    ${retirePanel()}
     ${CAREER.seasons.length ? `<section class="panel"><h3>Career by school</h3><ul class="hlist">${careerBySchool().map(st => `<li>${esc(stintLine(st))}</li>`).join("")}</ul>
       ${coordCareerLine() ? `<p>${esc(coordCareerLine())}</p>` : ""}
       ${CAREER.job ? `<p>${esc(`Your ${CAREER.job.yrs ? "salary" : "stipend"} this season: ${moneyText(CAREER.job.pay)}. Career earnings: ${moneyText(CAREER.earned || 0)}${CAREER.spent ? `, ${moneyText(myCash())} of it unspent` : ""}. ${SEASON && SEASON.lvl === "col" ? "In the offseason, your own money pays for clinics and consultants, for XP, and can go to the NIL collective, on the offseason screen." : SEASON && SEASON.lvl === "pro" ? "In the offseason, your own money pays for clinics and consultants, for XP, on the offseason screen." : "In the offseason, your own money pays for coaching clinics, on the program fund screen."}`)}</p>` : ""}
@@ -116,7 +139,8 @@ function typed(k, v) {
     if (APP.screen === "newcoach") { (APP.coachDraft = APP.coachDraft || newDraft())[k] = String(v).slice(0, NAME_MAX); }
     else if (APP.screen === "coach" && CAREER) CAREER.coach[k] = cleanName(v);
     save();
-  } else if (k.startsWith("nm|")) nameTyped(k, v);
+  } else if (legacyTyped(k, v)) return;
+  else if (k.startsWith("nm|")) nameTyped(k, v);
   else if (k === "nmsearch") nmSearch = String(v);
   else if (k === "nmimport") nmImport = String(v);
   else if (k === "importtext") importText = String(v);
@@ -343,9 +367,12 @@ function openSaveFile(file) {
 // A save code keeps this device's link to its cloud save, so saving to the cloud afterwards updates that
 // cloud save instead of starting a new one
 function adoptSave(d, cloud) {
-  const link = APP && APP.cloud && APP.cloud.key ? APP.cloud : null;
+  const link = APP && APP.cloud && APP.cloud.key ? APP.cloud : null, slot = (APP && APP.slot) || 1;
   keepBackup();
-  APP = d.app; S = d.game && d.game.teams ? d.game : null; SEASON = d.season || null; CAREER = d.career || null; OTHER = d.other || null; THIRD = d.third || null; adoptNames(d.names); nameAll();
+  APP = d.app; S = d.game && d.game.teams ? d.game : null; SEASON = d.season || null; CAREER = d.career || null; OTHER = d.other || null; THIRD = d.third || null;
+  // The save goes into the career slot you're in, and brings its world (legacy.js)
+  APP.slot = slot;
+  settleWorld(d.names, d.world); nameAll();
   if (!APP.ex) newExhibition();
   if (cloud) APP.cloud = cloud; else if (link) APP.cloud = link;
   relinkCareer();

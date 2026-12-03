@@ -202,13 +202,18 @@ function jobsAct(a, ds) {
 // paper), so a screen says so first, and taps wait until it's done (simJob blocks them)
 function runNextYear() {
   // With no page to draw (tests), it happens right away. A new job has no report on how the team changed.
-  if (typeof document === "undefined") { nextSeason(); APP.screen = SEASON.yearReport ? "newyear" : "season"; return; }
+  if (typeof document === "undefined") { nextSeason(); afterYearTurn(); return; }
   simJob = { year: true };
   APP.screen = "turning";
   setTimeout(() => {
-    try { nextSeason(); APP.screen = SEASON.yearReport ? "newyear" : "season"; } finally { simJob = null; }
+    try { nextSeason(); afterYearTurn(); } finally { simJob = null; }
     save(); render(); scrollTop();
   }, 30);
+}
+// The new year: its report, or, with your coach retiring, his farewell and the next coach (legacy.js)
+function afterYearTurn() {
+  if (retiring()) { retireNow(); APP.screen = "retired"; return; }
+  APP.screen = SEASON.yearReport ? "newyear" : "season";
 }
 function vTurning() {
   return `

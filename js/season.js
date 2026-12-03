@@ -188,10 +188,11 @@ const gameLevel = () => SEASON && (SEASON.lvl === "col" || SEASON.lvl === "pro")
 // Every season opens with three weeks of preseason camp: practice, and no games
 const PRESEASON_WEEKS = 3;
 const thisYear = () => new Date().getFullYear();
-function newSeason(seed, year) {
+// (a career in one of your worlds gives its seed, and a district picked at random: Milestone 9)
+function newSeason(seed, year, homeD) {
   seed = seed == null ? newSeed() : seed;
   year = year || thisYear();
-  const g = dice(seed ^ 0x5eed), district = g.i(1, DISTRICTS);
+  const g = dice(seed ^ 0x5eed), d0 = g.i(1, DISTRICTS), district = homeD >= 1 && homeD <= DISTRICTS ? homeD : d0;
   const w = genWorld(seed, district);
   SEASON = { v: 1, seed, world: seed, year, year0: year, cls: "1A", district, myId: null, schools: w.schools, districts: w.districts, weeks: makeSchedule(w.districts, g),
     week: 1, phase: "pick", camp: 0, pre: PRESEASON_WEEKS, bracket: null, champion: null, rot: "normal", depthMode: "always", nextDepth: null, stats: {}, news: {},

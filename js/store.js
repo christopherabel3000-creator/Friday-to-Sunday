@@ -118,13 +118,16 @@ if (typeof document !== "undefined" && document.addEventListener) {
 }
 
 // At startup: what IndexedDB holds, read before the game starts (or nothing, after a short wait)
-const idbLoaded = { save: null, backup: null };
+const idbLoaded = { save: null, backup: null, worlds: null, slots: null };
 function idbLoadAll() {
   if (typeof indexedDB === "undefined" || !indexedDB) return Promise.resolve();
-  const read = Promise.all([idbGet(SAVE_KEY).catch(() => null), idbGet(BACKUP_KEY).catch(() => null), nativeRead(SAVE_KEY), nativeRead(BACKUP_KEY)]).then(([s0, b0, sf, bf]) => {
+  const read = Promise.all([idbGet(SAVE_KEY).catch(() => null), idbGet(BACKUP_KEY).catch(() => null), nativeRead(SAVE_KEY), nativeRead(BACKUP_KEY),
+    idbGet(WORLDS_KEY).catch(() => null), nativeRead(WORLDS_KEY), idbGet(SLOTS_KEY).catch(() => null), nativeRead(SLOTS_KEY)]).then(([s0, b0, sf, bf, w0, wf, k0, kf]) => {
     // The app's own file counts too, whichever is newer
     const s = newerSave(s0, sf), b = newerSave(b0, bf);
     idbLoaded.save = s; idbLoaded.backup = b;
+    // Your worlds and the list of your careers (legacy.js)
+    idbLoaded.worlds = newerSave(w0, wf); idbLoaded.slots = newerSave(k0, kf);
     // A backup from before this change is only in localStorage: copy it over, since a full
     // localStorage lets go of it first
     let lb = null;

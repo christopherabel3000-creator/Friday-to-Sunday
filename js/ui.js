@@ -3,7 +3,7 @@
 const SAVE_KEY = "friday-to-sunday-v1";
 // Version of the game code. Raise it by 1 with every release (GitHub Pages and itch.io together).
 // Saves record it, so older saves can be upgraded when they load.
-const BUILD = 20;
+const BUILD = 21;
 
 /* ---------- The app ---------- */
 // APP holds everything outside the game itself:
@@ -69,7 +69,8 @@ const liveSeasonGame = () => liveGame() && !!S.season;
 // third: the world left (the pro league, or the high school state while you coach in the pros)
 // at: when it was saved, so loading can take the newer of the two copies (store.js). It comes right
 // after v, near the start of the text, where newerSave() looks for it.
-const currentSave = () => ({ v: 1, at: Date.now(), build: BUILD, app: APP, game: S, season: SEASON, career: CAREER, other: OTHER, third: THIRD, names: NAMES });
+// world: the career's world, so a save code brings it along (Milestone 9)
+const currentSave = () => ({ v: 1, at: Date.now(), build: BUILD, app: APP, game: S, season: SEASON, career: CAREER, other: OTHER, third: THIRD, names: NAMES, world: worldInfo() });
 function save() {
   let text;
   try { text = JSON.stringify(currentSave()); } catch (e) { return; }
@@ -186,6 +187,9 @@ function upgradeSave(s) {
   // Version 20: practice by block counts (November 2026). A plan's weights become the whole blocks
   // they shared out, adding up to ten.
   if ((s.build || 0) < 20) [s.season, s.other, s.third].forEach(w => { if (w && w.plan && w.plan.areas) { if (!w.plan.fresh) w.plan.areas = weightPlan(w.plan.areas); delete w.plan.fresh; } });
+  // Version 21: worlds, five careers and a coach's age (Milestone 9). A coach from before ages is 35 in
+  // his first season. (A save with no slot is the career in slot 1: startNow.)
+  if (s.career && s.career.coach && s.career.coach.born == null) s.career.coach.born = legacyBorn(s.career, s.season);
   s.build = BUILD;
   return s;
 }
@@ -198,8 +202,16 @@ function vHome() {
   // Where the season stands: its week, camp, or the offseason, and the button that picks it up
   const ph = SEASON && SEASON.phase, when = ph === "over" ? `${SEASON.year} season over` : ph === "offseason" ? `${SEASON.year} offseason` : ph === "preseason" ? `${SEASON.year} preseason camp` : SEASON ? weekName(Math.min(SEASON.week, LAST_WEEK)) : "";
   const go = ph === "over" ? ["summary", "Season summary"] : ph === "offseason" ? ["season", "Continue the offseason"] : ph === "preseason" ? ["season", "Back to camp"] : ["season", "Continue the season"];
-  if (me) season = `<section class="panel teamcard" style="--team:${me.color}">
-      <span class="eyebrow">${esc(coachFullName(c))} · ${when}</span>
+  const age = c && coachAge(c) != null ? `, ${coachAge(c)}` : "";
+  if (CAREER && CAREER.wait) season = `<section class="panel">
+      <span class="eyebrow">${SEASON.year}</span>
+      <h2 class="h2small">Between coaches</h2>
+      <p class="muted">${esc(`${coachFullName(c)} has retired. The next coach starts at a 1A school in District ${SEASON.district}.`)}</p>
+      <button class="btn" data-a="lgnext">Create the next coach</button>
+      <div class="choices"><button class="btn ghost" data-a="coaches">Coaches page</button>${restart}</div>
+    </section>`;
+  else if (me) season = `<section class="panel teamcard" style="--team:${me.color}">
+      <span class="eyebrow">${esc(coachFullName(c))}${age} · ${when}</span>
       <h2 class="h2small">${esc(nameOf(me.id))}</h2>
       <p class="muted">${esc(ph === "offseason" ? (marketClosed() ? "The seniors are graduating. The next season starts with camp." : "The job market is open.") : ph === "preseason" ? `Camp week ${SEASON.camp} of ${SEASON.pre}. No games yet.` : SEASON.lvl === "col" ? colStatus() : inPros() ? proStatus() : seasonStatus())}</p>
       <button class="btn" data-a="${go[0]}">${go[1]}</button>
@@ -235,6 +247,11 @@ function vHome() {
       <span class="eyebrow">Saves</span>
       <p class="muted">The game saves on this device as you play. Save to the cloud or keep a save code to play on another device.</p>
       <button class="btn ghost" data-a="saves">Cloud saves and save codes</button>
+    </section>
+    <section class="panel">
+      <span class="eyebrow">Careers and worlds</span>
+      <p class="muted">Keep up to five careers. Save a world, with your names, to start other careers in it or share it.</p>
+      <div class="choices"><button class="btn ghost" data-a="careers">Your careers</button><button class="btn ghost" data-a="worlds">Your worlds</button>${CAREER ? `<button class="btn ghost" data-a="coaches">Coaches page</button>` : ""}</div>
     </section>
     <section class="panel">
       <span class="eyebrow">Names</span>
@@ -516,6 +533,12 @@ function vHelp() {
       "Leading late with the other team out of timeouts, you can kneel to run out the clock.",
       "After your team scores, you can call an onside kick before the kickoff. High school teams don't have to announce one, so a surprise works a lot more often. Trailing in the last two minutes, you're asked every time."
     ]))}
+    ${sec("Careers, worlds and retiring", ul([
+      "Keep up to five careers, from Your careers on the main menu. Switching puts the one you're playing away first, so nothing is lost.",
+      "A world is every high school, college and pro team, with the names you've given them. Every career in a world starts with the same schools, and renaming a school renames it for the whole world. Download a world, or copy its code, from Your worlds to keep it or share it, and load one there.",
+      "Your coach gets a year older every season. His age never changes his ratings or his jobs.",
+      "Retire from your coach's page, any time. The season and the offseason finish first. Then he goes on the coaches page, and the next coach starts at a small 1A high school in the same world, with every school where it stands."
+    ]))}
     ${sec("Saves", ul([
       "The game saves on this device after every tap.",
       "Save to the cloud to get a 12-character cloud save code. Enter it on another device to load your game there. Anyone with the code can load or replace that save, so keep it like a password.",
@@ -540,7 +563,8 @@ const GAME_VIEWS = { hcask: vHcAsk, call: vCall, result: vResult, pat: vPAT, try
 const SCREENS = { cap: vCap, gm: vGM, trade: vTrade, dboard: vDBoard, dprospect: vDProspect, dfind: vDFind, draftroom: vDraftRoom, falist: vFAList, faplayer: vFAPlayer, home: vHome, exhibition: vExhibition, pick: vPick, season: byLevel(vSeason, vCSeason, vPSeason), week: byLevel(vWeek, vCWeek, vPWeek), standings: byLevel(vStandings, vCStandings, vPStandings),
   schedule: byLevel(vSchedule, vCSchedule, vPSchedule), bracket: byLevel(vBracket, vCPost, vPPost), top25: vCTop25, simming: vSimming, roster: vRoster, player: vPlayer, depth: vDepthEdit, practice: vPractice, install: vInstall, schemes: vSchemes, gameplan: vGamePlan, preport: vPReport, scout: vScout,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
-  review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames };
+  review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
+  careers: vCareers, worlds: vWorlds, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired };
 // The program's screens: the head coach's, so a coordinator never lands on one
 const PROGRAM_SCREENS = new Set(["fund", "halls", "board", "prospect", "rfind", "portal", "cap", "gm", "trade", "dboard", "dprospect", "dfind", "draftroom", "falist", "faplayer"]);
 function currentView() {
@@ -719,11 +743,12 @@ function act(a, ds) {
     // Your career: creating your coach, then a job
     case "career": case "season":
       if (!CAREER || !SEASON) { if (!APP.coachDraft) APP.coachDraft = newDraft(); draftErr = false; APP.screen = "newcoach"; }
+      else if (CAREER.wait) APP.screen = APP.coachDraft ? "newcoach" : "retired";
       else APP.screen = seasonScreen();
       scrollTop(); break;
     case "cbg": if (BACKGROUNDS[ds.v] && APP.coachDraft) { APP.coachDraft.bg = ds.v; announce(`${BACKGROUNDS[ds.v].name}: ${raisedLine(makeCoach("", "", ds.v))}.`); } break;
     case "makecoach": if (makeCoachNow()) { APP.screen = "pick"; scrollTop(); } break;
-    case "coach": if (CAREER) { if (APP.screen !== "coach") APP.coachBack = APP.screen; APP.screen = "coach"; scrollTop(); } break;
+    case "coach": if (CAREER && CAREER.wait) { APP.screen = "retired"; scrollTop(); } else if (CAREER) { if (APP.screen !== "coach") APP.coachBack = APP.screen; APP.screen = "coach"; scrollTop(); } break;
     // Spending XP: a rating point, or a perk. Focus stays on the button; the result is read out.
     case "xprate": if (CAREER) announce(raiseRating(ds.v).say); break;
     case "perk": if (CAREER) announce(learnPerk(ds.v).say); break;
@@ -863,6 +888,9 @@ function act(a, ds) {
       else if (APP.screen === "trade") APP.screen = SCREENS[APP.trBack] && APP.trBack !== "trade" ? APP.trBack : seasonScreen();
       else if (APP.screen === "gm") APP.screen = SCREENS[APP.gmBack] && APP.gmBack !== "gm" ? APP.gmBack : seasonScreen();
       else if (APP.screen === "names") APP.screen = SCREENS[APP.namesBack] && APP.namesBack !== "names" ? APP.namesBack : "home";
+      else if (APP.screen === "careers" || APP.screen === "worlds") APP.screen = SCREENS[APP.lgBack] && !["careers", "worlds"].includes(APP.lgBack) ? APP.lgBack : "home";
+      else if (APP.screen === "coachrec") APP.screen = "coaches";
+      else if (APP.screen === "coaches") APP.screen = SCREENS[APP.coachesBack] && !["coaches", "coachrec"].includes(APP.coachesBack) ? APP.coachesBack : "home";
       else if (APP.screen === "board") APP.screen = ["season", "week"].includes(APP.boardBack) ? APP.boardBack : seasonScreen();
       else APP.screen = seasonScreen();
       APP.reportView = null;
@@ -934,7 +962,7 @@ function act(a, ds) {
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early
     case "end": if (inGame && !S.season && confirmed("end")) { S = null; APP.screen = "exhibition"; scrollTop(); } break;
-    default: if (!collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
+    default: if (!collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
   }
   // A coordinator's game runs on through the snaps that aren't his to call (ai.js)
   if (S && S.teams && coordRun()) scrollTop();
@@ -953,9 +981,12 @@ function startScreen() {
   if (sc === "cap" || sc === "gm" || sc === "trade") return season && inPros() ? sc : season ? "season" : "home";
   if (sc === "falist" || sc === "faplayer") return season && inPros() && SEASON.off && SEASON.off.stage === "fa" ? sc : season ? seasonScreen() : "home";
   if (["dboard", "dprospect", "dfind", "draftroom"].includes(sc)) return season && inPros() && SEASON.draft ? (sc === "draftroom" && SEASON.phase !== "offseason" ? "dboard" : sc) : season ? "season" : "home";
-  if (sc === "pick") return SEASON && SEASON.phase === "pick" && CAREER ? sc : "home";
+  if (sc === "pick") return SEASON && SEASON.phase === "pick" && CAREER && !CAREER.wait ? sc : "home";
   if (sc === "newcoach") return APP.coachDraft ? sc : "home";
-  if (sc === "coach") return CAREER ? sc : "home";
+  if (sc === "coach") return CAREER && !CAREER.wait ? sc : "home";
+  if (sc === "careers" || sc === "worlds") return sc;
+  if (sc === "coaches" || sc === "coachrec") return CAREER ? "coaches" : "home";
+  if (sc === "retired") return CAREER && CAREER.wait ? sc : "home";
   if (sc === "summary") return season && ["over", "offseason"].includes(SEASON.phase) && !movedSchools() ? sc : season ? seasonScreen() : "home";
   if (["offseason", "review", "carousel", "market", "signing"].includes(sc)) return season && SEASON.phase === "offseason" ? offseasonScreen() : season ? "season" : "home";
   if (sc === "joblook") return season && SEASON.phase === "offseason" && !marketClosed() && SEASON.review && SEASON.review.open.includes(APP.jobLook) ? sc : season ? seasonScreen() : "home";
@@ -987,9 +1018,13 @@ function start() {
 function startNow() {
   const saved = loadSaved();
   loadNames();
-  if (saved) { APP = saved.app; S = saved.game && saved.game.teams ? saved.game : null; SEASON = saved.season || null; CAREER = saved.career || null; OTHER = saved.other || null; THIRD = saved.third || null; adoptNames(saved.names); }
+  if (saved) { APP = saved.app; S = saved.game && saved.game.teams ? saved.game : null; SEASON = saved.season || null; CAREER = saved.career || null; OTHER = saved.other || null; THIRD = saved.third || null; }
+  // Your worlds and careers (legacy.js): the career belongs to a world, whose names are the ones in play
+  readWorlds(); readSlots();
+  settleWorld(saved ? saved.names : null, saved ? saved.world : null);
   nameAll();
-  if (!APP || !APP.ex) { APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); }
+  if (!APP || !APP.ex) { APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); }
+  if (!APP.slot) APP.slot = 1;
   relinkCareer();
   APP.screen = startScreen();
   if (APP.screen === "saves") openSaves();
@@ -1013,7 +1048,7 @@ if (typeof document !== "undefined") {
     if (el.dataset.next) { const n = document.getElementById(el.dataset.next); if (n) { e.preventDefault(); n.focus(); } }
     else if (el.dataset.enter) { e.preventDefault(); tapAct(el.dataset.enter, el.dataset); }
   });
-  document.addEventListener("change", e => { const el = e.target; if (el && el.id === "importfile" && el.files && el.files[0]) openSaveFile(el.files[0]); });
+  document.addEventListener("change", e => { const el = e.target; if (el && el.id === "importfile" && el.files && el.files[0]) openSaveFile(el.files[0]); if (el && el.id === "worldfile" && el.files && el.files[0]) openWorldFile(el.files[0]); });
   start();
 } else {
   // Headless test hook (tests/ load the scripts into Node)

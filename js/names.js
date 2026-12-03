@@ -28,7 +28,8 @@ function normNames(n) {
   return out;
 }
 function loadNames() { try { const n = JSON.parse(localStorage.getItem(NAMES_KEY) || "null"); if (n) NAMES = normNames(n); } catch (e) { /* no names yet */ } }
-function storeNames() { try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch (e) { /* best-effort */ } }
+// Names belong to the world of the career you're in (Milestone 9): a rename goes into that world too
+function storeNames() { try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch (e) { /* best-effort */ } if (typeof worldNamesChanged === "function") worldNamesChanged(); }
 // A save brings its names to the device: all of them to a device with none of its own, and otherwise
 // whatever the device doesn't have yet (a name you've typed on the device stays)
 function adoptNames(n) {

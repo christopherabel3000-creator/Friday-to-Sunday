@@ -8,11 +8,13 @@
 let CAREER = null;
 function newCareer(first, last, bg, off, def) {
   CAREER = { v: 1, coach: makeCoach(first, last, bg, off, def), seasons: [] };
+  // 30 to start, until his age is set (Milestone 9)
+  CAREER.coach.born = thisYear() - AGE_START;
   return CAREER;
 }
 // A coach from before you could create one: no name yet, no background, and 42 in everything
 function legacyCoach() {
-  const c = { first: "", last: "", you: true };
+  const c = { first: "", last: "", you: true, born: thisYear() - AGE_LEGACY };
   COACH_RATINGS.forEach(([k]) => { c[k] = COACH_LEVEL["1A"]; });
   return c;
 }
