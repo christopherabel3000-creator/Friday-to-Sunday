@@ -44,6 +44,7 @@ function vPSeason() {
       <div class="choices"><button class="btn" data-a="playgame">${confirming === "playgame" ? "Tap again to leave the exhibition" : "Play the game"}</button><button class="btn ghost" data-a="keygame">${confirming === "keygame" ? "Tap again to leave the exhibition" : "Key moments"}</button><button class="btn ghost" data-a="simgame">${confirming === "simgame" ? "Tap again to leave the exhibition" : "Sim the game"}</button></div>
       <div class="choices"><button class="btn ghost" data-a="sroster" data-t="${id}">Your roster</button><button class="btn ghost" data-a="sroster" data-t="${oid}">${esc(opp.mascot)} roster</button></div>
     </section>
+    ${godWeekPanel()}
     ${practicePanel()}
     ${schemesPanel(s)}`;
   } else if (gm && played(gm)) main = `<section class="panel"><p class="eyebrow">${weekName(n)} · Final</p><h3>${esc(resultText(gm, id))}</h3><button class="btn" data-a="weekdone">${weekName(n)} results</button></section>`;
@@ -67,6 +68,7 @@ function vPSeason() {
     ${cutdownPanel()}
     ${camp && cutWait() ? `<section class="panel"><h3>Cutdown day</h3><p>${esc(`You're ${onActive(s).length - PRO_ACTIVE} over ${PRO_ACTIVE}, and the cuts are yours. Release players or move them to the practice squad from the roster, or let your staff cut to ${PRO_ACTIVE}.`)}</p><div class="choices"><button class="btn ghost" data-a="sroster" data-t="${id}">Your roster</button><button class="btn ghost" data-a="staffcut">Let your staff cut to ${PRO_ACTIVE}</button></div></section>` : ""}
     ${main}
+    ${!camp && !live && gm && !played(gm) ? "" : godWeekPanel()}
     ${camp ? `${schemesPanel(s)}` : ""}
     ${lastPanel}
     <section class="panel"><h3>${esc(proDivName(id))}</h3>${proDivTable(s.conf, Math.min(last, PRO_REG), true)}</section>
@@ -184,6 +186,7 @@ function vPOffseason() {
     </div>
     ${gone ? newJobPanel() : ""}
     ${gone ? "" : `<section class="panel"><h3>${CAREER.job && CAREER.job.ctl ? "Your front office" : "Your general manager"}</h3><p>${esc(gmLine())}</p><div class="choices"><button class="btn ghost" data-a="gm">${CAREER.job && CAREER.job.ctl ? "The front office" : "Requests for the GM"}</button>${CAREER.job && CAREER.job.ctl && tradesOpen(SEASON) ? `<button class="btn ghost" data-a="trade">Trades${SEASON.tradeOffer ? ", an offer waiting" : ""}</button>` : ""}</div></section>`}
+    ${gone ? "" : godWeekPanel()}
     ${gone ? "" : offseasonFAPanels()}
     ${gone || !SEASON.draft || (SEASON.off && SEASON.off.stage !== "draft") ? "" : `<section class="panel"><h3>The ${SEASON.draft.year} draft</h3><p>${esc(SEASON.draft.done ? "The draft is done. Your rookies and undrafted free agents join you for camp." : `The combine is in. ${CAREER.job && CAREER.job.ctl ? "Your picks are yours" : "Your GM makes the picks, with a push from you each round"}. Whatever's left of the draft when the new season starts is picked for you.`)}</p><div class="choices"><button class="btn" data-a="draftroom">The draft room</button><button class="btn ghost" data-a="dboard">Your board</button></div></section>`}
     ${gone ? "" : `<section class="panel"><h3>The offseason program</h3><p>${esc("Four weeks of practice with your plan. Opponent prep time goes into install.")}</p><button class="btn ghost" data-a="practice">Practice plan</button></section>`}

@@ -1178,6 +1178,38 @@ Claude's calls, to change if they play wrong: prestige is the game's tradition o
 - hist.js: each world's history, W.hist: { p: { id: { w, l, t, ch, dt, pw, pl, s (last 15 seasons), co (coaches) } }, rv: series, aw: awards by year, rb: record books }. It's written once per season in the year-end review (histSeasonEnd), before the coaching carousel, and carried from season to season like history.
 - legacy.js: startAt(id) for a start anywhere. ui_hist.js: the history screens. ui_sched.js: next season's schedule. Saves from version 21 need nothing: history starts with the next season played.
 
+## Milestone 11: God mode
+
+Designed and built December 5, 2026, at Christopher's request: a setting for the players who enjoy full control of the world. It's an extra customization tool, not a way the game is meant to be played and never needed to play it.
+
+### Christopher's decisions (December 5, 2026)
+
+- A God mode setting each player can turn on or off. It's off by default.
+- On, it allows more control over the world: editing player ratings, team prestige (tradition) and coach skills, forcing wins or losses, and forcing trades in the pros.
+
+Claude's calls, to change if they play wrong: the switch is per career, on the main menu, and a retired coach's successor keeps it; besides the 18 ratings, a player's potential, work ethic, stamina and health can be set; any computer coach's ratings can be set, and your own coach's ratings are set outright and his perks given or taken away, for no XP; forcing your own game plays it again until it ends that way, and other games are set before they're played; a forced pro trade can be for your team or between two others, at any time of year, with or without a general manager; nothing marks a career that used God mode.
+
+### What it does
+
+- The switch: God mode on the main menu, a toggle that says whether it's on. On, God mode tools sits beside it.
+- God mode tools: any team in the world you coach in, by class and district, college level and conference, or pro division, or by searching for its name. A team opens to its roster.
+- A team's roster: boxes for its prestige (1 to 99) and its coach's ratings. Prestige set here moves the team the way the names screen's prestige does in a career under way (talent level, boosters and facilities, except at your own school), but it's this career's alone: no name list is pinned. On your own team the coach is you, and the roster points to your coach's screen.
+- A player: a box for every rating, then potential, work ethic, stamina and health, each 1 to 99. Potential set here is seen right by the staff. Another team's depth chart follows the change, so a backup set past the starter starts; yours stays as you set it. A team on paper's quick-sim ratings move as far as its starters do (a college program's for this season only, since its rating comes from its classes).
+- Your coach: his nine ratings in boxes, and every perk as a toggle.
+- A box takes effect when you leave it or press Return, and says what changed (a player's new overall with it). Nothing redraws while you type. A box left without a number from 1 to 99 says so and changes nothing.
+- The week ahead (high school, college and pros): Sim a win and Sim a loss, while your game is still to play, and This week's other games. In the pros, Force a trade.
+- Sim a win or a loss: your game is played on the full engine with your coach calling it, again and again until it ends the way you asked (up to 20 times, or a second and a half of simming). If it still hasn't, the score is turned around, and a tie gets the winner a field goal. Its stats count like any game's.
+- This week's other games: every game this week still to play but yours, by district (or the playoff bracket), by college conference (or a level's bowls and playoffs), or the whole pro week. Each game has Let it play and a win for either team. A game set is played as always, and if the other team wins, the scores are turned around. Nothing is forced while God mode is off.
+- Forced trades: the trade screen in God mode builds a trade for your team, or, from Trade for another team, between any two teams, and Force this trade puts it through whatever the other team says, at any time of year, even with a general manager running your roster. A team over its roster limit lets its lowest-rated players go, as in any trade, and the game says who. A team over the cap gets under it when the league year turns, as always. Proposing a trade the usual way is still there when it's yours to make.
+
+### How it's built (Milestone 11)
+
+- god.js: CAREER.god (the switch). A player on a high school or college team on paper is rebuilt from its seed whenever he's needed, so a change is kept in the world as how far each number is from what the seed and his practice make him (W.godP: { player id: { key: points } }), added back every time the team is rebuilt (rebuildSchool, after its weeks of practice, and rosterAt for everything else), growth and all, and carried from season to season. Player ids are never the same in two worlds, so every world's changes are looked at. A team kept in full is changed where it is, and keeps the difference too, for when it goes back on paper. A pro team on paper keeps its players as short records: the record is changed so that, with the weeks of practice since the season began, he shows the number set.
+- A college program's God mode rating change for the season: s.godB { y, o, d }, added in colRating for that year only.
+- Results: gm.force ("h" or "a") on a game still to play; godForce runs after every quick sim and full-engine game. godSim plays your game again (startMyGame and simToEnd) with the depth chart you set for it.
+- Trades: APP.trFrom (God mode's other team) and T.from; godTrade uses doTrade with the team the trade is for.
+- ui_god.js: the switch, the tools, this week's other games, the week ahead's panel, and the boxes on the player, roster and coach screens (each box has a data-god key; ui.js passes its change event to godTyped). Saves from version 22 need nothing.
+
 ## Call sheet filters and short play names
 
 Built November 22, 2026, because scheme plays and the game plan made the call sheet long to scroll through, most of all with a screen reader.
@@ -1530,6 +1562,10 @@ Built December 2026. See Milestone 9 near the top.
 ### Milestone 10: your universe, its history, and your schedule
 
 Built December 2026. See Milestone 10 near the top.
+
+### Milestone 11: God mode
+
+Built December 2026. See Milestone 11 near the top.
 
 ## Saves
 

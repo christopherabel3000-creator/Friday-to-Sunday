@@ -317,6 +317,7 @@ function proQuickGame(gm) {
     if (gm.post || rand() >= .13) { const pts = rand() < .6 ? 3 : 6; if (rand() < clamp(.5 + .03 * (mh - ma), .2, .8)) hs += pts; else as += pts; }
   }
   Object.assign(gm, { hs, as, ot });
+  godForce(gm);
 }
 
 /* ---------- The playoff ---------- */

@@ -71,12 +71,16 @@ function addClasses(se) {
 // start of this season (years.js). weeks: how many weeks of practice it has had this season, camp
 // included, played out on paper with its own seeded dice (no injuries), so it has grown about as much
 // as the schools you can watch.
-function rebuildSchool(sum, weeks) {
-  const s = rosterAt(sum, SEASON.year), pre = SEASON.pre || 0, first = SEASON.year === SEASON.year0;
+// (noGod: without the changes made in God mode, to work them out: god.js)
+function rebuildSchool(sum, weeks, noGod) {
+  const s = rosterAt(sum, SEASON.year, true), pre = SEASON.pre || 0, first = SEASON.year === SEASON.year0;
   for (let w = 1; w <= (weeks || 0); w++) {
     const rng = seededRandom(hashSeed(first ? `${sum.seed}:${w}` : `${sum.seed}:${SEASON.year}:${w}`));
     practiceSchool(s, w <= pre ? CPU_CAMP : CPU_PLAN, rng, { noInjuries: true });
   }
+  // Players changed in God mode get their changes after the weeks of practice, so a number set
+  // shows as set (god.js)
+  if (!noGod && godApply(s.players)) s.depth = autoDepth(s);
   return Object.assign(s, { rating: sum.rating });
 }
 // Weeks of practice so far, camp included: this week's counts as soon as the week starts
@@ -269,6 +273,7 @@ function nextSeason() {
     rot: old.rot, depthMode: "always", nextDepth: null, stats: {}, news: {}, plan: old.plan, practice: null, cpuWeek: -PRESEASON_WEEKS, film: null, injLog: {}, history,
     summer: old.summer || newSummer(), halls: null };
   if (old.hist) SEASON.hist = old.hist;
+  if (old.godP) SEASON.godP = old.godP;
   SEASON.expect = talentRank(SEASON.myId);
   SEASON.yearReport = yearReportOf(report, old.year);
   REBUILT.clear();
@@ -514,6 +519,8 @@ function quickGame(gm) {
   const series = edge => rand() < clamp(.62 + .015 * edge, .3, .9) ? (rand() < .8 ? tdPoints() : 3) : 0;
   while (hs === as) { ot++; hs += series(mh - ma); as += series(ma - mh); if (ot >= 6 && hs === as) hs += 3; }
   Object.assign(gm, { hs, as, ot });
+  // (a result forced in God mode: god.js)
+  godForce(gm);
 }
 
 /* ---------- Practice ---------- */
@@ -666,6 +673,7 @@ function simFullGame(gm) {
     [hs, as].forEach((s, i) => { if (isFull(SEASON.schools[s.id])) keepInjuries(S.teams[i], s); });
   } finally { S = keep; kickTD = kt; kickEnded = ke; }
   if (gm.hs === gm.as && !(inPros() && !gm.post)) quickGame(gm);
+  godForce(gm);
 }
 // Plays this week's other games: on the full engine when both schools are in your district
 function playOthers(n) {

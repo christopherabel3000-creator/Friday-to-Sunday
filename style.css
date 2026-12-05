@@ -50,7 +50,7 @@ body {
 h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1; text-wrap: balance; margin: 0; letter-spacing: .01em; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .muted { color: var(--muted); }
 
@@ -281,6 +281,7 @@ tr.me th, tr.me td, li.me { font-weight: 700; }
 .form label { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .form input[type=text] { width: 100%; font: 600 20px var(--body); padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
 .form input.codein { flex: none; width: 100%; font: 600 20px var(--mono); }
+.form input[type=number], .form input[type=search], .form select { width: 100%; font: 600 20px var(--body); padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
 .form textarea { width: 100%; min-height: 104px; font: 16px var(--mono); padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); resize: vertical; word-break: break-all; }
 .form input[type=file] { font: 15px var(--body); color: var(--ink); }
 .form input[aria-invalid="true"] { border-color: var(--bad); }
@@ -291,6 +292,13 @@ tr.me th, tr.me td, li.me { font-weight: 700; }
 .xprow { display: grid; gap: 6px; }
 .xprow .btn.slim { justify-self: start; margin-top: 0; }
 .nmgroup { display: grid; gap: 8px; margin: 14px 0; }
+
+/* God mode (ui_god.js): boxes two to a row, and its toggles show when they're on */
+.godgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 6px 0 4px; }
+.godgrid input[type=number] { font-size: 18px; padding: 8px 10px; }
+.god .btn.ghost[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.godgames { list-style: none; padding-left: 0; gap: 14px; }
+.godgame p { margin: 0 0 6px; }
 
 /* The warning when this device can't save the game (store.js) */
 .savewarn { border: 2px solid var(--warn, #b3261e); }

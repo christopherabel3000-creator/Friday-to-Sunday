@@ -160,6 +160,7 @@ function vRoster() {
       <p class="muted">${intro}</p>
     </div>
     <div class="choices"><button class="btn ghost" data-a="back">${back}</button>${other != null ? `<button class="btn ghost" data-a="rteam" data-t="${other}">${esc(teamMascot(depthTeam(other)))} roster</button>` : ""}</div>
+    ${!game && godSchool() ? godTeamPanel(i) : ""}
     ${edit && viewRole(i) ? `<p class="panel">${esc(`Your ${COORD_SIDE[viewRole(i)]}'s positions are yours to set. The head coach sets the rest, and the rotation.`)}</p>` : edit ? rosterControls(i) : ""}
     ${DEPTH_GROUPS.map(sec).join("")}
     ${!game && isPro(tm.cls) ? proRosterExtras(tm) : ""}
@@ -250,10 +251,10 @@ function vPlayer() {
     ${mineInSeason && viewCtx() === "season" ? playerOffersHtml(p) : ""}
     ${mineInSeason ? `<section class="panel"><h3>This season</h3>${playerSeasonLine(SEASON.stats[p.id])}</section>` : ""}
     ${mineInSeason && p.cs && p.cs.g ? `<section class="panel"><h3>Before this season</h3><p>${plural(p.cs.g, "game")}${careerStatLine(p.cs) ? `: ${esc(careerStatLine(p.cs))}` : ""}.</p></section>` : ""}
-    <section class="panel">
+    ${godSchool() ? godPlayerPanel(p) : `<section class="panel">
       <h3>Ratings</h3>
       ${ATTR_GROUPS.map(([g, list]) => `<p class="sechead" role="heading" aria-level="4">${g}</p><ul class="hlist ratings">${list.map(a => `<li>${ATTR_NAMES[a]} ${p.r[a]}</li>`).join("")}</ul>`).join("")}
-    </section>
+    </section>`}
     <button class="btn ghost" data-a="back">Back to the roster</button>`;
 }
 function playerGameLine(s) {

@@ -122,7 +122,8 @@ function playerYear(s, p, year, onPaper) {
 // A school outside your district as it stands at the start of a year: the roster it started with in
 // the state's first year, or the classes that have come out since, each player taken through his
 // years on paper. Only the last four classes matter (five in college), so this takes the same time in any year.
-function rosterAt(sum, year) {
+// (noGod: leave out the changes made in God mode, for a caller that adds them itself: rebuildSchool)
+function rosterAt(sum, year, noGod) {
   // A pro team keeps its real players (pworld.js)
   if (isPro(sum.cls)) return proRoster(sum);
   const Y0 = SEASON.year0 || SEASON.year || year, span = finalYear(sum) - 8;
@@ -135,7 +136,8 @@ function rosterAt(sum, year) {
     s = genSchool(dice(sum.seed), opts);
     Object.assign(s, { seed: sum.seed, district: sum.district, colorFam: sum.colorFam, trad: sum.trad, classes: sum.classes, coach: clone(sum.coach), off: sum.off, def: sum.def,
       fac: sum.fac, bst: sum.bst, sent: sum.sent, joined: sum.joined, cls: sum.cls, conf: sum.conf });
-    if (year <= Y0) return s;
+    // (players changed in God mode keep their changes: god.js)
+    if (year <= Y0) { if (!noGod && godApply(s.players)) s.depth = autoDepth(s); return s; }
   } else s = Object.assign({}, sum, { coach: clone(sum.coach), players: [] });
   let players = year < Y0 + span ? s.players : [];
   // (a college program also takes in the high school players who signed with it: cyear.js)
@@ -149,6 +151,7 @@ function rosterAt(sum, year) {
   kept.forEach(p => { if (p.num) used.add(p.num); });
   const g = dice(hashSeed(`${sum.seed}:${year}:numbers`));
   kept.forEach(p => { if (!p.num) p.num = jerseyFor(g, p.pos, used); });
+  if (!noGod) godApply(kept);
   s.players = kept;
   s.depth = autoDepth(s);
   s.mastery = genMastery(dice(hashSeed(`${sum.seed}:${year}:book`)), s.off, s.def);

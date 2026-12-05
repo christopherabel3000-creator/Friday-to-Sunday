@@ -95,7 +95,9 @@ function genColWorld(seed, year) {
 // A program's quick-sim ratings from its last five classes and its coach
 function colRating(s, year) {
   const lvs = [0, 1, 2, 3, 4].map(k => (s.classes[year - k] || { lv: s.level }).lv), lv = avg(lvs), dev = ((s.coach.dev || 50) - 50) * .03;
-  return { off: Math.round((lv + s.bon.o + dev) * 10) / 10, def: Math.round((lv + s.bon.d + dev) * 10) / 10, c: Math.round((s.coach.off + s.coach.def) / 2) };
+  // (players changed in God mode count for the season they were changed in: god.js)
+  const gb = s.godB && s.godB.y === year ? s.godB : { o: 0, d: 0 };
+  return { off: Math.round((lv + s.bon.o + dev + gb.o) * 10) / 10, def: Math.round((lv + s.bon.d + dev + gb.d) * 10) / 10, c: Math.round((s.coach.off + s.coach.def) / 2) };
 }
 const confOf = id => (SEASON.confs || []).find(c => c.id === SEASON.schools[id].conf) || null;
 const confName = id => { const c = confOf(id); return c ? c.name : "Independent"; };
@@ -383,6 +385,7 @@ function newColSeason(seed, year, prev) {
     // "Your district" in college is just your program: the loops over it practice and heal your team
     district: 1, districts: [{ n: 1, ids: prev && prev.myId ? [prev.myId] : [] }] };
   if (!se.hist) delete se.hist;
+  if (prev && prev.godP) se.godP = prev.godP;
   // Conference swaps take effect (rivals.js), and your picks for this season go in, if you're staying
   colApplySwaps(se);
   const nc = prev && prev.nc && prev.myId && prev.nc.id === prev.myId && prev.nc.y === year && !(typeof CAREER !== "undefined" && CAREER && CAREER.next) ? prev.nc.g : null;

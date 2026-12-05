@@ -295,6 +295,8 @@ function retireNow() {
   SEASON.myId = null;
   successorWorld();
   CAREER = { v: 1, coach: K.coach, seasons: K.seasons, hall: (K.hall || []).concat([entry]), world: K.world, wait: true, xp: 0 };
+  // (God mode is the career's, and stays with it: god.js)
+  if (K.god) CAREER.god = true;
   return entry;
 }
 // The state's high schools as the world you're in, waiting at the pick: eight 1A schools in a district
@@ -332,7 +334,7 @@ function successorWorld() {
 }
 // The next coach: everything new but the world and its coaches page. He starts at the pick.
 function makeSuccessor(first, last, bg, off, def, age) {
-  const keep = { hall: CAREER.hall || [], world: CAREER.world };
+  const keep = Object.assign({ hall: CAREER.hall || [], world: CAREER.world }, CAREER.god ? { god: true } : {});
   newCareer(first, last, bg, off, def);
   Object.assign(CAREER, keep);
   CAREER.coach.born = SEASON.year - cleanAge(age);

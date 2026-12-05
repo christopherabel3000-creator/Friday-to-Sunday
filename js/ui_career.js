@@ -124,6 +124,7 @@ function vCoach() {
       ${schemeYearsLine(c) ? `<p>${esc(schemeYearsLine(c))}</p>` : ""}
       <p class="muted">When you sim a game, your ratings also decide how well your coach calls the plays. Raising a rating a point costs the rating minus 20 in XP.</p>
     </section>
+    ${godOn() ? godCoachPanel() : ""}
     <section class="panel">
       <h3>Perks</h3>
       <ul class="hlist xplist">${PERK_IDS.map(perk).join("")}</ul>
@@ -152,7 +153,7 @@ function typed(k, v) {
     if (APP.screen === "newcoach") { (APP.coachDraft = APP.coachDraft || newDraft())[k] = String(v).slice(0, NAME_MAX); }
     else if (APP.screen === "coach" && CAREER) CAREER.coach[k] = cleanName(v);
     save();
-  } else if (legacyTyped(k, v) || m10Typed(k, v)) return;
+  } else if (legacyTyped(k, v) || m10Typed(k, v) || godTypedText(k, v)) return;
   else if (k.startsWith("nm|")) nameTyped(k, v);
   else if (k === "nmsearch") nmSearch = String(v);
   else if (k === "nmimport") nmImport = String(v);

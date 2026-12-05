@@ -3,7 +3,7 @@
 const SAVE_KEY = "friday-to-sunday-v1";
 // Version of the game code. Raise it by 1 with every release (GitHub Pages and itch.io together).
 // Saves record it, so older saves can be upgraded when they load.
-const BUILD = 22;
+const BUILD = 23;
 // The players' Discord server and the contact form (main menu, How to play, support page)
 const DISCORD_URL = "https://discord.gg/AJyaS2CdY";
 const CONTACT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc91eMuUMB3YPctlmEdd_t9hAssYmMKs3LLN4PpvJBwI7OUrg/viewform";
@@ -270,7 +270,8 @@ function vHome() {
       <span class="eyebrow">Names</span>
       <p class="muted">Rename any school, conference or bowl, set prestige, colors and rivalries, move colleges between conferences, or fill in a template of every slot in the world.</p>
       <button class="btn ghost" data-a="names">Rename schools and teams</button>
-    </section>`;
+    </section>
+    ${godMenuPanel()}`;
 }
 
 /* ---------- The exhibition ---------- */
@@ -555,6 +556,13 @@ function vHelp() {
       "History, on the main menu, has every champion, the season's awards, any program's page (its record, titles, coaches, rivalries and recent seasons), and the record books of the programs you've coached.",
       "Starting a career, Where to start can be the full climb from a 1A school or anywhere: any high school, college program or pro team."
     ]))}
+    ${sec("God mode", ul([
+      "God mode is an extra for players who like full control. It's off unless you turn it on from the main menu, each career has its own, and nothing in the game needs it.",
+      "On, it adds boxes to set any player's ratings, potential, work ethic, stamina and health, any team's prestige, and any coach's ratings. Your own coach's ratings and perks are set on his screen, for no XP.",
+      "God mode tools, on the main menu and the week ahead, open any team in the world, by group or by searching.",
+      "Sim a win and Sim a loss play your game until it ends that way. This week's other games lets you pick who wins any game before it's played.",
+      "In the pros, Force a trade makes any trade go through, for your team or between two others, whether or not the other team would take it, at any time of year."
+    ]))}
     ${sec("Careers, worlds and retiring", ul([
       "Keep up to five careers, from Your careers on the main menu. Switching puts the one you're playing away first, so nothing is lost.",
       "A world is every high school, college and pro team, with the names you've given them. Every career in a world starts with the same schools, and renaming a school renames it for the whole world. Download a world, or copy its code, from Your worlds to keep it or share it, and load one there.",
@@ -583,7 +591,7 @@ const xpDistFor = Rl => 100 - Rl.tryXp + Rl.fgAdd;
 
 /* ---------- Drawing the screen ---------- */
 const GAME_VIEWS = { hcask: vHcAsk, call: vCall, result: vResult, pat: vPAT, trychoice: vTry, penalty: vPenalty, final: vFinal, halftime: vHalftime, los: vLOS, kickchoice: vKick, toss: vToss };
-const SCREENS = { cap: vCap, gm: vGM, trade: vTrade, dboard: vDBoard, dprospect: vDProspect, dfind: vDFind, draftroom: vDraftRoom, falist: vFAList, faplayer: vFAPlayer, home: vHome, exhibition: vExhibition, pick: vPick, season: byLevel(vSeason, vCSeason, vPSeason), week: byLevel(vWeek, vCWeek, vPWeek), standings: byLevel(vStandings, vCStandings, vPStandings),
+const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade, dboard: vDBoard, dprospect: vDProspect, dfind: vDFind, draftroom: vDraftRoom, falist: vFAList, faplayer: vFAPlayer, home: vHome, exhibition: vExhibition, pick: vPick, season: byLevel(vSeason, vCSeason, vPSeason), week: byLevel(vWeek, vCWeek, vPWeek), standings: byLevel(vStandings, vCStandings, vPStandings),
   schedule: byLevel(vSchedule, vCSchedule, vPSchedule), bracket: byLevel(vBracket, vCPost, vPPost), top25: vCTop25, simming: vSimming, roster: vRoster, player: vPlayer, depth: vDepthEdit, practice: vPractice, install: vInstall, schemes: vSchemes, gameplan: vGamePlan, preport: vPReport, scout: vScout,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
@@ -914,6 +922,9 @@ function act(a, ds) {
       else if (APP.screen === "gm") APP.screen = SCREENS[APP.gmBack] && APP.gmBack !== "gm" ? APP.gmBack : seasonScreen();
       else if (APP.screen === "names") { if (nmPresDirty) { nmPresDirty = false; refreshExpect(); } APP.screen = SCREENS[APP.namesBack] && APP.namesBack !== "names" ? APP.namesBack : "home"; }
       else if (["history", "program", "rbook"].includes(APP.screen)) APP.screen = histBackTo();
+      // God mode's screens (ui_god.js)
+      else if (APP.screen === "god") APP.screen = SCREENS[APP.godBack] && !["god", "godres", "roster", "player"].includes(APP.godBack) ? APP.godBack : "home";
+      else if (APP.screen === "godres") APP.screen = SCREENS[APP.godResBack] && APP.godResBack !== "godres" ? APP.godResBack : "god";
       else if (APP.screen === "ncsched") APP.screen = SCREENS[APP.ncBack] && APP.ncBack !== "ncsched" ? APP.ncBack : seasonScreen();
       else if (APP.screen === "careers" || APP.screen === "worlds") APP.screen = SCREENS[APP.lgBack] && !["careers", "worlds"].includes(APP.lgBack) ? APP.lgBack : "home";
       else if (APP.screen === "coachrec") APP.screen = "coaches";
@@ -989,7 +1000,7 @@ function act(a, ds) {
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early
     case "end": if (inGame && !S.season && confirmed("end")) { S = null; APP.screen = "exhibition"; scrollTop(); } break;
-    default: if (!collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
+    default: if (!godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
   }
   // A coordinator's game runs on through the snaps that aren't his to call (ai.js)
   if (S && S.teams && coordRun()) scrollTop();
@@ -1079,7 +1090,8 @@ if (typeof document !== "undefined") {
     if (el.dataset.next) { const n = document.getElementById(el.dataset.next); if (n) { e.preventDefault(); n.focus(); } }
     else if (el.dataset.enter) { e.preventDefault(); tapAct(el.dataset.enter, el.dataset); }
   });
-  document.addEventListener("change", e => { const el = e.target; if (el && el.id === "importfile" && el.files && el.files[0]) openSaveFile(el.files[0]); if (el && el.id === "worldfile" && el.files && el.files[0]) openWorldFile(el.files[0]); if (el && el.id === "namesfile" && el.files && el.files[0]) openNamesFile(el.files[0]); });
+  // (a God mode box takes effect when you leave it or press Return: ui_god.js)
+  document.addEventListener("change", e => { const el = e.target; if (el && el.dataset && el.dataset.god != null) godTyped(el.dataset.god, el.value); if (el && el.id === "importfile" && el.files && el.files[0]) openSaveFile(el.files[0]); if (el && el.id === "worldfile" && el.files && el.files[0]) openWorldFile(el.files[0]); if (el && el.id === "namesfile" && el.files && el.files[0]) openNamesFile(el.files[0]); });
   start();
 } else {
   // Headless test hook (tests/ load the scripts into Node)

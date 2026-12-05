@@ -130,6 +130,7 @@ Ideas from players on the Discord, built in.
 - College coaches pick their own non-conference opponents for next season.
 - Start anywhere: begin a career at any high school, college program or pro team, or take the full climb from a 1A school.
 - The college playoff follows the 2026 rules.
+- God mode, off unless you turn it on: set any player's ratings, any team's prestige and any coach's ratings, sim your game to a win or a loss, pick who wins other games, and force pro trades. For players who like full control; nothing needs it.
 
 ## Version 1.2: What's New (4,000 characters)
 

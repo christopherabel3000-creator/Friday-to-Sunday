@@ -44,6 +44,7 @@ function vCSeason() {
       <div class="choices"><button class="btn" data-a="playgame">${confirming === "playgame" ? "Tap again to leave the exhibition" : "Play the game"}</button><button class="btn ghost" data-a="keygame">${confirming === "keygame" ? "Tap again to leave the exhibition" : "Key moments"}</button><button class="btn ghost" data-a="simgame">${confirming === "simgame" ? "Tap again to leave the exhibition" : "Sim the game"}</button></div>
       <div class="choices"><button class="btn ghost" data-a="sroster" data-t="${id}">Your roster</button><button class="btn ghost" data-a="sroster" data-t="${oid}">${esc(opp.mascot)} roster</button></div>
     </section>
+    ${godWeekPanel()}
     ${practicePanel()}
     ${schemesPanel(s)}`;
   } else if (gm && played(gm)) main = `<section class="panel"><p class="eyebrow">${weekName(n)} · Final</p><h3>${esc(resultText(gm, id))}</h3><button class="btn" data-a="weekdone">${weekName(n)} results</button></section>`;
@@ -66,6 +67,7 @@ function vCSeason() {
       ${SEASON.phase !== "over" ? `<p class="muted">${esc(expectText(expectOf(id)))}</p>` : ""}
     </div>
     ${main}
+    ${!camp && !live && gm && !played(gm) ? "" : godWeekPanel()}
     ${camp ? `${schemesPanel(s)}` : ""}
     ${lastPanel}
     ${SEASON.phase === "over" ? "" : recPanel()}

@@ -20,31 +20,39 @@ function tradeAddList(W, T, side, full, holder, pos) {
     <details><summary>${esc(`Draft picks (${picks.length})`)}</summary><ul class="hlist">${picks.map(k => `<li class="xprow"><span>${esc(capFirst(pickName(W, k, holder)))}</span><button class="btn ghost slim" data-a="trin" data-t="${side}" data-v="k:${k}">Add</button></li>`).join("")}</ul></details>`;
 }
 function vTrade() {
-  const W = SEASON, s = mySchool(), J = CAREER.job, O = W.tradeOffer;
+  const W = SEASON, s = mySchool(), J = CAREER.job, O = W.tradeOffer, god = godOn(), open = tradesOpen(W);
   const head = `<div class="masthead" style="--team:${s.color}">
       <p class="eyebrow">${esc(`Cap room ${bigMoney(capRoom(s))} · ${onActive(s).length} on the roster`)}</p>
       <h2 data-focus tabindex="-1">Trades</h2>
-      <p class="muted">${esc(!tradesOpen(W) ? "Trades are closed until the season ends. The deadline was the Tuesday after week 9." : W.phase === "regular" ? `Open until the deadline, the Tuesday after week ${TRADE_DEADLINE}.` : `Open now and through week ${TRADE_DEADLINE} of the season.`)}</p>
+      <p class="muted">${esc(!open ? `Trades are closed until the season ends. The deadline was the Tuesday after week 9.${god ? " In God mode, you can still force one." : ""}` : W.phase === "regular" ? `Open until the deadline, the Tuesday after week ${TRADE_DEADLINE}.` : `Open now and through week ${TRADE_DEADLINE} of the season.`)}</p>
     </div>`;
-  if (!J.ctl) return `${head}<p>Your GM makes the trades. Ask him for a move from his screen.</p><button class="btn ghost" data-a="back">Back</button>`;
-  const offer = O ? `<section class="panel"><h3 id="troffer" tabindex="-1">${esc(`An offer from the ${schoolName(W.schools[O.with])}`)}</h3><p>${esc(tradeText(W, O))}</p>
+  if (!J.ctl && !god) return `${head}<p>Your GM makes the trades. Ask him for a move from his screen.</p><button class="btn ghost" data-a="back">Back</button>`;
+  const offer = O && J.ctl ? `<section class="panel"><h3 id="troffer" tabindex="-1">${esc(`An offer from the ${schoolName(W.schools[O.with])}`)}</h3><p>${esc(tradeText(W, O))}</p>
       <div class="choices"><button class="btn" data-a="tracc">Accept it</button><button class="btn ghost" data-a="trno">Turn it down</button></div></section>` : "";
-  if (!tradesOpen(W)) return `${head}<button class="btn ghost" data-a="back">Back</button>`;
-  const T = APP.trade && W.schools[APP.trade.with] ? APP.trade : null;
-  if (!T) return `${head}${offer}<section class="panel"><h3>Trade with</h3><ul class="hlist">${Object.keys(W.schools).filter(id => id !== W.myId).sort((a, b) => schoolName(W.schools[a]).localeCompare(schoolName(W.schools[b]))).map(id => `<li><button class="rowbtn" data-a="trteam" data-v="${id}">${esc(tradeTeamLine(W, id))}</button></li>`).join("")}</ul></section><button class="btn ghost" data-a="back">Back</button>`;
-  const B = proRoster(W.schools[T.with]), ans = tradeAnswer(W, T), pos = APP.trpos && POS_INFO[APP.trpos] ? APP.trpos : (teamNeeds(B)[0] || "QB");
+  if (!open && !god) return `${head}<button class="btn ghost" data-a="back">Back</button>`;
+  // (God mode: a trade for another team, T.from, between it and any other: god.js)
+  const from = god && APP.trFrom && W.schools[APP.trFrom] ? APP.trFrom : W.myId, T = APP.trade && W.schools[APP.trade.with] && (god || !APP.trade.from) ? APP.trade : null;
+  if (!T) {
+    const ids = Object.keys(W.schools).sort((a, b) => schoolName(W.schools[a]).localeCompare(schoolName(W.schools[b])));
+    const godPick = god ? `<section class="panel god"><h3>God mode</h3><p>${esc(from === W.myId ? (J.ctl ? "Trading for your team." : "Trading for your team. Your GM makes its trades, but a forced one goes through.") : `Trading for the ${schoolName(W.schools[from])}.`)}</p>
+      ${from === W.myId ? `<details><summary>Trade for another team</summary><ul class="hlist">${ids.filter(id => id !== W.myId).map(id => `<li><button class="rowbtn" data-a="godtrfrom" data-v="${id}">${esc(schoolName(W.schools[id]))}</button></li>`).join("")}</ul></details>` : `<button class="btn ghost" data-a="godtrfrom" data-v="">Trade for your team instead</button>`}</section>` : "";
+    return `${head}${offer}${godPick}<section class="panel"><h3>Trade with</h3><ul class="hlist">${ids.filter(id => id !== from).map(id => `<li><button class="rowbtn" data-a="trteam" data-v="${id}">${esc(tradeTeamLine(W, id))}</button></li>`).join("")}</ul></section><button class="btn ghost" data-a="back">Back</button>`;
+  }
+  const tf = T.from && W.schools[T.from] ? T.from : W.myId, mine = tf === W.myId, A = mine ? s : proRoster(W.schools[tf]);
+  const B = T.with === W.myId ? s : proRoster(W.schools[T.with]), ans = tradeAnswer(W, T, tf), pos = APP.trpos && POS_INFO[APP.trpos] ? APP.trpos : (teamNeeds(B)[0] || "QB");
+  const who = mine ? "You" : `The ${A.mascot}`, propose = mine && J.ctl && open;
   return `${head}${offer}
-    <section class="panel"><h3>${esc(`With the ${schoolName(W.schools[T.with])}`)}</h3>
+    <section class="panel"><h3>${esc(`${mine ? "" : `The ${schoolName(A)}, `}with the ${schoolName(W.schools[T.with])}`)}</h3>
       <p class="muted">${esc(`Their needs: ${teamNeeds(B).map(posName).join(", ")}. Cap room ${bigMoney(capRoom(B))}.`)}</p>
-      ${tradeSideList(W, T, "give", s, s.id, "You give")}
-      ${tradeSideList(W, T, "get", B, T.with, "You get")}
+      ${tradeSideList(W, T, "give", A, tf, `${who} give`)}
+      ${tradeSideList(W, T, "get", B, T.with, `${who} get`)}
       <p id="trword" aria-live="polite">${esc(ans.word)}</p>
-      <div class="choices"><button class="btn" data-a="trsend">Propose the trade</button><button class="btn ghost" data-a="trclear">Start over</button><button class="btn ghost" data-a="trother">Another team</button></div>
+      <div class="choices">${propose ? `<button class="btn" data-a="trsend">Propose the trade</button>` : ""}${god ? `<button class="btn${propose ? " ghost" : ""}" data-a="godforce">Force this trade</button>` : ""}<button class="btn ghost" data-a="trclear">Start over</button><button class="btn ghost" data-a="trother">Another team</button></div>
     </section>
     <section class="panel"><h3 id="traddhead" tabindex="-1">Add to the trade</h3>
       <div class="seg wrap" role="group" aria-label="Position">${POS_IDS.map(x => `<button data-a="trpos" data-v="${x}" aria-pressed="${x === pos}">${capFirst(posName(x))}</button>`).join("")}</div>
-      <p class="sechead" role="heading" aria-level="4">Yours</p>${tradeAddList(W, T, "give", s, s.id, pos)}
-      <p class="sechead" role="heading" aria-level="4">Theirs</p>${tradeAddList(W, T, "get", B, T.with, pos)}
+      <p class="sechead" role="heading" aria-level="4">${mine ? "Yours" : esc(capFirst(`the ${possessive(A.mascot)}`))}</p>${tradeAddList(W, T, "give", A, tf, pos)}
+      <p class="sechead" role="heading" aria-level="4">${mine ? "Theirs" : esc(capFirst(`the ${possessive(B.mascot)}`))}</p>${tradeAddList(W, T, "get", B, T.with, pos)}
     </section>
     <button class="btn ghost" data-a="back">Back</button>`;
 }
@@ -53,21 +61,26 @@ function tradeAct(a, ds) {
   const W = SEASON, J = CAREER.job;
   switch (a) {
     case "trade": APP.trBack = APP.screen === "trade" ? APP.trBack : APP.screen; APP.screen = "trade"; scrollTop(); return true;
-    case "trteam": if (W.schools[ds.v] && ds.v !== W.myId) { APP.trade = newTrade(ds.v); APP.trpos = null; scrollTop(); } return true;
+    case "trteam": {
+      // (in God mode, the trade can be another team's: god.js)
+      const from = godOn() && APP.trFrom && W.schools[APP.trFrom] ? APP.trFrom : W.myId;
+      if (W.schools[ds.v] && ds.v !== from) { APP.trade = Object.assign(newTrade(ds.v), from !== W.myId ? { from } : {}); APP.trpos = null; scrollTop(); }
+      return true;
+    }
     case "trother": APP.trade = null; scrollTop(); return true;
-    case "trclear": if (APP.trade) APP.trade = newTrade(APP.trade.with); announce("Nothing in the trade."); return true;
+    case "trclear": if (APP.trade) APP.trade = Object.assign(newTrade(APP.trade.with), APP.trade.from ? { from: APP.trade.from } : {}); announce("Nothing in the trade."); return true;
     case "trpos": if (POS_INFO[ds.v]) { APP.trpos = ds.v; focusNext = { id: "traddhead" }; } return true;
     case "trin": case "trout": {
       const T = APP.trade, S = T && T[ds.t];
-      if (!S || !J.ctl) return true;
+      if (!S || !(J.ctl || godOn())) return true;
       const [kind, v] = [ds.v.slice(0, 1), ds.v.slice(2)], list = kind === "p" ? S.players : S.picks;
       if (a === "trin") { if (!list.includes(v)) list.push(v); } else list.splice(list.indexOf(v), 1);
-      announce(tradeAnswer(W, T).word);
+      announce(tradeAnswer(W, T, T.from).word);
       return true;
     }
     case "trsend": {
       const T = APP.trade;
-      if (!T || !J.ctl || !tradesOpen(W)) return true;
+      if (!T || T.from || !J.ctl || !tradesOpen(W)) return true;
       const ans = tradeAnswer(W, T);
       if (!ans.ok) { announce(ans.word); return true; }
       const text = tradeText(W, T);

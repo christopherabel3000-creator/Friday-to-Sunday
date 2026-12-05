@@ -224,6 +224,7 @@ function hsNextOnPaper() {
     rot: "normal", depthMode: "always", nextDepth: null, stats: {}, news: {}, plan: old.plan, practice: null, cpuWeek: 0, film: null, injLog: {}, history,
     summer: old.summer || newSummer(), halls: null };
   if (old.hist) SEASON.hist = old.hist;
+  if (old.godP) SEASON.godP = old.godP;
   REBUILT.clear();
   setExpectations();
   return SEASON;
