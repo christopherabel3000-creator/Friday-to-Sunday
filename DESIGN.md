@@ -522,7 +522,7 @@ Five levels, sized like real college football in 2026 (about 136 FBS programs, 1
 - The schedule: mostly conference games (9 at the biggest conferences, all of them in small ones), and the rest non-conference, mostly against the same level. Now and then a big program pays a smaller one to come play it.
 - Standings: conference record, then head-to-head, then overall record. The top two meet in the conference title game, where a conference has one.
 - The top 25: a weekly ranking of FBS from record, strength of schedule, margin of victory (capped) and quality wins, read as a plain list ("7. Lakeshore State, 8-1"). The FCS, Division II and Division III have their own top 25s.
-- The College Football Playoff, as the real 12-team format works in 2026: the four power conference champions are guaranteed spots, and the rest are the best-ranked teams left (to confirm whether the best champion of the other FBS conferences is also guaranteed one). Seeded straight by ranking. The top four get byes, first-round games are on the higher seed's campus, and the rest are at neutral bowl sites.
+- The College Football Playoff, as the real 12-team format works in 2026: the four power conference champions are guaranteed spots, and so is the best-ranked team from the other FBS conferences (from 2026 it no longer has to be a conference champion: Milestone 10), and a power-conference independent ranked in the top 12; the rest are the best-ranked teams left. Seeded straight by ranking. The top four get byes, first-round games are on the higher seed's campus, and the rest are at neutral bowl sites.
 - Bowls: the other FBS teams with 6 or more wins play in made-up bowls, matched by ranking and conference. A bowl win counts like a playoff win for grades and XP, at half the weight.
 - The FCS, Division II and Division III playoffs: conference champions where they have automatic bids, plus at-large teams, seeded by ranking.
 
@@ -1109,6 +1109,75 @@ Designed December 3, 2026, from a player's suggestions on the contact form: keep
 - Retirement: CAREER.retire is the year he retires after. When the year turns (nextSeason), the coach becomes a record in CAREER.hall, his school gets a computer coach, the world's high school state comes in full with a random 1A district at the pick, and CAREER waits for the next coach (CAREER.wait). Making the next coach keeps CAREER.hall and the world and starts everything else fresh.
 - The coaches page reads CAREER.hall: { first, last, bg, born, retired (year), age, seasons (the career's season lines), w, l, t, titles, schools, earned, xp }.
 
+## Milestone 10: your universe, its history, and your schedule
+
+Designed and built December 5, 2026, from a player's feedback on the Discord server: build real football universes (real high schools, colleges and pro teams) and share them, edit teams instead of starting over, rivalries and records that last, a football world with a history, and some control over a college's non-conference schedule.
+
+### Christopher's decisions (December 5, 2026)
+
+- Build all of the recommendations from the feedback review: a fill-in template for names, prestige and colors that can be edited, conference swaps, a history hub (champions, program pages, a record book, awards, rivalries), an optional start at any job, and the 2026 College Football Playoff rules.
+- A college coach picks his own non-conference opponents for next season.
+- Sharing stays off the app: players share world codes and files on the Discord server. The app never hosts other players' uploads (Apple's rules for user-generated content would apply), and it still ships only made-up names.
+- No logos: the game has no team pictures, and shared logo files are where real trademarks would creep in. Editable colors instead.
+
+Claude's calls, to change if they play wrong: prestige is the game's tradition on a 1 to 99 scale; a school has at most two rivals; high school rivals play in a non-district week; college rivals in one conference meet in the last week of conference play, and a non-conference rivalry is played in week 1, 2 or 3; awards are judged from ratings and team success, since only the games you play have player stats; Coach of the Year is the best season grade against expectations.
+
+### The fill-in template
+
+- Share on the names screen copies (or downloads) a template with every slot in the world: every school with its name, mascot, abbreviation, prestige and color, every conference, division and bowl, the pro league's names, and the rivalries. Comment lines (starting with #) say what each block is: "Power conference 1, Continental Conference (k0), 18 schools", "Class 3A, District 2", and how high school districts meet. A player can fill it in himself or hand it to an AI chatbot with the ids kept, and paste it back.
+- Templates come whole or by part: college, high school, pros, rivalries. The whole one downloads as a text file, and a names file can be opened as well as pasted.
+- The loader is forgiving: it skips # notes, blank lines, code fences and list markers, reads "rivalry c0 c13: Name" and "swap c3 c140", and leaves out anything equal to what the world already has (so loading a template back pins only what changed). A new name with the old abbreviation drops the abbreviation, so the game makes one from the new name.
+- After loading, the game says how many lines it read and lists the lines it couldn't, with why: an id that isn't in this world, a color the game doesn't have, prestige outside 1 to 99, a rivalry two high schools couldn't play every year, a swap that isn't two colleges.
+- Names stay player-made: the game ships only its made-up names.
+
+### Prestige and colors
+
+- Prestige is a school's tradition, 1 to 99. A school's prestige can be set on the names screen or in the template, and it travels with the world.
+- A brand-new career in the world starts every school at its prestige, so its talent, boosters and facilities are rolled from it. In a career under way, a change applies once: tradition takes the new value, and for a school you don't coach the classes on paper, its talent level, boosters and facilities shift by what the change is worth (6 points of talent level per 100 of prestige, as tradition always has). Your own school gets the tradition only: its players and money are yours.
+- Colors: any of the game's 16 school colors, by name, in the template or from a list on the names screen.
+
+### Conference swaps
+
+- Two college programs can swap places, from the names screen or the template ("swap c3 c140"): each takes the other's conference and level. Conference sizes never change, so schedules and title games still work.
+- A swap takes effect when the next college season starts, as real realignment does. Swaps are kept in order with the world and replayed from where every program started, so any swap can be undone.
+
+### Rivalries
+
+- Every school starts with a rival from the world's seed: high schools in a neighboring district (they meet in week 1), college programs in their conference (with the odd ones out, and the independents, paired across conferences), pro teams in their division. Each rivalry has a made-up trophy name: the Copper Kettle, the Iron Lantern.
+- Rivalries can be named, started and ended on the names screen or in the template. A school has at most two; one you start replaces the school's rivalry from the seed. High school rivals must be in one class, in districts that meet (the same district, or 1 to 4 with each other, or 5 to 8). Pro rivals must share a division.
+- Rivals play every year: high schools in the week their districts meet, college rivals in one conference in the last week of conference play, and college rivals in different conferences in week 1, 2 or 3 (the same week every year), home and home. Pro division rivals already play twice. A college program's yearly games are with one rival in its conference and one outside it; a second rival in the same conference (or a second high school rival from the same district) plays it when the schedule brings them together, and the series counts either way.
+- Every rivalry game counts in the series, postseason too. The week ahead, your schedule and the results name the trophy, and the series shows on both programs' pages.
+
+### Your non-conference schedule (college)
+
+- In the college offseason, once the job market has closed and you're staying, Next season's schedule shows the weeks before your conference play starts (weeks 1 to 3 in a big conference, more in a small one, every week for an independent). Your non-conference rivalry is locked in its week.
+- Pick an opponent for any open week, by level and conference: a program a level below comes to you, one at your level plays home or away, and one a level above only hosts. Football Bowl Subdivision programs can schedule each other and the FCS; the FCS also Division II; Division II also the FCS and Division III. Conference mates, a program busy that week (conference play or its rivalry) and teams already on your schedule can't be picked.
+- Anything left open, your athletic director fills, as before. Picks are checked again when the schedule is made (a swap could have changed things), and dropped if they no longer fit. Strength of schedule counts in the top 25, so a tough schedule is a real choice.
+
+### The history hub
+
+- History, on the main menu and every season screen: Champions (every class, division and the pro league, by year), Awards, Programs (search, or the programs you've coached), Rivalries, and Record books.
+- A program's page: its prestige, its all-time record since the world began, its titles (state, national or league, and its district, conference or division titles), its postseason record, its coaches with their years and records, its rivalries and series, its last 15 seasons, and its record book if it has one.
+- The record book: for every program you've coached, single-game, season and career records in passing, rushing and receiving yards and touchdowns, catches, tackles, sacks, interceptions and field goals, five deep. Only your games have player stats, so the records start the day you arrive.
+- Awards, every season: high school Player and Coach of the Year in each class; college Player and Coach of the Year in each division; the pros' Most Valuable Player, Offensive and Defensive Player of the Year, Rookie of the Year and Coach of the Year. Players are judged from their ratings and their team's season; coaches from their season grade. Your awards go on your coach's page, and the athletic director's review lists the ones your program won.
+
+### Start anywhere
+
+- Creating a coach, Where to start: the full climb (a 1A school, as before), or anywhere: any high school, any college program or any pro team. Your coach still starts at 40 in every rating, plus his background, and the school expects what it always does, so starting big is starting hard.
+- Your reputation starts at the bar for that job, so the job market treats you as belonging there. A pro start comes without control of the roster. The next coach after a retirement can start anywhere too.
+
+### The 2026 College Football Playoff
+
+- Twelve teams, as the College Football Playoff kept for 2026: the four power conference champions, the best-ranked team from the other FBS conferences (it no longer has to be a conference champion), a power-conference independent ranked in the top 12, and the best-ranked teams left. Seeded straight by ranking.
+
+### How it's built (Milestone 10)
+
+- names.js: the template, the loader and its report, prestige (NAMES.s[id].p) and colors (NAMES.s[id].k), rivalry names (NAMES.r: { "a|b": name, or "-" for ended }) and swaps (NAMES.x: [[a, b]]). A school's starting tradition is its prestige where it has one (presetTrad, in the high school, college and pro generators). applyPrestige makes a change in a career under way, once (s.pEd).
+- rivals.js: the rivalries from the seed (from the shape of each world, which is the same in every career), the ones you've made, lookups, trophy names, the series, the weeks rivals play, conference swaps (colMembership, applied in newColSeason from each program's conf0 and cls0) and your non-conference picks (SEASON.nc: { id, y, g: { week: [opponent, home] } }).
+- cworld.js and season.js: the schedules keep rivalries (conference rivals face each other in round one of the circle, played last; fixed games go in first), and the 2026 playoff rules.
+- hist.js: each world's history, W.hist: { p: { id: { w, l, t, ch, dt, pw, pl, s (last 15 seasons), co (coaches) } }, rv: series, aw: awards by year, rb: record books }. It's written once per season in the year-end review (histSeasonEnd), before the coaching carousel, and carried from season to season like history.
+- legacy.js: startAt(id) for a start anywhere. ui_hist.js: the history screens. ui_sched.js: next season's schedule. Saves from version 21 need nothing: history starts with the next season played.
+
 ## Call sheet filters and short play names
 
 Built November 22, 2026, because scheme plays and the game plan made the call sheet long to scroll through, most of all with a screen reader.
@@ -1457,6 +1526,10 @@ Built November 2026. See Milestone 8 near the top.
 ### Milestone 9: worlds, five careers, age and retirement
 
 Built December 2026. See Milestone 9 near the top.
+
+### Milestone 10: your universe, its history, and your schedule
+
+Built December 2026. See Milestone 10 near the top.
 
 ## Saves
 

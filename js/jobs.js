@@ -18,7 +18,7 @@ function erfApprox(x) {
 const winProb = m => .5 * (1 + erfApprox(m / (MARGIN_SD * Math.SQRT2)));
 // The schedule a class plays: yours is the season's, the others' are made from the season's seed
 // (the same one their season on paper uses)
-const paperSchedule = cls => makeSchedule(classDistricts(cls), dice(hashSeed(`${SEASON.seed}:${cls}:schedule`)));
+const paperSchedule = cls => makeSchedule(classDistricts(cls), dice(hashSeed(`${SEASON.seed}:${cls}:schedule`)), SEASON.world);
 const classSchedule = cls => cls === SEASON.cls ? SEASON.weeks : paperSchedule(cls);
 function expectClass(cls) {
   const ds = classDistricts(cls), ids = ds.flatMap(d => d.ids), at = {}, N = ids.length;
@@ -209,6 +209,10 @@ function yearEndReview() {
   // The other world's season is played out on paper too, and its coaching changes are in (cjobs.js)
   otherWorldReview();
   const res = finishState(), me = SEASON.myId, R = { open: [], why: {}, fired: false, news: [], moves: [], filled: false };
+  // The season goes in the world's history, before the coaching carousel: records, titles, coaches,
+  // rivalry series, awards and your record book (hist.js)
+  histSeasonEnd(res);
+  R.honors = histHonorsFor(me);
   // A coordinator's review is its own, and his head coach's year is in with every other coach's (coord.js)
   const coord = !!(CAREER && me && coordRole());
   if (coord) coordYearEnd(R);

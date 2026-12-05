@@ -25,6 +25,7 @@ function vReview() {
       <p class="muted">${esc(last && last.g != null ? `Your season graded ${gradeWord(last.g)}. ${repText(myRep())}` : repText(myRep()))}</p>
     </div>
     ${gradePanel()}
+    ${(R.honors || []).length ? `<section class="panel"><h3>Awards</h3><ul class="hlist">${R.honors.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
     ${job}
     ${pay}
     ${inPros() ? gmReviewPanel() : ""}

@@ -108,7 +108,8 @@ const nextYear = g => { g("simSeason()"); g(`SEASON.phase = "offseason"`); retur
   start(g, 31337);
   const level = () => g(`(() => { const f = [], p = []; for (const id in SEASON.schools) { const s = SEASON.schools[id]; if (s.cls === "1A") (isFull(s) ? f : p).push((s.rating.off + s.rating.def) / 2); } const a = x => x.reduce((s, v) => s + v, 0) / x.length; return [a(f), a(p)]; })()`);
   const y0 = level(), lv = [];
-  for (let y = 0; y < 5; y++) { nextYear(g); lv.push(level()); }
+  // (the coach keeps his job, so the district in full stays a 1A one: fired, he could be hired up a class)
+  for (let y = 0; y < 5; y++) { g("simSeason()"); g(`CAREER.job = Object.assign(myJob(), { sec: 99, tg: [5, 5] })`); g(`SEASON.phase = "offseason"`); g("nextSeason()"); lv.push(level()); }
   const late = lv.slice(2), avg = i => late.reduce((s, x) => s + x[i], 0) / late.length;
   ok(Math.abs(avg(0) - avg(1)) < 2, `your district and the rest of the state stay even (${avg(0).toFixed(1)} and ${avg(1).toFixed(1)})`);
   ok(Math.abs(avg(1) - y0[1]) < 2.5 && Math.abs(avg(0) - y0[0]) < 3, `and about where the state began (${y0.map(x => x.toFixed(1)).join(" and ")} in 2026, ${avg(0).toFixed(1)} and ${avg(1).toFixed(1)} later)`);

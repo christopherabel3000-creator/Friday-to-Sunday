@@ -130,10 +130,11 @@ function rosterAt(sum, year) {
   // everyone on it has graduated, and the school is all classes that came out since.
   let s;
   if (year < Y0 + span) {
-    const opts = { id: sum.id, cls: sum.cls, mascot: sum.mascot, town: sum.town, color: [sum.color, sum.colorName, sum.colorFam], trad: sum.trad0 != null ? sum.trad0 : sum.trad };
+    // (a college program that has moved levels starts from the roster it had where it began: rivals.js)
+    const opts = { id: sum.id, cls: sum.cls0 || sum.cls, mascot: sum.mascot, town: sum.town, color: [sum.color, sum.colorName, sum.colorFam], trad: sum.trad0 != null ? sum.trad0 : sum.trad };
     s = genSchool(dice(sum.seed), opts);
     Object.assign(s, { seed: sum.seed, district: sum.district, colorFam: sum.colorFam, trad: sum.trad, classes: sum.classes, coach: clone(sum.coach), off: sum.off, def: sum.def,
-      fac: sum.fac, bst: sum.bst, sent: sum.sent, joined: sum.joined });
+      fac: sum.fac, bst: sum.bst, sent: sum.sent, joined: sum.joined, cls: sum.cls, conf: sum.conf });
     if (year <= Y0) return s;
   } else s = Object.assign({}, sum, { coach: clone(sum.coach), players: [] });
   let players = year < Y0 + span ? s.players : [];

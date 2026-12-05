@@ -203,11 +203,12 @@ function plain(g, extra) {
   function DIV_IDS_OK(r) { return ["FBS", "FCS", "D2", "D3"].every(d => !!r.champs[d]); }
   ok(ms2 < 1500, `the season plays out on paper quickly (${ms2} ms)`);
   const post = g(`(() => { const P = SEASON.post, champ = c => confChamp(c.id); return { sizes: DIV_IDS.map(d => P[d].seeds.length), p4: SEASON.confs.filter(c => c.cls === "P4").every(c => P.FBS.seeds.includes(champ(c))),
-    g5: SEASON.confs.filter(c => c.cls === "G5").some(c => P.FBS.seeds.includes(champ(c))), fcs: SEASON.confs.filter(c => c.cls === "FCS").every(c => P.FCS.seeds.includes(champ(c))),
+    g5: (() => { const ranks = colRanks(COL_TITLE_WEEK); return P.FBS.seeds.includes(Object.keys(SEASON.schools).filter(id => SEASON.schools[id].cls === "G5" && SEASON.schools[id].conf).sort((a, b) => ranks[a] - ranks[b])[0]); })(), fcs: SEASON.confs.filter(c => c.cls === "FCS").every(c => P.FCS.seeds.includes(champ(c))),
     titles: SEASON.weeks[12].games.length, titleConfs: SEASON.confs.filter(c => COL_LEVELS[c.cls].title && c.ids.length >= 8).length,
     bowls: SEASON.weeks[14].games.filter(gm => gm.bowl && !gm.post), byes: P.FBS.rounds[0].length, finals: DIV_IDS.map(d => SEASON.weeks.flatMap(w => w.games).filter(gm => gm.post === d && gm.title).length) }; })()`);
   ok(post.sizes.join() === "12,24,28,32", `the playoffs: FBS 12, FCS 24, Division II 28, Division III 32 (${post.sizes.join(", ")})`);
-  ok(post.p4 && post.g5 && post.fcs, "the four power conference champions and a champion from the rest of FBS are in, and every FCS champion");
+  // (the 2026 format, Milestone 10: the best-ranked team from the rest of FBS, champion or not)
+  ok(post.p4 && post.g5 && post.fcs, "the four power conference champions and the best-ranked team from the rest of FBS are in, and every FCS champion");
   ok(post.byes === 4, "in the 12-team playoff, the top four skip the first round");
   ok(post.titles === post.titleConfs && post.titles >= 8, `FBS conferences play title games in week 13 (${post.titles})`);
   ok(post.bowls.length >= 20 && post.bowls.every(gm => gm.neutral && /Bowl$/.test(gm.bowl)), `bowls for the rest of FBS (${post.bowls.length})`);
@@ -303,7 +304,8 @@ function plain(g, extra) {
   // No college jobs under 80
   g(`CAREER.rep = 70; simSeason(); act("offseason"); if (APP.screen === "signing") act("adreview"); act("carousel"); act("market")`);
   ok(g("OTHER.review && OTHER.review.open.length") > 10, "the college world's coaching changes happen with yours");
-  ok(g(`hcJobs().every(id => !isCollege(jobSchool(id).cls))`), "under a reputation of 80, no college jobs");
+  // (a big enough season can lift a reputation of 70 past 80 by the review: then college jobs are right)
+  ok(g("CAREER.rep") >= 80 || g(`hcJobs().every(id => !isCollege(jobSchool(id).cls))`), `under a reputation of 80, no college jobs (reputation ${g("CAREER.rep")})`);
   // At 80 and up: Division III and Division II jobs only
   g(`CAREER.rep = 90`);
   const jobs = g(`hcJobs().filter(id => isCollege(jobSchool(id).cls)).map(id => jobSchool(id).cls)`);

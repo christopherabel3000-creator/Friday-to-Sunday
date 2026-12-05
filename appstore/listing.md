@@ -119,6 +119,18 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.3: What's New (4,000 characters)
+
+Ideas from players on the Discord, built in.
+- Build your own football universe: on the names screen, Share copies a fill-in template of every school, conference, bowl and rivalry in your world. Fill it in yourself or with an AI chatbot, then paste it back or open it as a file. The game lists any line it couldn't read, and why.
+- Prestige and colors for every school. Prestige sets a program's talent, boosters and facilities.
+- Rivalries: every school has a rival with its own trophy, and rivals play every year. Name, start or end rivalries.
+- Realignment: two college programs can swap conferences, from the next season.
+- History: every champion, awards every season, every program's record, titles, coaches and rivalry series, and record books for the programs you coach.
+- College coaches pick their own non-conference opponents for next season.
+- Start anywhere: begin a career at any high school, college program or pro team, or take the full climb from a 1A school.
+- The college playoff follows the 2026 rules.
+
 ## Version 1.2: What's New (4,000 characters)
 
 Ideas from players, built in.

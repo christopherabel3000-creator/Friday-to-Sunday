@@ -124,6 +124,7 @@ function hallLine(h) {
   const out = [`${bgName(h.bg) ? `${bgName(h.bg)}. ` : ""}${h.now ? "Coaching now" : "Retired"}${h.age != null ? `, ${h.now ? "age" : "at"} ${h.age}` : ""}.`];
   out.push(`${capFirst(yrs)}: ${plural(n, "season")}, ${h.w}-${h.l}${h.t ? `-${h.t}` : ""}.`);
   if (h.titles.length) out.push(`${plural(h.titles.length, "title")}: ${h.titles.map(titleText).join("; ")}.`);
+  if ((h.honors || []).length) out.push(`${plural(h.honors.length, "award")}: ${h.honors.map(x => `${x[1]}, ${x[0]}`).join("; ")}.`);
   if (h.schools.length) out.push(`${h.schools.length === 1 ? "School" : "Schools"}: ${h.schools.join(", ")}.`);
   if (h.earned) out.push(`Career earnings ${moneyText(h.earned)}.`);
   return out.join(" ");
@@ -200,9 +201,60 @@ function worldPickPanel(d) {
     </section>`;
 }
 
+/* ---------- Start anywhere (Milestone 10) ---------- */
+// Your first job, anywhere: by level, then class and district, level and conference, or division
+function vPickAny() {
+  const P = APP.pa = APP.pa || { lv: "col" }, lv = ["hs", "col", "pro"].includes(P.lv) ? P.lv : "col", W = worldOfLvl(lv), c = CAREER && CAREER.coach;
+  const card = id => {
+    const s = W.schools[id], e = W.exp && W.exp[id], exp = e ? inWorld(W, () => `Expected: ${expectWords(e)}.`) : "";
+    return `<section class="panel teamcard" style="--team:${s.color}">
+      <p class="eyebrow">${esc(namePlace(W, s))}</p>
+      <h3>${esc(schoolName(s))}</h3>
+      <p class="muted">${esc(`${s.rating ? talentText(s.rating) : ""} ${capFirst(tradWord(s.trad))} (prestige ${Math.round(s.trad)}). ${exp}`)}</p>
+      <button class="btn" data-a="takeany" data-v="${id}">Coach the ${esc(s.mascot)}</button>
+    </section>`;
+  };
+  let body = "";
+  if (!W) body = "<p>That world isn't here.</p>";
+  else if (lv === "hs") {
+    const cls = CLASSES.includes(P.cls) ? P.cls : "6A", d = P.d || 0;
+    body = `${hiSeg("pacls", CLASSES.map(x => [x, x]), cls, "Class")}
+      <div class="choices">${classDistricts(cls).map(x => `<button class="btn ghost" data-a="pad" data-v="${x.n}" aria-pressed="${d === x.n}">District ${x.n}</button>`).join("")}</div>
+      ${d ? `<h3 id="pahead" tabindex="-1">${esc(`Class ${cls}, District ${d}`)}</h3>${classDistricts(cls)[d - 1].ids.map(card).join("")}` : ""}`;
+  } else if (lv === "col") {
+    const cl = COL_LEVELS[P.cl] ? P.cl : "P4", confs = W.confs.filter(x => x.cls === cl), cf = P.cf;
+    const ids = cf === "ind" ? Object.keys(W.schools).filter(id => W.schools[id].cls === cl && !W.schools[id].conf) : cf ? (W.confs.find(x => x.id === cf) || { ids: [] }).ids : [];
+    body = `${hiSeg("pacl", COL_ORDER.map(x => [x, x === "P4" ? "Power" : x === "G5" ? "FBS" : x]), cl, "College level")}
+      <ul class="hlist">${confs.map(x => `<li><button class="rowbtn" data-a="pacf" data-v="${x.id}" aria-pressed="${cf === x.id}">${esc(x.name)}</button></li>`).join("")}${Object.keys(W.schools).some(id => W.schools[id].cls === cl && !W.schools[id].conf) ? `<li><button class="rowbtn" data-a="pacf" data-v="ind" aria-pressed="${cf === "ind"}">Independents</button></li>` : ""}</ul>
+      ${cf ? `<h3 id="pahead" tabindex="-1">${esc(cf === "ind" ? "Independents" : (W.confs.find(x => x.id === cf) || { name: "" }).name)}</h3>${ids.map(card).join("")}` : ""}`;
+  } else {
+    const dv = W.confs.find(x => x.id === P.dv);
+    body = `<ul class="hlist">${W.confs.map(x => `<li><button class="rowbtn" data-a="padv" data-v="${x.id}" aria-pressed="${dv === x}">${esc(x.name)}</button></li>`).join("")}</ul>
+      ${dv ? `<h3 id="pahead" tabindex="-1">${esc(dv.name)}</h3>${dv.ids.map(card).join("")}` : ""}`;
+  }
+  return `
+    <div class="masthead">
+      <p class="eyebrow">${c && c.last ? `${esc(coachFullName(c))} · ` : ""}Start anywhere</p>
+      <h2 data-focus tabindex="-1">Pick your first job</h2>
+      <p class="muted">Any high school, college program or pro team. Your coach still starts at 40 in every rating, plus his background, and every school expects what it always does, so a big job is a hard start. A pro team's general manager runs the roster until a contract gives you control.</p>
+    </div>
+    ${hiSeg("palv", [["hs", "High school"], ["col", "College"], ["pro", "Pros"]], lv, "Level")}
+    <section class="panel">${body}</section>
+    <button class="btn ghost" data-a="pickclimb">Back to the 1A schools</button>`;
+}
+
 /* ---------- The buttons ---------- */
 function legacyAct(a, ds) {
   switch (a) {
+    case "pickany": if (SEASON && SEASON.phase === "pick" && CAREER && !CAREER.wait) { APP.pa = APP.pa || { lv: "col" }; APP.screen = "pickany"; scrollTop(); } return true;
+    case "pickclimb": if (SEASON && SEASON.phase === "pick") { APP.screen = "pick"; scrollTop(); } return true;
+    case "palv": if (["hs", "col", "pro"].includes(ds.v)) { (APP.pa = APP.pa || {}).lv = ds.v; } return true;
+    case "pacls": if (CLASSES.includes(ds.v)) { APP.pa.cls = ds.v; APP.pa.d = 0; } return true;
+    case "pad": APP.pa.d = +ds.v || 0; focusNext = { id: "pahead" }; return true;
+    case "pacl": if (COL_LEVELS[ds.v]) { APP.pa.cl = ds.v; APP.pa.cf = null; } return true;
+    case "pacf": APP.pa.cf = ds.v; focusNext = { id: "pahead" }; return true;
+    case "padv": APP.pa.dv = ds.v; focusNext = { id: "pahead" }; return true;
+    case "takeany": if (startAt(ds.v)) { APP.pa = null; APP.screen = "season"; scrollTop(); } return true;
     case "careers": if (!["careers", "worlds"].includes(APP.screen)) APP.lgBack = APP.screen; readSlots(); APP.screen = "careers"; lgMsg = ""; scrollTop(); return true;
     case "worlds": if (!["careers", "worlds"].includes(APP.screen)) APP.lgBack = APP.screen; if (!worldsRead) readWorlds(); APP.screen = "worlds"; lgMsg = ""; worldShown = null; prepWorldCodes(); scrollTop(); return true;
     case "coaches": if (!CAREER) return true; if (!["coaches", "coachrec"].includes(APP.screen)) APP.coachesBack = APP.screen; APP.screen = "coaches"; scrollTop(); return true;

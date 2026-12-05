@@ -3,7 +3,7 @@
 const SAVE_KEY = "friday-to-sunday-v1";
 // Version of the game code. Raise it by 1 with every release (GitHub Pages and itch.io together).
 // Saves record it, so older saves can be upgraded when they load.
-const BUILD = 21;
+const BUILD = 22;
 // The players' Discord server and the contact form (main menu, How to play, support page)
 const DISCORD_URL = "https://discord.gg/AJyaS2CdY";
 const CONTACT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc91eMuUMB3YPctlmEdd_t9hAssYmMKs3LLN4PpvJBwI7OUrg/viewform";
@@ -261,9 +261,14 @@ function vHome() {
       <p class="muted">Keep up to five careers. Save a world, with your names, to start other careers in it or share it.</p>
       <div class="choices"><button class="btn ghost" data-a="careers">Your careers</button><button class="btn ghost" data-a="worlds">Your worlds</button>${CAREER ? `<button class="btn ghost" data-a="coaches">Coaches page</button>` : ""}</div>
     </section>
+    ${CAREER ? `<section class="panel">
+      <span class="eyebrow">History</span>
+      <p class="muted">Champions, awards, every program's story, rivalries and your record books.</p>
+      <button class="btn ghost" data-a="history">History</button>
+    </section>` : ""}
     <section class="panel">
       <span class="eyebrow">Names</span>
-      <p class="muted">Rename any school, conference or bowl.</p>
+      <p class="muted">Rename any school, conference or bowl, set prestige, colors and rivalries, move colleges between conferences, or fill in a template of every slot in the world.</p>
       <button class="btn ghost" data-a="names">Rename schools and teams</button>
     </section>`;
 }
@@ -409,7 +414,7 @@ function vHelp() {
     ${sec("College", ul([
       "Get to a high school reputation of 80 and small colleges call: Division III and Division II head coaching jobs. From there the climb is the FCS, then the rest of FBS, then the power conferences, on a separate college reputation. You can go back to high school any time a school wants you.",
       "College jobs come with a contract: a salary in real dollars, a number of years, a buyout if you're fired with years left, and sometimes a counteroffer when you're about to leave.",
-      "The college world has about 670 programs in five levels, with made-up names. A season is fall camp, 12 games, conference title games, a weekly top 25, bowls and a 12-team national playoff, and playoffs for the FCS, Division II and Division III.",
+      "The college world has about 670 programs in five levels, with made-up names. A season is fall camp, 12 games, conference title games, a weekly top 25, bowls and a 12-team national playoff, and playoffs for the FCS, Division II and Division III. The national playoff takes the four power conference champions, the best-ranked team from the other FBS conferences, a power-conference independent in the top 12, and the best-ranked teams left.",
       "College rules: 15-minute quarters, a two-minute timeout in each half, the clock stopping for a first down only in the last two minutes of a half, kickoffs from the 35 with touchbacks at the 25 (a fair catch inside the 25 counts as one), no kicking tees, a missed field goal coming back to the line of scrimmage, and tries from the 3 that the defense can return for two points. In a blowout (a lead of 28 or more in the second half), Shorten the game lets the coaches and the referee agree to 12, 10 or 8-minute quarters for the rest of the game.",
       "College overtime: each team gets the ball at the 25. In the second overtime you must go for two, and from the third on it's one two-point play each.",
       "Rosters go up to 105, and nobody plays both ways. Every player has five years: freshman, sophomore, junior, senior and fifth-year senior, with no redshirts. The best juniors and seniors may leave early for the pros. Spring practice is four weeks with your practice plan.",
@@ -541,6 +546,15 @@ function vHelp() {
       "Leading late with the other team out of timeouts, you can kneel to run out the clock.",
       "After your team scores, you can call an onside kick before the kickoff. High school teams don't have to announce one, so a surprise works a lot more often. Trailing in the last two minutes, you're asked every time."
     ]))}
+    ${sec("Your universe", ul([
+      "The names screen renames any school, conference, bowl or pro team, and sets each school's prestige (its tradition, 1 to 99) and color. Prestige sets a new career's talent, boosters and facilities, and moves them in a career under way, except at your own school.",
+      "Share, on the names screen, copies the fill-in template: every slot in the world, with notes on each line. Fill it in, or ask an AI chatbot to fill it in with the ids kept, then paste it back or open it as a file. The game lists any line it couldn't read, and why.",
+      "Rivalries: every school starts with a rival. Rivals play every year: high schools in a non-district week, college rivals in one conference in the last week of conference play, and others early in the season. Name, start or end rivalries on the names screen. Every game counts in the series.",
+      "Realignment: two college programs can swap places, conference and level, from the next season.",
+      "In the college offseason, Next season's schedule lets you pick your non-conference opponents for the weeks before conference play. A lower level comes to you and a higher level only hosts. Your athletic director fills whatever you leave open.",
+      "History, on the main menu, has every champion, the season's awards, any program's page (its record, titles, coaches, rivalries and recent seasons), and the record books of the programs you've coached.",
+      "Starting a career, Where to start can be the full climb from a 1A school or anywhere: any high school, college program or pro team."
+    ]))}
     ${sec("Careers, worlds and retiring", ul([
       "Keep up to five careers, from Your careers on the main menu. Switching puts the one you're playing away first, so nothing is lost.",
       "A world is every high school, college and pro team, with the names you've given them. Every career in a world starts with the same schools, and renaming a school renames it for the whole world. Download a world, or copy its code, from Your worlds to keep it or share it, and load one there.",
@@ -572,6 +586,7 @@ const GAME_VIEWS = { hcask: vHcAsk, call: vCall, result: vResult, pat: vPAT, try
 const SCREENS = { cap: vCap, gm: vGM, trade: vTrade, dboard: vDBoard, dprospect: vDProspect, dfind: vDFind, draftroom: vDraftRoom, falist: vFAList, faplayer: vFAPlayer, home: vHome, exhibition: vExhibition, pick: vPick, season: byLevel(vSeason, vCSeason, vPSeason), week: byLevel(vWeek, vCWeek, vPWeek), standings: byLevel(vStandings, vCStandings, vPStandings),
   schedule: byLevel(vSchedule, vCSchedule, vPSchedule), bracket: byLevel(vBracket, vCPost, vPPost), top25: vCTop25, simming: vSimming, roster: vRoster, player: vPlayer, depth: vDepthEdit, practice: vPractice, install: vInstall, schemes: vSchemes, gameplan: vGamePlan, preport: vPReport, scout: vScout,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
+  history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
   careers: vCareers, worlds: vWorlds, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired };
 // The program's screens: the head coach's, so a coordinator never lands on one
@@ -756,7 +771,8 @@ function act(a, ds) {
       else APP.screen = seasonScreen();
       scrollTop(); break;
     case "cbg": if (BACKGROUNDS[ds.v] && APP.coachDraft) { APP.coachDraft.bg = ds.v; announce(`${BACKGROUNDS[ds.v].name}: ${raisedLine(makeCoach("", "", ds.v))}.`); } break;
-    case "makecoach": if (makeCoachNow()) { APP.screen = "pick"; scrollTop(); } break;
+    case "makecoach": if (makeCoachNow()) { APP.screen = APP.pickAny ? "pickany" : "pick"; APP.pickAny = false; scrollTop(); } break;
+    case "cstart": if (APP.coachDraft && (ds.v === "climb" || ds.v === "any")) { APP.coachDraft.start = ds.v; announce(ds.v === "any" ? "Anywhere: you'll pick any high school, college program or pro team." : "The full climb, from a 1A school."); } break;
     case "coach": if (CAREER && CAREER.wait) { APP.screen = "retired"; scrollTop(); } else if (CAREER) { if (APP.screen !== "coach") APP.coachBack = APP.screen; APP.screen = "coach"; scrollTop(); } break;
     // Spending XP: a rating point, or a perk. Focus stays on the button; the result is read out.
     case "xprate": if (CAREER) announce(raiseRating(ds.v).say); break;
@@ -896,7 +912,9 @@ function act(a, ds) {
       else if (APP.screen === "faplayer") APP.screen = "falist";
       else if (APP.screen === "trade") APP.screen = SCREENS[APP.trBack] && APP.trBack !== "trade" ? APP.trBack : seasonScreen();
       else if (APP.screen === "gm") APP.screen = SCREENS[APP.gmBack] && APP.gmBack !== "gm" ? APP.gmBack : seasonScreen();
-      else if (APP.screen === "names") APP.screen = SCREENS[APP.namesBack] && APP.namesBack !== "names" ? APP.namesBack : "home";
+      else if (APP.screen === "names") { if (nmPresDirty) { nmPresDirty = false; refreshExpect(); } APP.screen = SCREENS[APP.namesBack] && APP.namesBack !== "names" ? APP.namesBack : "home"; }
+      else if (["history", "program", "rbook"].includes(APP.screen)) APP.screen = histBackTo();
+      else if (APP.screen === "ncsched") APP.screen = SCREENS[APP.ncBack] && APP.ncBack !== "ncsched" ? APP.ncBack : seasonScreen();
       else if (APP.screen === "careers" || APP.screen === "worlds") APP.screen = SCREENS[APP.lgBack] && !["careers", "worlds"].includes(APP.lgBack) ? APP.lgBack : "home";
       else if (APP.screen === "coachrec") APP.screen = "coaches";
       else if (APP.screen === "coaches") APP.screen = SCREENS[APP.coachesBack] && !["coaches", "coachrec"].includes(APP.coachesBack) ? APP.coachesBack : "home";
@@ -971,7 +989,7 @@ function act(a, ds) {
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early
     case "end": if (inGame && !S.season && confirmed("end")) { S = null; APP.screen = "exhibition"; scrollTop(); } break;
-    default: if (!collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
+    default: if (!collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
   }
   // A coordinator's game runs on through the snaps that aren't his to call (ai.js)
   if (S && S.teams && coordRun()) scrollTop();
@@ -994,6 +1012,10 @@ function startScreen() {
   if (sc === "newcoach") return APP.coachDraft ? sc : "home";
   if (sc === "coach") return CAREER && !CAREER.wait ? sc : "home";
   if (sc === "careers" || sc === "worlds") return sc;
+  if (sc === "history") return CAREER && SEASON ? sc : "home";
+  if (sc === "program" || sc === "rbook") return APP.prog && findNamed(APP.prog) ? sc : CAREER && SEASON ? "history" : "home";
+  if (sc === "ncsched") return ncOpen() ? sc : season ? seasonScreen() : "home";
+  if (sc === "pickany") return SEASON && SEASON.phase === "pick" && CAREER && !CAREER.wait ? sc : "home";
   if (sc === "coaches" || sc === "coachrec") return CAREER ? "coaches" : "home";
   if (sc === "retired") return CAREER && CAREER.wait ? sc : "home";
   if (sc === "summary") return season && ["over", "offseason"].includes(SEASON.phase) && !movedSchools() ? sc : season ? seasonScreen() : "home";
@@ -1057,7 +1079,7 @@ if (typeof document !== "undefined") {
     if (el.dataset.next) { const n = document.getElementById(el.dataset.next); if (n) { e.preventDefault(); n.focus(); } }
     else if (el.dataset.enter) { e.preventDefault(); tapAct(el.dataset.enter, el.dataset); }
   });
-  document.addEventListener("change", e => { const el = e.target; if (el && el.id === "importfile" && el.files && el.files[0]) openSaveFile(el.files[0]); if (el && el.id === "worldfile" && el.files && el.files[0]) openWorldFile(el.files[0]); });
+  document.addEventListener("change", e => { const el = e.target; if (el && el.id === "importfile" && el.files && el.files[0]) openSaveFile(el.files[0]); if (el && el.id === "worldfile" && el.files && el.files[0]) openWorldFile(el.files[0]); if (el && el.id === "namesfile" && el.files && el.files[0]) openNamesFile(el.files[0]); });
   start();
 } else {
   // Headless test hook (tests/ load the scripts into Node)

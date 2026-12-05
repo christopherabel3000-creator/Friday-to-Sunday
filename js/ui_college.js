@@ -35,7 +35,8 @@ function vCSeason() {
   else if (gm && !played(gm)) {
     const oid = opponentIn(gm, id), opp = seasonSchool(oid);
     main = `<section class="panel teamcard" style="--team:${opp.color}">
-      <p class="eyebrow">${esc(`${weekName(n)} · ${colGameText(gm, id).replace(/: $/, "") || "Non-conference game"}${gm.neutral ? " · Neutral site" : ""}`)}</p>
+      <p class="eyebrow">${esc(`${weekName(n)} · ${colGameText(gm, id).replace(/: $/, "") || "Non-conference game"}${gm.neutral ? " · Neutral site" : ""}${rvTag(gm) ? ` · ${rvTag(gm)}` : ""}`)}</p>
+      ${rvTag(gm) ? `<p>${esc(rvSeriesText(SEASON, id, oid))}</p>` : ""}
       <h3>${esc(matchupText(gm))}</h3>
       <p class="muted">${esc(`${colTeamText(oid, ranks)}. ${levelName(opp.cls)}, ${confName(oid)}.`)} ${talentText(opp.rating)} Coach ${esc(coachName(opp.coach))}: ${esc(schemeText(opp))}.</p>
       <p>${esc(paperLine(gm))}</p>
@@ -72,7 +73,7 @@ function vCSeason() {
     <section class="panel"><h3>The season</h3>
       <div class="choices"><button class="btn ghost" data-a="standings">Conference standings</button><button class="btn ghost" data-a="top25">Top 25</button></div>
       <div class="choices"><button class="btn ghost" data-a="schedule">Schedule and stats</button>${SEASON.post ? `<button class="btn ghost" data-a="bracket">The postseason</button>` : ""}</div>
-      <div class="choices">${gm && !played(gm) && !live && !camp ? "" : `<button class="btn ghost" data-a="sroster" data-t="${id}">Roster and depth chart</button>`}<button class="btn ghost" data-a="coach">Your coach</button></div>
+      <div class="choices">${gm && !played(gm) && !live && !camp ? "" : `<button class="btn ghost" data-a="sroster" data-t="${id}">Roster and depth chart</button>`}<button class="btn ghost" data-a="coach">Your coach</button><button class="btn ghost" data-a="history">History</button></div>
     </section>
     ${simBtn && !live ? `<button class="btn ghost" data-a="simseason" data-v="${simBtn[0]}">${confirming === "simseason" ? `Tap again to ${simBtn[1].toLowerCase()}` : simBtn[1]}</button>`
       : camp ? `<button class="btn ghost" data-a="campsim">${confirming === "campsim" ? "Tap again to sim the rest of camp" : "Sim the rest of camp"}</button>` : ""}`;
@@ -128,7 +129,7 @@ function vCPost() {
     <div class="masthead">
       <p class="eyebrow">${SEASON.year} postseason</p>
       <h2 data-focus tabindex="-1">${DIVS[dv].name} playoff</h2>
-      <p class="muted">${esc(`${B.seeds.length} teams${dv === "FBS" ? ": the four power conference champions, the best-ranked champion of the other FBS conferences, and the best-ranked teams left" : ": the conference champions and the best-ranked teams left"}. Seeded by ranking${byes.length ? `, and the top ${byes.length} skip the first round` : ""}.${B.champ ? ` Champions: the ${nameOf(B.champ)}.` : ""}`)}</p>
+      <p class="muted">${esc(`${B.seeds.length} teams${dv === "FBS" ? ": the four power conference champions, the best-ranked team from the other FBS conferences, a power-conference independent in the top 12, and the best-ranked teams left" : ": the conference champions and the best-ranked teams left"}. Seeded by ranking${byes.length ? `, and the top ${byes.length} skip the first round` : ""}.${B.champ ? ` Champions: the ${nameOf(B.champ)}.` : ""}`)}</p>
       <div style="display:grid;gap:6px" role="group" aria-label="Division"><span class="eyebrow" aria-hidden="true">Division</span><div class="seg">
         ${DIV_IDS.map(d => `<button data-a="topdiv" data-v="${d}" aria-pressed="${d === dv}">${DIVS[d].name}</button>`).join("")}</div></div>
     </div>
@@ -170,7 +171,7 @@ function vCSchedule() {
   const row = n => {
     const gm = myGameIn(n);
     if (!gm) return n <= COL_REG ? `<li class="sched">${weekName(n)}: bye.</li>` : "";
-    const what = `${weekName(n)}, ${colGameText(gm, me).replace(/: $/, "").toLowerCase() || "non-conference"}: ${vsText(gm, me)}`;
+    const what = `${weekName(n)}, ${colGameText(gm, me).replace(/: $/, "").toLowerCase() || "non-conference"}: ${vsText(gm, me)}${rvTag(gm) ? `, ${rvTag(gm).replace(/^Rivalry/, "rivalry")}` : ""}`;
     if (played(gm)) return `<li><button class="rowbtn" data-a="${n < SEASON.week ? "week" : "weekdone"}" data-v="${n}">${esc(what)}. ${esc(wonText(gm, me))}.</button></li>`;
     return `<li class="sched">${esc(what)}.${n === SEASON.week ? " Next game." : ""}</li>`;
   };
@@ -208,6 +209,7 @@ function vCOffseason() {
     ${early.length ? `<section class="panel"><h3>Could leave early for the pros</h3><p>The best juniors and seniors may declare. The higher a player is rated, the likelier he goes.</p>${list(early.map(line))}</section>` : ""}
     ${portalPanel()}
     ${!gone && SEASON.rec && SEASON.rec.done ? `<section class="panel"><h3>Your new class</h3><p>${esc(recSummary(SEASON.rec))}</p><button class="btn ghost" data-a="board">The class</button></section>` : ""}
+    ${ncPanel()}
     ${gone ? "" : `<section class="panel"><h3>Spring practice</h3><p>${esc(`Four weeks with your practice plan. Opponent prep time goes into install.`)}</p><button class="btn ghost" data-a="practice">Practice plan</button></section>`}
     ${ownMoneyPanel()}
     <section class="panel"><h3>Your coach</h3><p>${CAREER.xp || 0} XP to spend on ratings and perks.</p><button class="btn ghost" data-a="coach">Spend XP</button></section>

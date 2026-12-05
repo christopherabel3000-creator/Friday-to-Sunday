@@ -39,9 +39,11 @@ function genClassSchools(seed, cls, towns, schools, fullD) {
     for (let k = 1; k <= PER_DISTRICT; k++) {
       const id = schoolIdOf(cls, d, k), color = g.pick(SCHOOL_COLORS.filter(c => !used.has(c[2])));
       used.add(color[2]);
-      const opts = { id, cls, mascot: mascots[(d - 1) * PER_DISTRICT + k - 1], town: townName(g, towns), color, trad: clamp(Math.round(g.n(45, 18)), 5, 95) };
+      // (a school's prestige, where its world has one, is its starting tradition: names.js)
+      const opts = { id, cls, mascot: mascots[(d - 1) * PER_DISTRICT + k - 1], town: townName(g, towns), color, trad: presetTrad(id, clamp(Math.round(g.n(45, 18)), 5, 95)) };
       const sseed = g.seed(), sc = genSchool(dice(sseed), opts);
       Object.assign(sc, { seed: sseed, district: d, colorFam: color[2] });
+      if (NAMES.s[id] && NAMES.s[id].p === opts.trad) sc.pEd = opts.trad;
       sc.rating = schoolRating(sc);
       schools[id] = d === fullD ? sc : schoolSummary(sc);
     }
@@ -92,11 +94,13 @@ function seasonSchool(id) {
 
 /* ---------- The schedule ---------- */
 // Weeks 1 to 3: games against schools from other districts. Weeks 4 to 10: each district plays a
-// round robin. Weeks 11 to 14: the state playoffs.
+// round robin. Weeks 11 to 14: the state playoffs. With the world's seed, rivals from districts that
+// meet play each other in their week (Milestone 10: rivals.js).
 const REGULAR_WEEKS = 10, DISTRICT_START = 4, PLAYOFF_ROUNDS = ["First round", "Quarterfinals", "Semifinals", "State championship"];
 const LAST_WEEK = REGULAR_WEEKS + PLAYOFF_ROUNDS.length;
 const gameRec = (h, a, dist) => ({ h, a, dist: !!dist, hs: null, as: null, ot: 0 });
-function makeSchedule(districts, g) {
+function makeSchedule(districts, g, seed) {
+  const rv = seed != null ? rvList("hs", seed) : null;
   const weeks = [], homes = {}, dhomes = {}, wasHome = {};
   // Who hosts: the school with fewer home games so far (counting district games first in district
   // play), then the one that was away last week, then a coin flip. Everyone gets three or four district
@@ -119,6 +123,7 @@ function makeSchedule(districts, g) {
       const e = d ^ w;
       if (e < d) continue;
       const A = g.shuffle(districts[d].ids), B = g.shuffle(districts[e].ids);
+      if (rv) rvAlign(A, B, rv);
       A.forEach((id, k) => games.push(host(id, B[k], false)));
     }
     weeks.push({ n: w, games });
@@ -194,7 +199,7 @@ function newSeason(seed, year, homeD) {
   year = year || thisYear();
   const g = dice(seed ^ 0x5eed), d0 = g.i(1, DISTRICTS), district = homeD >= 1 && homeD <= DISTRICTS ? homeD : d0;
   const w = genWorld(seed, district);
-  SEASON = { v: 1, seed, world: seed, year, year0: year, cls: "1A", district, myId: null, schools: w.schools, districts: w.districts, weeks: makeSchedule(w.districts, g),
+  SEASON = { v: 1, seed, world: seed, year, year0: year, cls: "1A", district, myId: null, schools: w.schools, districts: w.districts, weeks: makeSchedule(w.districts, g, seed),
     week: 1, phase: "pick", camp: 0, pre: PRESEASON_WEEKS, bracket: null, champion: null, rot: "normal", depthMode: "always", nextDepth: null, stats: {}, news: {},
     plan: newPlan(), practice: null, cpuWeek: -PRESEASON_WEEKS, film: null, injLog: {}, history: [], summer: newSummer(), halls: null };
   // Every school's boosters and facilities (money.js)
@@ -260,9 +265,10 @@ function nextSeason() {
   me.depth = autoDepth(me); me.rating = schoolRating(me);
   const year = old.year + 1, seed = hashSeed(`${old.world}:${year}`), g = dice(seed ^ 0x5eed);
   SEASON = { v: 1, seed, world: old.world, year, year0: old.year0, cls: old.cls, district: old.district, myId: old.myId, schools: old.schools, districts: old.districts,
-    weeks: makeSchedule(old.districts, g), week: 1, phase: "preseason", camp: 1, pre: PRESEASON_WEEKS, bracket: null, champion: null,
+    weeks: makeSchedule(old.districts, g, old.world), week: 1, phase: "preseason", camp: 1, pre: PRESEASON_WEEKS, bracket: null, champion: null,
     rot: old.rot, depthMode: "always", nextDepth: null, stats: {}, news: {}, plan: old.plan, practice: null, cpuWeek: -PRESEASON_WEEKS, film: null, injLog: {}, history,
     summer: old.summer || newSummer(), halls: null };
+  if (old.hist) SEASON.hist = old.hist;
   SEASON.expect = talentRank(SEASON.myId);
   SEASON.yearReport = yearReportOf(report, old.year);
   REBUILT.clear();
@@ -453,6 +459,8 @@ function playClassOnPaper(cls) {
     SEASON.weeks.forEach(w => w.games.forEach(quickGame));
     makeBracket();
     for (let guard = 0; guard < 8 && SEASON.phase !== "over"; guard++) { SEASON.bracket.rounds[SEASON.bracket.rounds.length - 1].forEach(gm => { if (!played(gm)) quickGame(gm); }); nextRound(); }
+    // The class's rivalry games go in the series (rivals.js): this schedule isn't kept
+    SEASON.rvPaper = (SEASON.rvPaper || []).concat(rvKeepPaper(SEASON));
     return { results: classResults(ds), champion: SEASON.champion };
   } finally { Object.assign(SEASON, keep); }
 }
@@ -741,6 +749,8 @@ function recordMyGame() {
     for (const k in st) tot[k] = LONG_STATS.has(k) ? Math.max(tot[k] || 0, st[k]) : (tot[k] || 0) + st[k];
   });
   gameXP(gm, me);
+  // Your program's record book (hist.js)
+  rbGame(SEASON, mySchool(), S.ps, opponentIn(gm, SEASON.myId));
   return true;
 }
 // Sims your game this week (your coach calls it). The finished game stays in S for its box score.

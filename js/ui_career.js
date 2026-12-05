@@ -5,7 +5,8 @@
 /* ---------- Creating your coach ---------- */
 // APP.coachDraft holds the coach being created: { first, last, bg, off, def }
 // (age and world: Milestone 9; world is "new" or one of your worlds)
-const newDraft = () => ({ first: "", last: "", bg: "qb", off: "bal", def: "bal", age: String(AGE_START), world: "new" });
+// (start: "climb", a 1A school as always, or "any", any job: Milestone 10)
+const newDraft = () => ({ first: "", last: "", bg: "qb", off: "bal", def: "bal", age: String(AGE_START), world: "new", start: "climb" });
 let draftErr = false;
 // "Offense 52, Defense 40, ..."
 const ratingsLine = c => COACH_RATINGS.map(([k, nm]) => `${nm} ${c[k]}`).join(", ");
@@ -35,7 +36,7 @@ function vNewCoach() {
     <div class="masthead">
       <p class="eyebrow">${next ? `The next coach${W ? ` · ${esc(W.name)}` : ""}` : "New career"}</p>
       <h2 data-focus tabindex="-1">${next ? "The next coach" : "Your coach"}</h2>
-      <p class="muted">${next && last ? `${esc(hallName(last))} has retired. ` : ""}You're a first-time head coach${next ? `, starting at a 1A school in ${SEASON.year}` : ""}. Every new head coach starts at 40 in each rating, plus what the background brings.</p>
+      <p class="muted">${next && last ? `${esc(hallName(last))} has retired. ` : ""}You're a first-time head coach${next ? ` in ${SEASON.year}` : ""}. Every new head coach starts at 40 in each rating, plus what the background brings.</p>
     </div>
     <section class="panel">
       <h3>Name</h3>
@@ -46,6 +47,7 @@ function vNewCoach() {
       <p class="muted">${AGE_MIN} to ${AGE_MAX}. He gets a year older every season.</p>
     </section>
     ${worldPickPanel(d)}
+    ${startPickPanel(d)}
     <section class="panel" style="--team:var(--ink)">
       <h3>Background</h3>
       <div class="plays one" role="group" aria-label="Background">${BACKGROUND_IDS.map(bgBtn).join("")}</div>
@@ -58,11 +60,21 @@ function vNewCoach() {
     </section>
     <button class="btn" data-a="makecoach">Find a job</button>`;
 }
-// Creates your coach and starts a season: on to picking a school
+// Where to start: the full climb from a 1A school, or anywhere (Milestone 10)
+function startPickPanel(d) {
+  const pick = d.start === "any" ? "any" : "climb";
+  const btn = (v, nm, ds) => `<button class="play" data-a="cstart" data-v="${v}" aria-pressed="${pick === v}"><span class="nm">${esc(nm)}</span><span class="sr-only">. </span><span class="ds">${esc(ds)}</span></button>`;
+  return `<section class="panel">
+      <h3>Where to start</h3>
+      <div class="plays one" role="group" aria-label="Where to start">${btn("climb", "The full climb", "A small 1A high school, and every step from there to college and the pros.")}${btn("any", "Anywhere", "Any high school, college program or pro team. Your ratings start the same, so a big job is a hard start.")}</div>
+    </section>`;
+}
+// Creates your coach and starts a season: on to picking a school (anywhere, if that's where he starts)
 function makeCoachNow() {
   const d = APP.coachDraft || newDraft(), first = cleanName(d.first), last = cleanName(d.last);
   if (!first || !last) { draftErr = true; focusNext = { id: first ? "clast" : "cfirst" }; return false; }
   draftErr = false;
+  APP.pickAny = d.start === "any";
   const age = cleanAge(d.age === "" || d.age == null ? AGE_START : d.age);
   if (S && S.season) S = null;
   // The next coach after a retirement: the same world, at the pick it's waiting at (legacy.js)
@@ -124,6 +136,7 @@ function vCoach() {
       ${ageField("cage-now", "cage", coachAge(c))}
       <p class="muted">Changes save as you type.</p>
     </section>
+    ${(CAREER.honors || []).length ? `<section class="panel"><h3>Awards</h3><ul class="hlist">${CAREER.honors.slice().reverse().map(x => `<li>${esc(`${x[0]}: ${x[1]}`)}</li>`).join("")}</ul></section>` : ""}
     ${retirePanel()}
     ${CAREER.seasons.length ? `<section class="panel"><h3>Career by school</h3><ul class="hlist">${careerBySchool().map(st => `<li>${esc(stintLine(st))}</li>`).join("")}</ul>
       ${coordCareerLine() ? `<p>${esc(coordCareerLine())}</p>` : ""}
@@ -139,7 +152,7 @@ function typed(k, v) {
     if (APP.screen === "newcoach") { (APP.coachDraft = APP.coachDraft || newDraft())[k] = String(v).slice(0, NAME_MAX); }
     else if (APP.screen === "coach" && CAREER) CAREER.coach[k] = cleanName(v);
     save();
-  } else if (legacyTyped(k, v)) return;
+  } else if (legacyTyped(k, v) || m10Typed(k, v)) return;
   else if (k.startsWith("nm|")) nameTyped(k, v);
   else if (k === "nmsearch") nmSearch = String(v);
   else if (k === "nmimport") nmImport = String(v);

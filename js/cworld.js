@@ -73,12 +73,13 @@ function genColWorld(seed, year) {
         names.add(nm);
         const color = g.pick(SCHOOL_COLORS.filter(c => !used.has(c[2]))) || g.pick(SCHOOL_COLORS);
         used.add(color[2]);
-        const trad = clamp(Math.round(g.n(45, 18)), 5, 95), sseed = g.seed(), sg = dice(sseed);
+        const trad = presetTrad(id, clamp(Math.round(g.n(45, 18)), 5, 95)), sseed = g.seed(), sg = dice(sseed);
         // What genSchool would roll for this program, without building its roster
         const level = CLASS_LEVEL[cls] + Math.round((trad - 50) * .06 + sg.n(0, 2.5));
         const s = { id, town: nm, mascot: g.pick(MASCOTS), cls, conf: conf ? conf.id : "", trad, trad0: trad, seed: sseed, level, color: color[0], colorName: color[1], colorFam: color[2],
           enroll: g.i(...CLASS_INFO[cls].enroll), coach: genCoach(g, cls) };
         s.abbr = schoolAbbr(nm);
+        if (NAMES.s[id] && NAMES.s[id].p === trad) s.pEd = trad;
         s.off = s.coach.off_style; s.def = s.coach.def_style;
         s.bon = { o: COL_BON.o + Math.round(g.n(0, 1.2) * 10) / 10, d: COL_BON.d + Math.round(g.n(0, 1.2) * 10) / 10 };
         s.classes = {};
@@ -105,8 +106,12 @@ const levelName = cls => cls === "PRO" ? capFirst(PRO_LEAGUE) : (COL_LEVELS[cls]
 // other member where it isn't. The other weeks are non-conference games within the same division,
 // and now and then a power program pays a smaller one to come play it. Week 13 is for the FBS
 // conference title games, and the postseason starts in week 14.
+// Milestone 10: rivals play every year (rivals.js). Rivals in one conference meet in round one of the
+// circle, played in the last week of conference play; rivals in different conferences meet in their
+// week, 1 to 3, before anyone's conference play. Your picks for the season (fixed: [[week, host,
+// visitor]]) go in with them, before everything else.
 const COL_REG = 12, COL_TITLE_WEEK = 13, COL_POST = 14, COL_LAST = 18, CONF_GAMES = 9;
-function makeColSchedule(se, g) {
+function makeColSchedule(se, g, fixed) {
   const weeks = [], homes = {}, wasHome = {};
   for (let w = 1; w <= COL_LAST; w++) weeks.push({ n: w, games: [] });
   const host = (a, b) => {
@@ -119,15 +124,22 @@ function makeColSchedule(se, g) {
   for (let w = 1; w <= COL_REG; w++) busy[w] = new Set();
   const met = new Set(), key = (a, b) => a < b ? a + "|" + b : b + "|" + a;
   const add = (w, a, b, conf) => { const { h, v } = host(a, b); weeks[w - 1].games.push({ h, a: v, conf: !!conf, hs: null, as: null, ot: 0 }); busy[w].add(a); busy[w].add(b); met.add(key(a, b)); };
-  // Conference play: the circle method, its rounds in the last weeks of the season
+  // A game whose host is set: a rivalry's, or one you picked
+  const addAt = (w, h, v) => { weeks[w - 1].games.push({ h, a: v, conf: false, hs: null, as: null, ot: 0 }); homes[h] = (homes[h] || 0) + 1; wasHome[h] = true; wasHome[v] = false; busy[w].add(h); busy[w].add(v); met.add(key(h, v)); };
+  const rv = se.world != null ? rvList("col", se.world) : { pairs: [], by: {} };
+  rvNonConfPairs(id => (se.schools[id] ? se.schools[id].conf : undefined), rv).forEach(r => {
+    const w = rvWeekOf(rvKey(r.a, r.b)), h = rvHost(r, se.year);
+    if (!busy[w].has(r.a) && !busy[w].has(r.b)) addAt(w, h, h === r.a ? r.b : r.a);
+  });
+  (fixed || []).forEach(([w, h, v]) => { if (!busy[w].has(h) && !busy[w].has(v) && !met.has(key(h, v))) addAt(w, h, v); });
+  // Conference play: the circle method, its rounds in the last weeks of the season, round one last
   se.confs.forEach(c => {
-    const ids = g.shuffle(c.ids), list = ids.length % 2 ? ids.concat([null]) : ids, m = list.length, rounds = m - 1;
-    const play = Math.min(CONF_GAMES, ids.length - 1), first = COL_REG - Math.min(rounds, CONF_GAMES) + 1;
-    for (let r = 0; r < Math.min(rounds, CONF_GAMES); r++) {
+    const ids = g.shuffle(c.ids), list = rvArrange(ids, rvConfPairs(ids, rv)), m = list.length, rounds = m - 1;
+    const R = Math.min(rounds, CONF_GAMES), first = COL_REG - R + 1;
+    for (let r = 0; r < R; r++) {
       const rot = [list[0]].concat(list.slice(1).map((_, i) => list[1 + ((i + r) % (m - 1))]));
-      for (let k = 0; k < m / 2; k++) { const a = rot[k], b = rot[m - 1 - k]; if (a && b) add(first + r, a, b, true); }
+      for (let k = 0; k < m / 2; k++) { const a = rot[k], b = rot[m - 1 - k]; if (a && b && !busy[first + R - 1 - r].has(a) && !busy[first + R - 1 - r].has(b)) add(first + R - 1 - r, a, b, true); }
     }
-    void play;
   });
   // Non-conference games: within the division, avoiding conference mates and rematches. A power
   // program left over may host an FCS program.
@@ -293,8 +305,8 @@ function advancePlayoff(dv) {
   playoffRound(dv);
 }
 // The postseason, once the title games are in: the 12-team College Football Playoff (the four power
-// conference champions, the best-ranked champion of the other FBS conferences, and the best-ranked
-// teams left), bowls for the other FBS teams with 6 wins, and the FCS (24), Division II (28) and
+// conference champions, the best-ranked team of the other FBS conferences, a power independent in the
+// top 12, and the best-ranked teams left), bowls for the other FBS teams with 6 wins, and the FCS (24), Division II (28) and
 // Division III (32) playoffs, each with its conference champions and the best-ranked teams left
 function colPostseason() {
   if (SEASON.post) return;
@@ -305,9 +317,11 @@ function colPostseason() {
     const D = DIVS[dv], all = byRank(Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === dv));
     const cc = SEASON.confs.filter(c => D.levels.includes(c.cls));
     let auto;
+    // The 2026 format (Milestone 10): the four power conference champions, the best-ranked team from
+    // the other FBS conferences (a conference title no longer needed), and a power independent in the top 12
     if (dv === "FBS") {
-      const g5 = byRank(cc.filter(c => c.cls === "G5").map(c => champs[c.id]));
-      auto = cc.filter(c => c.cls === "P4").map(c => champs[c.id]).concat(g5.slice(0, 1));
+      const g5 = all.find(id => SEASON.schools[id].cls === "G5" && SEASON.schools[id].conf), ind = all.slice(0, 12).filter(id => SEASON.schools[id].cls === "P4" && !SEASON.schools[id].conf);
+      auto = cc.filter(c => c.cls === "P4").map(c => champs[c.id]).concat(g5 ? [g5] : [], ind);
     } else auto = cc.map(c => champs[c.id]);
     const field = new Set(auto);
     all.forEach(id => { if (field.size < D.field) field.add(id); });
@@ -365,10 +379,14 @@ function newColSeason(seed, year, prev) {
   const se = { v: 1, lvl: "col", seed: hashSeed(`${seed}:${year}:col`), world: seed, year, year0: prev ? prev.year0 : year, myId: prev ? prev.myId : null,
     schools: w.schools, confs: w.confs, weeks: null, week: 1, phase: "regular", camp: 0, pre: PRESEASON_WEEKS, post: null, champion: null,
     rot: "normal", depthMode: "always", nextDepth: null, stats: {}, news: {}, plan: newPlan(), practice: null, cpuWeek: -PRESEASON_WEEKS, film: null, injLog: {},
-    history: prev ? prev.history : [], summer: newSummer(), halls: null, cls: null, fiveYears: true,
+    history: prev ? prev.history : [], hist: prev ? prev.hist : undefined, summer: newSummer(), halls: null, cls: null, fiveYears: true,
     // "Your district" in college is just your program: the loops over it practice and heal your team
     district: 1, districts: [{ n: 1, ids: prev && prev.myId ? [prev.myId] : [] }] };
-  se.weeks = makeColSchedule(se, g);
+  if (!se.hist) delete se.hist;
+  // Conference swaps take effect (rivals.js), and your picks for this season go in, if you're staying
+  colApplySwaps(se);
+  const nc = prev && prev.nc && prev.myId && prev.nc.id === prev.myId && prev.nc.y === year && !(typeof CAREER !== "undefined" && CAREER && CAREER.next) ? prev.nc.g : null;
+  se.weeks = makeColSchedule(se, g, ncFixed(se, nc, se.myId));
   moneyInit(se);
   nameWorld(se);
   inWorld(se, colSetExpectations);

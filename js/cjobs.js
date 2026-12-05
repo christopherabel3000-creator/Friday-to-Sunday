@@ -220,9 +220,10 @@ function hsNextOnPaper() {
   advanceState();
   const year = old.year + 1, seed = hashSeed(`${old.world}:${year}`), g = dice(seed ^ 0x5eed);
   SEASON = { v: 1, seed, world: old.world, year, year0: old.year0, cls: old.cls, district: old.district, myId: null, schools: old.schools, districts: old.districts,
-    weeks: makeSchedule(old.districts, g), week: 1, phase: "regular", camp: 0, pre: PRESEASON_WEEKS, bracket: null, champion: null,
+    weeks: makeSchedule(old.districts, g, old.world), week: 1, phase: "regular", camp: 0, pre: PRESEASON_WEEKS, bracket: null, champion: null,
     rot: "normal", depthMode: "always", nextDepth: null, stats: {}, news: {}, plan: old.plan, practice: null, cpuWeek: 0, film: null, injLog: {}, history,
     summer: old.summer || newSummer(), halls: null };
+  if (old.hist) SEASON.hist = old.hist;
   REBUILT.clear();
   setExpectations();
   return SEASON;

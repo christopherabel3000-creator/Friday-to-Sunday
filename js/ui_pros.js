@@ -36,7 +36,7 @@ function vPSeason() {
   else if (gm && !played(gm)) {
     const oid = opponentIn(gm, id), opp = seasonSchool(oid);
     main = `<section class="panel teamcard" style="--team:${opp.color}">
-      <p class="eyebrow">${esc(`${weekName(n)} · ${proGameText(gm).replace(/: $/, "") || (gm.cf ? "Conference game" : "Interconference game")}${gm.neutral ? " · Neutral site" : ""}`)}</p>
+      <p class="eyebrow">${esc(`${weekName(n)} · ${proGameText(gm).replace(/: $/, "") || (gm.cf ? "Conference game" : "Interconference game")}${gm.neutral ? " · Neutral site" : ""}${rvTag(gm) ? ` · ${rvTag(gm)}` : ""}`)}</p>
       <h3>${esc(matchupText(gm))}</h3>
       <p class="muted">${esc(`${proTeamText(oid)}. ${proDivName(oid)}.`)} ${talentText(opp.rating)} Coach ${esc(coachName(opp.coach))}: ${esc(schemeText(opp))}.</p>
       <p>${esc(paperLine(gm))}</p>
@@ -72,7 +72,7 @@ function vPSeason() {
     <section class="panel"><h3>${esc(proDivName(id))}</h3>${proDivTable(s.conf, Math.min(last, PRO_REG), true)}</section>
     <section class="panel"><h3>The season</h3>
       <div class="choices"><button class="btn ghost" data-a="standings">Standings and the playoff picture</button>${SEASON.post ? `<button class="btn ghost" data-a="bracket">The playoff</button>` : ""}</div>
-      <div class="choices"><button class="btn ghost" data-a="schedule">Schedule and stats</button>${gm && !played(gm) && !live && !camp ? "" : `<button class="btn ghost" data-a="sroster" data-t="${id}">Roster and depth chart</button>`}<button class="btn ghost" data-a="coach">Your coach</button></div>
+      <div class="choices"><button class="btn ghost" data-a="schedule">Schedule and stats</button>${gm && !played(gm) && !live && !camp ? "" : `<button class="btn ghost" data-a="sroster" data-t="${id}">Roster and depth chart</button>`}<button class="btn ghost" data-a="coach">Your coach</button><button class="btn ghost" data-a="history">History</button></div>
       ${coordRole() ? "" : `<div class="choices"><button class="btn ghost" data-a="cap">The salary cap: ${esc(bigMoney(capRoom(s)))} of room</button><button class="btn ghost" data-a="gm">${CAREER.job && CAREER.job.ctl ? "Your front office" : "Your general manager"}</button>${CAREER.job && CAREER.job.ctl && tradesOpen(SEASON) ? `<button class="btn ghost" data-a="trade">Trades${SEASON.tradeOffer ? ", an offer waiting" : ""}</button>` : ""}${SEASON.draft ? `<button class="btn ghost" data-a="dboard">The ${SEASON.draft.year} draft board</button>` : ""}</div>`}
     </section>
     ${simBtn && !live ? `<button class="btn ghost" data-a="simseason" data-v="${simBtn[0]}">${confirming === "simseason" ? `Tap again to ${simBtn[1].toLowerCase()}` : simBtn[1]}</button>`
@@ -154,7 +154,7 @@ function vPSchedule() {
   const row = n => {
     const gm = myGameIn(n);
     if (!gm) return n <= PRO_REG ? `<li class="sched">${weekName(n)}: bye.</li>` : "";
-    const what = `${weekName(n)}, ${proGameText(gm).replace(/: $/, "").toLowerCase() || (gm.cf ? "conference game" : "interconference game")}: ${vsText(gm, me)}`;
+    const what = `${weekName(n)}, ${proGameText(gm).replace(/: $/, "").toLowerCase() || (gm.cf ? "conference game" : "interconference game")}: ${vsText(gm, me)}${rvTag(gm) ? `, ${rvTag(gm).replace(/^Rivalry/, "rivalry")}` : ""}`;
     if (played(gm)) return `<li><button class="rowbtn" data-a="${n < SEASON.week ? "week" : "weekdone"}" data-v="${n}">${esc(what)}. ${esc(wonText(gm, me))}.</button></li>`;
     return `<li class="sched">${esc(what)}.${n === SEASON.week ? " Next game." : ""}</li>`;
   };

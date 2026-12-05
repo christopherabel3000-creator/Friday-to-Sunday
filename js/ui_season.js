@@ -23,9 +23,11 @@ function resultText(gm, id) {
 // "Won 28-21" or "Lost 28-21 in overtime"
 const wonText = (gm, id) => { const [m, t] = myScore(gm, id); return `${m > t ? "Won" : m < t ? "Lost" : "Tied"} ${Math.max(m, t)}-${Math.min(m, t)}${otText(gm)}`; };
 // "District game", "Non-district game", or the playoff round
+// (and a rivalry's trophy: Milestone 10)
 function gameKind(gm, n) {
-  if (isPlayoffWeek(n)) return gm.title ? "State championship · Neutral site" : `State playoffs · ${weekName(n)}`;
-  return gm.dist ? "District game" : "Non-district game";
+  const rv = rvTag(gm) ? ` · ${rvTag(gm)}` : "";
+  if (isPlayoffWeek(n)) return (gm.title ? "State championship · Neutral site" : `State playoffs · ${weekName(n)}`) + rv;
+  return (gm.dist ? "District game" : "Non-district game") + rv;
 }
 const schemeText = s => `${OFF_STYLES[s.off].name} offense, ${DEF_STYLES[s.def].name} defense`;
 const talentText = r => `Starters rate ${Math.round(r.off)} on offense and ${Math.round(r.def)} on defense.`;
@@ -85,7 +87,8 @@ function vPick() {
       <h2 data-focus tabindex="-1">Pick your school</h2>
       <p class="muted">Every school in District ${d} needs a head coach. They're listed from the most talent to the least. Tradition is how the program has done over the years.${mine ? ` You bring your schemes, the ${OFF_STYLES[off].name} offense and the ${DEF_STYLES[def].name} defense. Each team still knows its last coach's playbook, and learns yours in practice.` : ""}</p>
     </div>
-    ${ids.map(card).join("")}`;
+    ${ids.map(card).join("")}
+    ${CAREER && !CAREER.wait && !CAREER.seasons.length ? `<section class="panel"><h3>Or start anywhere</h3><p class="muted">Any high school, college program or pro team instead. Your ratings start the same, so a big job is a hard start.</p><button class="btn ghost" data-a="pickany">Start anywhere</button></section>` : ""}`;
 }
 
 /* ---------- The week ahead ---------- */
@@ -99,8 +102,9 @@ function vSeason() {
   else if (gm && !played(gm)) {
     const opp = seasonSchool(opponentIn(gm, id)), r = opp.id;
     main = `<section class="panel teamcard" style="--team:${opp.color}">
-      <p class="eyebrow">${gameKind(gm, n)}</p>
+      <p class="eyebrow">${esc(gameKind(gm, n))}</p>
       <h3>${esc(matchupText(gm))}</h3>
+      ${rvTag(gm) ? `<p>${esc(rvSeriesText(SEASON, id, r))}</p>` : ""}
       <p class="muted">The ${esc(opp.mascot)}${isPlayoffWeek(n) ? `: ${seedText(r)}, ${recText(fullRecord(r))}.` : weeksDone() ? `: ${recLine(r, weeksDone())}.` : "."} ${talentText(opp.rating)} Coach ${esc(coachName(opp.coach))}: ${esc(schemeText(opp))}.</p>
       <p>${esc(paperLine(gm))}</p>
       ${matchupTable(Object.assign({}, me, { depth: SEASON.nextDepth ? SEASON.nextDepth.depth : me.depth }), opp, me.mascot, opp.mascot)}
@@ -128,7 +132,7 @@ function vSeason() {
       <button class="btn ghost" data-a="week" data-v="${last}">${weekName(last)} results</button></section>` : "";
   // The rest of the season's screens. Your roster is with this week's game when there is one.
   const more = [SEASON.bracket ? `<button class="btn ghost" data-a="bracket">Playoff bracket</button>` : "", gm && !played(gm) && !live && !camp ? "" : `<button class="btn ghost" data-a="sroster" data-t="${id}">Roster and depth chart</button>`,
-    `<button class="btn ghost" data-a="coach">Your coach</button>`, `<button class="btn ghost" data-a="recruits">College recruiting</button>`].filter(Boolean);
+    `<button class="btn ghost" data-a="coach">Your coach</button>`, `<button class="btn ghost" data-a="recruits">College recruiting</button>`, `<button class="btn ghost" data-a="history">History</button>`].filter(Boolean);
   const simBtn = camp ? ["camp", "Sim the rest of camp"] : SEASON.phase === "regular" ? ["playoffs", "Sim to the playoffs"] : SEASON.phase === "playoffs" ? ["end", "Sim the rest of the season"] : null;
   return `
     <div class="masthead" style="--team:${me.color}">
@@ -271,7 +275,7 @@ function vSchedule() {
   const row = n => {
     const gm = myGameIn(n);
     if (!gm) return "";
-    const what = `${weekName(n)}${isPlayoffWeek(n) ? "" : gm.dist ? ", district" : ", non-district"}: ${vsText(gm, me)}`;
+    const what = `${weekName(n)}${isPlayoffWeek(n) ? "" : gm.dist ? ", district" : ", non-district"}: ${vsText(gm, me)}${rvTag(gm) ? `, ${rvTag(gm).replace(/^Rivalry/, "rivalry")}` : ""}`;
     // This week's game, before the rest of the week is played: its button finishes the week
     if (played(gm)) return `<li><button class="rowbtn" data-a="${n < SEASON.week ? "week" : "weekdone"}" data-v="${n}">${esc(what)}. ${esc(wonText(gm, me))}.</button></li>`;
     return `<li class="sched">${esc(what)}.${n === SEASON.week ? " Next game." : ""}</li>`;

@@ -52,10 +52,12 @@ const curWorld = () => (CAREER && CAREER.world ? worldById(CAREER.world) : null)
 // What a save carries of its world, so a save code brings it along
 const worldInfo = () => { const W = curWorld(); return W ? { id: W.id, name: W.name, seed: W.seed } : null; };
 // Two names lists in one: the first one's names win, and the second fills in what it doesn't have
+// (rivalry names go together the same way; swaps come from the first list, or the second if it has none)
 function mergeNames(a, b) {
   const out = normNames(a), x = normNames(b);
-  for (const id in x.s) { const own = out.s[id] || {}; for (const k in x.s[id]) if (!own[k]) own[k] = x.s[id][k]; out.s[id] = own; }
-  ["c", "b", "l"].forEach(k => { for (const id in x[k]) if (!out[k][id]) out[k][id] = x[k][id]; });
+  for (const id in x.s) { const own = out.s[id] || {}; for (const k in x.s[id]) if (own[k] == null) own[k] = x.s[id][k]; out.s[id] = own; }
+  ["c", "b", "l", "r"].forEach(k => { for (const id in x[k]) if (!out[k][id]) out[k][id] = x[k][id]; });
+  if (!out.x.length && x.x.length) out.x = x.x;
   return out;
 }
 // After a career is loaded (at startup, from a slot, or from a save code): the career belongs to a world,
@@ -153,7 +155,7 @@ function takeWorld(w) {
   const W = addWorld(w);
   return { id: W.id, msg: `Added ${W.name}, with ${plural(namesCountOf(W.names), "name")}. Start a career in it from the Careers screen.` };
 }
-const namesCountOf = n => ["s", "c", "b", "l"].reduce((t, k) => t + Object.keys((n && n[k]) || {}).length, 0);
+const namesCountOf = n => ["s", "c", "b", "l", "r"].reduce((t, k) => t + Object.keys((n && n[k]) || {}).length, 0) + ((n && n.x) || []).length;
 
 /* ---------- Five careers ---------- */
 // The career you're playing is the save the game has always kept, and APP.slot says which slot it is.
@@ -272,7 +274,7 @@ function hallEntry(K, lastYear) {
   ss.forEach(x => { if (x.school && !schools.includes(x.school)) schools.push(x.school); });
   const ratings = {};
   COACH_RATINGS.forEach(([k]) => { if (c[k] != null) ratings[k] = c[k]; });
-  return { first: c.first || "", last: c.last || "", bg: c.bg || "", born: c.born != null ? c.born : null, from: ss.length ? ss[0].year : null, to: lastYear,
+  return { first: c.first || "", last: c.last || "", bg: c.bg || "", born: c.born != null ? c.born : null, from: ss.length ? ss[0].year : null, to: lastYear, honors: clone(K.honors || []),
     age: c.born != null ? lastYear - c.born : null, seasons: clone(ss), w: tot.w, l: tot.l, t: tot.t,
     titles: ss.filter(x => x.champ).map(x => ({ year: x.year, school: x.school, lvl: x.lvl || "hs", cls: x.cls || "" })),
     schools, earned: K.earned || 0, xp: K.xpAll || 0, off: c.off_style || "", def: c.def_style || "", ratings };
@@ -318,7 +320,7 @@ function successorWorld() {
     bracket: null, champion: null, champs: null, stats: {}, news: {}, plan: newPlan(), practice: null, film: null, injLog: {}, summer: newSummer(), halls: null,
     yearReport: null, market: null, review: null, books: null, expect: null, xp: [] });
   delete SEASON.gplan;
-  SEASON.weeks = makeSchedule(SEASON.districts, dice(SEASON.seed ^ 0x5eed));
+  SEASON.weeks = makeSchedule(SEASON.districts, dice(SEASON.seed ^ 0x5eed), SEASON.world);
   SEASON.districts[d - 1].ids.forEach(x => {
     const sum = SEASON.schools[x];
     if (isFull(sum)) return;
@@ -335,6 +337,35 @@ function makeSuccessor(first, last, bg, off, def, age) {
   Object.assign(CAREER, keep);
   CAREER.coach.born = SEASON.year - cleanAge(age);
   return CAREER;
+}
+/* ---------- Start anywhere (Milestone 10) ---------- */
+// Your first job can be any high school, college program or pro team, while the state waits at the
+// pick. Your reputation starts at the bar for that job, so the job market sees you belonging there;
+// your ratings start where every new head coach's do. A pro job starts without control of the roster.
+function startAt(id) {
+  if (!CAREER || CAREER.wait || !SEASON || SEASON.phase !== "pick" || SEASON.lvl) return false;
+  const hit = findNamed(id);
+  if (!hit) return false;
+  const [W, s] = hit, lv = worldLvl(W);
+  if (lv === "hs") {
+    if (s.cls !== SEASON.cls || s.district !== SEASON.district) {
+      // The district waiting at the pick goes back to paper, and this one comes in full, with its class's schedule
+      SEASON.districts[SEASON.district - 1].ids.forEach(x => { const o = SEASON.schools[x]; if (isFull(o)) { const sum = schoolSummary(o); sum.rating = schoolRating(o); SEASON.schools[x] = sum; } });
+      Object.assign(SEASON, { cls: s.cls, district: s.district, districts: classDistricts(s.cls) });
+      SEASON.districts[s.district - 1].ids.forEach(x => { const sum = SEASON.schools[x]; if (isFull(sum)) return; const b = rebuildSchool(sum, 0); SEASON.schools[x] = Object.assign({}, sum, { players: b.players, depth: b.depth, mastery: b.mastery }); });
+      SEASON.weeks = makeSchedule(SEASON.districts, dice(SEASON.seed ^ hashSeed(`${s.cls}:start`)), SEASON.world);
+      REBUILT.clear();
+      setExpectations();
+    }
+    CAREER.rep = Math.max(REP_START, Math.round(jobBar(SEASON.schools[id])));
+    return pickSchool(id);
+  }
+  if (lv === "col") CAREER.crep = Math.max(CREP_START, Math.round(COL_JOB_BAR[s.cls] + .2 * Math.max(0, s.trad - 50)));
+  else { CAREER.crep = Math.max(CAREER.crep || 0, COL_TO_PRO); CAREER.prep = Math.max(PREP_START, Math.round(REP_BAR.PRO + .2 * Math.max(0, s.trad - 50))); }
+  CAREER.next = { lvl: lv, id, ctl: false };
+  switchWorlds();
+  if (lv === "col") recBoard();
+  return true;
 }
 // Every coach in this career's world, the one coaching now first, then the retired ones, latest first
 function allCoaches() {

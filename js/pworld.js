@@ -87,11 +87,12 @@ function genProTeams(seed, year) {
     for (let j = 0; j < 4; j++) {
       const id = `p${n}`, color = g.pick(SCHOOL_COLORS.filter(c => !used.has(c[2]))) || g.pick(SCHOOL_COLORS);
       used.add(color[2]);
-      const trad = clamp(Math.round(g.n(50, 18)), 5, 95), sseed = g.seed(), sg = dice(sseed);
+      const trad = presetTrad(id, clamp(Math.round(g.n(50, 18)), 5, 95)), sseed = g.seed(), sg = dice(sseed);
       const s = genSchool(sg, { id, cls: "PRO", mascot: nicks[n], town: cities[n], color, trad });
       s.players.forEach(p => { p.age = proAgeRoll(sg, p); p.exp = clamp(p.age - 22 + sg.i(-1, 1), 0, 16); });
       const sum = schoolSummary(s);
       Object.assign(sum, { seed: sseed, conf: d.id, trad0: trad, colorFam: color[2], roster: s.players.map(packPlayer), rating: schoolRating(s), year0: year });
+      if (NAMES.s[id] && NAMES.s[id].p === trad) sum.pEd = trad;
       proLeagueContracts(sum, sg, year);
       schools[id] = sum; d.ids.push(id); n++;
     }
@@ -398,6 +399,7 @@ function newProSeason(seed, year, prev) {
     rot: "normal", depthMode: "always", nextDepth: null, stats: {}, news: {}, plan: prev ? prev.plan : newPlan(), practice: null, cpuWeek: -PRESEASON_WEEKS, film: null, injLog: {},
     history: prev ? prev.history : [], summer: newSummer(), halls: null, cls: null,
     district: 1, districts: [{ n: 1, ids: prev && prev.myId ? [prev.myId] : [] }] };
+  if (prev && prev.hist) se.hist = prev.hist;
   se.cap = prev ? (prev.capYear === year ? prev.cap : capFor(year, prev.cap, g)) : capFor(year);
   se.places = proPlacesFrom(se, prev);
   se.weeks = makeProSchedule(se, g, se.places);
