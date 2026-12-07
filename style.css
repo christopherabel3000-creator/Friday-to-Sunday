@@ -50,6 +50,8 @@ body {
 h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1; text-wrap: balance; margin: 0; letter-spacing: .01em; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
+/* A quick second tap (outside VoiceOver) doesn't zoom the page; pinching to zoom still works */
+html, body { touch-action: manipulation; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .muted { color: var(--muted); }

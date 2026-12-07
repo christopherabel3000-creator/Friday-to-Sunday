@@ -1043,6 +1043,8 @@ function startScreen() {
   if (sc === "practice" || sc === "install") return season ? sc : "home";
   if (sc === "schemes") return season && SEASON.myId ? sc : season ? seasonScreen() : "home";
   if (sc === "gameplan") return season && SEASON.myId && !inCamp() && SEASON.phase !== "offseason" ? sc : season ? seasonScreen() : "home";
+  // (the top 25 is a college screen: a save left on it that's now in high school or the pros goes to the season)
+  if (sc === "top25") return season && SEASON.lvl === "col" && SEASON.myId ? sc : season ? seasonScreen() : "home";
   if (["season", "standings", "schedule"].includes(sc)) return season ? sc : "home";
   return SCREENS[sc] ? sc : "home";
 }

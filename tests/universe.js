@@ -209,5 +209,13 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
   ok(r.inField, `the best-ranked team from the other FBS conferences is in the playoff${r.champ ? "" : ", conference champion or not"}`);
 }
 
+{
+  // A save left on the top 25 that's no longer in college opens on the season, not a crash
+  const { g } = fresh();
+  startHS(g, 77);
+  g(`APP.screen = "top25"; APP.screen = startScreen()`);
+  ok(g("APP.screen") !== "top25" && g("SCREENS[APP.screen]().length") > 100, `a high school save left on the top 25 opens on ${g("APP.screen")}`);
+}
+
 console.log(`${checks - fails}/${checks} checks passed`);
 if (fails) process.exit(1);

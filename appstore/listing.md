@@ -119,6 +119,13 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.4: What's New (4,000 characters)
+
+Bug fixes.
+- Fixed a crash when opening the game if it was last closed on the college Top 25 screen and your coach is now in high school or the pros.
+- Tapping twice quickly no longer zooms the screen in. Pinch to zoom still works.
+- If the game ever can't start, its message now says exactly where the problem is, so reports to the developer can be fixed faster.
+
 ## Version 1.3: What's New (4,000 characters)
 
 Ideas from players on the Discord, built in.
