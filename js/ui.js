@@ -1077,7 +1077,13 @@ function startNow() {
   if (SEASON && isMyGame() && S.phase === "final") recordMyGame();
   recordCareerSeason();
   checkStorage();
-  render();
+  // A screen that can't draw from this save doesn't lock the game: it opens on the season (or the
+  // main menu) instead, and only a save that can't open anywhere shows the error
+  try { render(); } catch (e) {
+    if (typeof console !== "undefined") console.error(e);
+    APP.view = null; APP.screen = SEASON && SEASON.myId ? seasonScreen() : "home";
+    try { render(); } catch (e2) { APP.screen = "home"; render(); }
+  }
   // The page started: later errors aren't a mix of old and new files (index.html), and the fresh-load
   // mark comes off the address
   if (typeof window !== "undefined" && window.FTS_BOOT) { window.FTS_BOOT.ok = true; try { if (/[?&]fresh=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* fine */ } }

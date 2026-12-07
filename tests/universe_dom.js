@@ -152,6 +152,10 @@ async function newCoach(p, first, last, age, world) {
   ok(p.w.eval(`SEASON.nc.g[${w}][0]`) === opp && focused(p.d) && focused(p.d).dataset.a === "ncweek", "picked: focus back on the week");
   ok(new RegExp(`Week ${w}: home against`).test(p.d.body.textContent), "and the week says who");
   checkScreen(p, "after a pick");
+
+  // A screen that can't draw from the save falls back to the season instead of stopping the game
+  p.w.eval(`globalThis.__vs = SCREENS.standings; SCREENS.standings = () => { throw new Error("broken screen"); }; APP.screen = "standings"; save(); startNow(); SCREENS.standings = __vs;`);
+  ok(p.w.eval("APP.screen") !== "standings" && p.d.getElementById("app").textContent.length > 100, `a screen that breaks on opening falls back to ${p.w.eval("APP.screen")}`);
   console.log(`${checks - fails}/${checks} checks passed`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
