@@ -255,7 +255,7 @@ function vSummary() {
       <h2 data-focus tabindex="-1">${esc(nameOf(me))}</h2>
       <p class="muted">${esc(`${recText(x.all)}. ${x.finish}.`)}</p>
     </div>
-    ${x.champ ? `<section class="panel teamcard" style="--team:${s.color}"><p class="eyebrow">${col ? `${DIVS[divOf(s)].name} national champions` : `Class ${SEASON.cls} state champions`}</p><h3>You won it all</h3></section>` : ""}
+    ${x.champ ? `<section class="panel teamcard" style="--team:${s.color}"><p class="eyebrow">${inPros() ? `${PRO_BOWL} champions` : col ? `${DIVS[divOf(s)].name} national champions` : `Class ${SEASON.cls} state champions`}</p><h3>You won it all</h3></section>` : ""}
     <section class="panel"><h3>The record</h3>${list(record)}</section>
     ${gradePanel()}
     ${memorable.length ? `<section class="panel"><h3>Games to remember</h3>${list(memorable)}</section>` : ""}

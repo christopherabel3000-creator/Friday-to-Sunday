@@ -217,5 +217,15 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
   ok(g("APP.screen") !== "top25" && g("SCREENS[APP.screen]().length") > 100, `a high school save left on the top 25 opens on ${g("APP.screen")}`);
 }
 
+{
+  // A pro coach who wins it all sees his season summary (it once crashed the game on opening)
+  const { g } = fresh();
+  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); readWorlds(); readSlots(); newCareer("Al","Fox","qb","bal","bal"); newSeason(55, 2026); startAt("p9"); act("offseason"); (() => { const M = SEASON.market; if (M && !M.done) { M.done = true; M.stage = "done"; } })(); act("nextyear");`);
+  g(`if (SEASON.phase === "preseason") { SEASON.phase = "regular"; SEASON.camp = 0; } for (let i = 0; i < 40 && SEASON.phase !== "over"; i++) { const gm = myGameIn(SEASON.week); if (gm && !played(gm)) simMyGame(); finishWeek(); } SEASON.champion = SEASON.myId; recordCareerSeason();`);
+  let html = "";
+  try { html = g(`APP.screen = "summary"; APP.screen = startScreen(); SCREENS[APP.screen]()`); } catch (e) { html = String(e.message); }
+  ok(new RegExp(`${g("PRO_BOWL")} champions`).test(html), "a pro champion's season summary names the title game");
+}
+
 console.log(`${checks - fails}/${checks} checks passed`);
 if (fails) process.exit(1);

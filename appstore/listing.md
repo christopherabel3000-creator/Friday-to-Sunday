@@ -119,6 +119,12 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.5: What's New (4,000 characters)
+
+Bug fixes.
+- Fixed a crash when opening the game after winning the pro championship: your season summary now opens and celebrates the title.
+- If a screen ever can't open when the game starts, the game now opens on your season instead of stopping, so you can keep playing.
+
 ## Version 1.4: What's New (4,000 characters)
 
 Bug fixes.
