@@ -1052,8 +1052,10 @@ function start() {
   if (typeof indexedDB === "undefined" || !indexedDB) { startNow(); return; }
   idbLoadAll().then(() => {
     try { startNow(); } catch (e) {
-      const m = /(https?:[^\s)]*\/js\/[^\s):]+):(\d+)/.exec(String(e && e.stack || ""));
-      try { window.dispatchEvent(new ErrorEvent("error", { message: String(e && e.message || e), error: e, filename: m ? m[1] : location.origin + location.pathname.replace(/[^/]*$/, "") + "js/ui.js", lineno: m ? +m[2] : 0 })); } catch (e2) { /* nothing more to do */ }
+      const m = /([a-z][a-z0-9+.-]*:\/\/[^\s)]*\/js\/[^\s):]+):(\d+)/i.exec(String(e && e.stack || ""));
+      // (and the calls that led there, file and line, so a report from the iPhone app says where it went wrong)
+      const trail = (String(e && e.stack || "").match(/[^\s(@]*\/js\/[^\s):?]+(?:\?[^\s):]*)?:\d+/g) || []).slice(0, 6).map(x => x.replace(/^.*\/js\//, "").replace(/\?[^:]*/, "")).join(", ");
+      try { window.dispatchEvent(new ErrorEvent("error", { message: String(e && e.message || e) + (trail ? ` (at ${trail})` : ""), error: e, filename: m ? m[1] : location.origin + location.pathname.replace(/[^/]*$/, "") + "js/ui.js", lineno: m ? +m[2] : 0 })); } catch (e2) { /* nothing more to do */ }
     }
   });
 }
