@@ -68,7 +68,9 @@ function vPSeason() {
     </div>
     ${cutdownPanel()}
     ${camp && cutWait() ? `<section class="panel"><h3>Cutdown day</h3><p>${esc(`You're ${onActive(s).length - PRO_ACTIVE} over ${PRO_ACTIVE}, and the cuts are yours. Release players or move them to the practice squad from the roster, or let your staff cut to ${PRO_ACTIVE}.`)}</p><div class="choices"><button class="btn ghost" data-a="sroster" data-t="${id}">Your roster</button><button class="btn ghost" data-a="staffcut">Let your staff cut to ${PRO_ACTIVE}</button></div></section>` : ""}
+    ${pressPanel()}
     ${needsPanel()}
+    ${eventsPanel()}
     ${main}
     ${!camp && !live && gm && !played(gm) ? "" : godWeekPanel()}
     ${camp ? `${schemesPanel(s)}` : ""}

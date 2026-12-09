@@ -9,7 +9,7 @@
 const TABS = [["home", "Home"], ["schedule", "Schedule"], ["roster", "Roster"], ["build", "Building"], ["career", "Career"]];
 const TAB_OF = {
   season: "home", preport: "home", scout: "home", summary: "home", offseason: "home", review: "home", carousel: "home", market: "home", joblook: "home", newyear: "home", signing: "home",
-  schedule: "schedule", standings: "schedule", bracket: "schedule", top25: "schedule", picture: "schedule", ncsched: "schedule",
+  schedule: "schedule", standings: "schedule", bracket: "schedule", top25: "schedule", picture: "schedule", ncsched: "schedule", polls: "schedule", awards: "schedule", news: "home",
   practice: "roster", install: "roster", schemes: "roster", gameplan: "roster",
   build: "build", fund: "build", halls: "build", recruits: "build", board: "build", prospect: "build", rfind: "build", portal: "build", cap: "build", gm: "build", trade: "build",
   dboard: "build", dprospect: "build", dfind: "build", draftroom: "build", falist: "build", faplayer: "build",
@@ -17,7 +17,7 @@ const TAB_OF = {
 };
 // The screens a tab can come back to; anything else (one prospect, a trade in the making) opens the
 // tab's first screen instead
-const TAB_KEEP = new Set(["season", "week", "preport", "scout", "schedule", "standings", "bracket", "top25", "picture", "ncsched", "roster", "player", "practice", "install", "schemes", "gameplan",
+const TAB_KEEP = new Set(["polls", "awards", "news", "season", "week", "preport", "scout", "schedule", "standings", "bracket", "top25", "picture", "ncsched", "roster", "player", "practice", "install", "schemes", "gameplan",
   "build", "fund", "halls", "recruits", "board", "portal", "cap", "gm", "dboard", "falist", "coach", "history", "coaches", "names", "careers", "worlds"]);
 const TAB_ACCENT = { schedule: "#22407D", build: "#A8501A", career: "#5A3990" };
 // The tab bar shows in a career with a school (or a coordinator's job), on every screen but game day,
@@ -131,20 +131,12 @@ function needsPanel() {
   if (!items.length) return "";
   return `<section class="panel"><h3>Needs you</h3>${items.map(([t, b]) => `<p>${esc(t)}</p>${b}`).join("")}</section>`;
 }
-// Last week's news, the top five
-function newsPanel() {
-  if (!SEASON || !SEASON.myId || SEASON.phase === "offseason") return "";
-  const last = weeksDone(), lines = last ? (SEASON.news[last] || []).slice(0, 5) : [];
-  if (!lines.length) return "";
-  return `<section class="panel"><h3>News</h3><ul class="hlist">${lines.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>`;
-}
-
 /* ---------- The Schedule tab ---------- */
 // The rest of the tab, under the schedule's heading
 function schedLinks() {
   if (!tabsOn()) return "";
   const col = SEASON.lvl === "col", post = !!(SEASON.bracket || SEASON.post);
-  return `<div class="choices"><button class="btn ghost" data-a="standings">Standings</button><button class="btn ghost" data-a="picture">${post ? (col ? "The postseason" : "The playoff bracket") : "Playoff picture"}</button>${col ? `<button class="btn ghost" data-a="top25">Top 25</button>` : ""}</div>
+  return `<div class="choices"><button class="btn ghost" data-a="standings">Standings</button><button class="btn ghost" data-a="picture">${post ? (col ? "The postseason" : "The playoff bracket") : "Playoff picture"}</button>${col ? `<button class="btn ghost" data-a="top25">Top 25</button>` : ""}<button class="btn ghost" data-a="polls">${inPros() ? "Power rankings" : "Polls"}</button><button class="btn ghost" data-a="awards">Awards</button></div>
     ${col && typeof ncPanel === "function" ? ncPanel() : ""}`;
 }
 // The playoff picture: the bracket once there is one, and before that who'd be in if the season ended today
@@ -270,6 +262,7 @@ function careerLinks() {
     <div class="choices"><button class="btn ghost" data-a="history">History</button><button class="btn ghost" data-a="coaches">Coaches page</button></div>
     <div class="choices"><button class="btn ghost" data-a="careers">Your careers</button><button class="btn ghost" data-a="worlds">Your worlds</button></div>
     <div class="choices"><button class="btn ghost" data-a="names">Names</button><button class="btn ghost" data-a="saves">Saves</button></div>
+    <button class="btn ghost" data-a="presstoggle" aria-pressed="${!CAREER.noPress}">Press conferences${CAREER.noPress ? ": off" : ": on"}</button>
     <button class="btn ghost" data-a="gohome">Main menu</button></section>`;
 }
 

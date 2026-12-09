@@ -708,6 +708,8 @@ function startMyGame() {
   });
   initGame(myGameConfig(gm), sides);
   S.season = { seed: SEASON.seed, week: SEASON.week, my: SEASON.myId };
+  // The week's events and edges (Milestone 13: media.js)
+  weekEdges(gm);
   const me = S.teams.findIndex(t => t.id === SEASON.myId), P = SEASON.practice;
   if (P && P.film && P.opp === S.teams[1 - me].id) {
     const my = role ? CAREER.coach : mySchool().coach, pr = prepFrom(P.film, P.prep, my.sct);
@@ -759,6 +761,8 @@ function recordMyGame() {
   gameXP(gm, me);
   // Your program's record book (hist.js)
   rbGame(SEASON, mySchool(), S.ps, opponentIn(gm, SEASON.myId));
+  // The recap, homecoming, the rivalry and the press conference (Milestone 13: media.js)
+  afterMyGame(gm, me);
   return true;
 }
 // Sims your game this week (your coach calls it). The finished game stays in S for its box score.

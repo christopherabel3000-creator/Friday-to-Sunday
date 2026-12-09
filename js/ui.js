@@ -604,9 +604,9 @@ const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
-  careers: vCareers, worlds: vWorlds, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture };
+  careers: vCareers, worlds: vWorlds, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews };
 // Standings, the top 25, the playoff picture and the bracket (APP.subBack: where they were opened from)
-const SUB_SCREENS = ["standings", "top25", "picture", "bracket"];
+const SUB_SCREENS = ["standings", "top25", "picture", "bracket", "polls", "awards"];
 // The program's screens: the head coach's, so a coordinator never lands on one
 const PROGRAM_SCREENS = new Set(["fund", "halls", "board", "prospect", "rfind", "portal", "cap", "gm", "trade", "dboard", "dprospect", "dfind", "draftroom", "falist", "faplayer"]);
 function currentView() {
@@ -1021,7 +1021,7 @@ function act(a, ds) {
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early
     case "end": if (inGame && !S.season && confirmed("end")) { S = null; APP.screen = "exhibition"; scrollTop(); } break;
-    default: if (!tabsAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
+    default: if (!tabsAct(a, ds) && !mediaAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
   }
   // A coordinator's game runs on through the snaps that aren't his to call (ai.js)
   if (S && S.teams && coordRun()) scrollTop();
@@ -1066,7 +1066,7 @@ function startScreen() {
   if (sc === "gameplan") return season && SEASON.myId && !inCamp() && SEASON.phase !== "offseason" ? sc : season ? seasonScreen() : "home";
   // (the top 25 is a college screen: a save left on it that's now in high school or the pros goes to the season)
   if (sc === "top25") return season && SEASON.lvl === "col" && SEASON.myId ? sc : season ? seasonScreen() : "home";
-  if (["season", "standings", "schedule", "build", "picture"].includes(sc)) return season ? sc : "home";
+  if (["season", "standings", "schedule", "build", "picture", "polls", "awards", "news"].includes(sc)) return season ? sc : "home";
   return SCREENS[sc] ? sc : "home";
 }
 // The page reads what IndexedDB holds first (store.js), then starts. An error while starting is

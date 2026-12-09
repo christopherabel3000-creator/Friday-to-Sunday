@@ -67,7 +67,9 @@ function vCSeason() {
       ${coordMast()}
       ${SEASON.phase !== "over" ? `<p class="muted">${esc(expectText(expectOf(id)))}</p>` : ""}
     </div>
+    ${pressPanel()}
     ${needsPanel()}
+    ${eventsPanel()}
     ${main}
     ${!camp && !live && gm && !played(gm) ? "" : godWeekPanel()}
     ${camp ? `${schemesPanel(s)}` : ""}

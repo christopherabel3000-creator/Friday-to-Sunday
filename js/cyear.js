@@ -26,9 +26,9 @@ function colPlayerYear(s, p, year) {
 // Spring practice: four weeks with your practice plan (opponent prep goes into install, as in camp),
 // with no hitting injuries to speak of. Returns the merged report.
 const SPRING_WEEKS = 4;
-function springPractice(s, plan, year) {
+function springPractice(s, plan, year, weeks) {
   const reps = [];
-  for (let w = 1; w <= SPRING_WEEKS; w++) reps.push(practiceSchool(s, campPlan(plan || newPlan()), seededRandom(hashSeed(`${s.seed}:${year}:spring:${w}`)), { noInjuries: true }));
+  for (let w = 1; w <= (weeks || SPRING_WEEKS); w++) reps.push(practiceSchool(s, campPlan(plan || newPlan()), seededRandom(hashSeed(`${s.seed}:${year}:spring:${w}`)), { noInjuries: true }));
   return mergeReports(reps);
 }
 // Over the 105-player limit: the players who aren't starting or first off the bench, lowest rated

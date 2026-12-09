@@ -49,6 +49,8 @@ function histPut(W, res) {
   const aw = histAwards(W, lv, res);
   if (aw.length) { H.aw.push({ y, l: aw }); if (H.aw.length > HIST_AWARD_YEARS) H.aw.splice(0, H.aw.length - HIST_AWARD_YEARS); }
   if (typeof CAREER !== "undefined" && CAREER && !WORLD_FROM) aw.forEach(a => { if (a[5] && /^coy|^coach/.test(a[0])) (CAREER.honors = CAREER.honors || []).push([y, awardName(a[0])]); });
+  // All-star teams and your players' honors, and coach of the year's XP (Milestone 13: media.js)
+  if (W === SEASON && !WORLD_FROM && W.myId) { allStarTeams(W, lv, res); noteAwards(W, aw); }
   // Your program's season and career records
   const me = W.myId && W.schools[W.myId];
   if (me && isFull(me) && !WORLD_FROM) rbSeason(W, me);

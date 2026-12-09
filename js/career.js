@@ -138,7 +138,7 @@ const careerLine = (x, i) => `${x.year || `Season ${i + 1}`}: ${x.school}${x.cls
 // and SEASON.xp this season's: [{ w: week, n, why }].
 const XP = { win: 10, pwin: 20, upset: 15, snaps: 4, playoffs: 15, district: 40, state: 60 };
 const XP_WHY = { win: "a win", pwin: "a playoff win", upset: "an upset", snaps: "snaps your calls won", playoffs: "making the playoffs",
-  district: "the district title", state: "the state title", growth: "your players getting better" };
+  district: "the district title", state: "the state title", growth: "your players getting better", rival: "beating your rival", coy: "coach of the year" };
 // The same reasons in college and the pros: the conference or division title, the national title or
 // the league's championship, the postseason, and postseason wins
 function xpWhy(k) {

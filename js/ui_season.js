@@ -27,7 +27,8 @@ const wonText = (gm, id) => { const [m, t] = myScore(gm, id); return `${m > t ? 
 function gameKind(gm, n) {
   const rv = rvTag(gm) ? ` · ${rvTag(gm)}` : "";
   if (isPlayoffWeek(n)) return (gm.title ? "State championship · Neutral site" : `State playoffs · ${weekName(n)}`) + rv;
-  return (gm.dist ? "District game" : "Non-district game") + rv;
+  const ev = weekEvents(n).map(x => ` · ${x}`).join("");
+  return (gm.dist ? "District game" : "Non-district game") + rv + ev;
 }
 const schemeText = s => `${OFF_STYLES[s.off].name} offense, ${DEF_STYLES[s.def].name} defense`;
 const talentText = r => `Starters rate ${Math.round(r.off)} on offense and ${Math.round(r.def)} on defense.`;
@@ -143,7 +144,9 @@ function vSeason() {
       ${coordMast()}
       ${SEASON.phase !== "over" ? `<p class="muted">${esc(expectText(expectOf(id)))}</p>` : ""}
     </div>
+    ${pressPanel()}
     ${needsPanel()}
+    ${eventsPanel()}
     ${main}
     ${!camp && !live && gm && !played(gm) ? "" : godWeekPanel()}
     ${camp ? schemesSummary(me) : ""}
@@ -173,7 +176,8 @@ function campPanel() {
       ${done ? `<p>This week's practice is done.</p><button class="btn" data-a="campnext">${next}</button>` : `<button class="btn" data-a="hold">Hold practice</button>`}
       <div class="choices"><button class="btn ghost" data-a="practice">Practice plan</button>${done ? `<button class="btn ghost" data-a="preport">Practice report</button>` : `<button class="btn ghost" data-a="install">Install focus</button>`}</div>
       ${SEASON.yearReport ? `<button class="btn ghost" data-a="newyear">How the team changed</button>` : ""}
-    </section>`;
+    </section>
+    ${scrimPanel()}`;
 }
 // This week's practice: the plan or the report, and who's hurt
 function practicePanel() {

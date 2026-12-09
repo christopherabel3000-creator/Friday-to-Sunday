@@ -231,7 +231,14 @@ function advanceState() {
     s.classes = s.classes || {};
     for (const k in s.classes) if (+k < next - 3) delete s.classes[k];
     s.classes[next] = classParams(s, next);
-    if (isFull(s)) { const rep = advanceSchool(s, year); if (id === SEASON.myId) mine = rep; }
+    if (isFull(s)) {
+      const rep = advanceSchool(s, year);
+      if (id === SEASON.myId) {
+        mine = rep;
+        // Spring practice for the players coming back (Milestone 13), unless you're moving on
+        if (!(CAREER && CAREER.next)) { rep.spring = springPractice(s, SEASON.plan, year, HS_SPRING_WEEKS); s.depth = autoDepth(s); s.rating = schoolRating(s); }
+      }
+    }
     else { const t = rosterAt(s, next); s.rating = schoolRating(t); noteSeniors(SEASON.world, next, id, t); }
   }
   return mine;
@@ -266,5 +273,6 @@ function yearReportOf(rep, year) {
   const who = p => ({ name: fullName(p), pos: p.pos, ovr: ovr(p, p.pos), stats: careerStatLine(p.cs), why: LEFT_WHY[hashSeed(p.id + year) % LEFT_WHY.length], col: p.sign != null ? collegeText(p.sign) : "" });
   const best = list => list.slice().sort((a, b) => ovr(b, b.pos) - ovr(a, a.pos));
   return { from: year, grads: best(rep.grads).map(who), left: best(rep.left).map(who), fresh: rep.fresh.map(p => p.id), joined: (rep.joined || []).map(p => p.id),
-    went: rep.went || 0, grew: rep.grew.slice(0, 10), offers: rep.offers || [] };
+    went: rep.went || 0, grew: rep.grew.slice(0, 10), offers: rep.offers || [],
+    spring: rep.spring ? { mastery: rep.spring.mastery.slice(0, 8), n: Object.keys(rep.spring.grew).length, wk: HS_SPRING_WEEKS } : null };
 }

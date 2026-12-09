@@ -215,7 +215,9 @@ function perkEdge(o, off, def) {
   if (hasPerk(d, "blitz") && isBlitz(def)) e -= PERK_EDGE.blitz;
   return e;
 }
-const execEdge = o => S && S.teams ? CP(o).execO - CP(1 - o).execD + homeEdge(o) + motEdge(o, "off") - motEdge(1 - o, "def") : 0;
+// (and each team's edge for the week: homecoming, senior night, the rivalry, a promise kept: media.js)
+const evOf = t => S.teams[t].ev || 0;
+const execEdge = o => S && S.teams ? CP(o).execO - CP(1 - o).execD + homeEdge(o) + motEdge(o, "off") - motEdge(1 - o, "def") + evOf(o) - evOf(1 - o) : 0;
 // A coach's specialty: a former lineman's teams run the ball, and stop it, a little better
 const SPEC_RUN = .05;
 const specOf = (t, side) => { const c = S.teams[t].coach || {}; return c.sideSpec ? c.sideSpec[side] : c.spec; };
