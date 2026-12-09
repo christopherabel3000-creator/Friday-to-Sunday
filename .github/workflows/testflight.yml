@@ -1,0 +1,27 @@
+# Friday to Sunday: give the newest iPhone build to the external TestFlight testers.
+#
+# Run it by hand (Actions, External TestFlight testers, Run workflow) or ask Claude. It adds the newest
+# processed build to every external tester group and sends it to Apple's beta review (see
+# scripts/asc-testflight.py). It uses the same App Store Connect API key secrets as the iPhone app
+# workflow, and runs on Linux, so it doesn't wait in line for a Mac.
+name: External TestFlight testers
+
+on:
+  workflow_dispatch:
+
+jobs:
+  testers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pyjwt[crypto]" requests
+      - name: Add the build for external testers
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python scripts/asc-testflight.py
