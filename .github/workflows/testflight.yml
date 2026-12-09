@@ -8,6 +8,11 @@ name: External TestFlight testers
 
 on:
   workflow_dispatch:
+    inputs:
+      check_only:
+        description: "Only report where external testing stands"
+        type: boolean
+        default: false
 
 jobs:
   testers:
@@ -24,4 +29,4 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: python scripts/asc-testflight.py
+        run: python scripts/${{ inputs.check_only && 'asc-tfstatus.py' || 'asc-testflight.py' }}
