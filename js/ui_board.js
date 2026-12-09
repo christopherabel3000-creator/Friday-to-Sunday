@@ -99,6 +99,7 @@ function vProspect() {
       <h2 data-focus tabindex="-1">${esc(`${p.first} ${p.last}`)}</h2>
       <p class="muted">${esc(`${capFirst(homeText(p))}. Recruit rating ${Math.round(p.r)}.${p.pr ? ` ${capFirst(PRI_NAMES[p.pr])} priority.` : " Not on your board."}`)}</p>
     </div>
+    ${recProfileHtml(rec, p)}
     <section class="panel"><h3>Where he stands</h3><p id="pstand" tabindex="-1">${esc(`${interestWord(p)}. Interest: ${andList(st)}.`)}</p></section>
     <section class="panel"><h3>Recruiting him</h3>${acts || "<p>Signing day is done.</p>"}</section>
     <button class="btn ghost" data-a="back">Back</button>`;

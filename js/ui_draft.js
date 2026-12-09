@@ -25,6 +25,7 @@ function vDBoard() {
       <p class="muted">${esc(`The prospects in the order you'd take them. ${staff ? "Your staff keeps the board filled with the best it sees, your needs first, and keeps the order of anyone you've moved." : "You build the board yourself."} Your staff's scouting time each week goes by priority: a top prospect gets three times a normal one's time. ${D.cmb ? "The combine is in." : "The combine comes after the season."} Your needs: ${myNeeds().map(posName).join(", ") || "none named"}.`)}</p>
     </div>
     <section class="panel"><h3>The board</h3>${D.board.length ? `<ol class="roster">${D.board.map(row).join("")}</ol>` : "<p>Nobody on your board yet.</p>"}</section>
+    ${mocksHtml(D)}
     <div class="choices"><button class="btn ghost" data-a="dfind">Find prospects</button>${SEASON.phase === "offseason" && !leavingSchool() ? `<button class="btn ghost" data-a="draftroom">The draft room</button>` : ""}</div>
     <button class="btn ghost" data-a="back">Back</button>`;
 }

@@ -214,7 +214,8 @@ function vCOffseason() {
     </div>
     ${gone ? newJobPanel() : ""}
     <section class="panel"><h3>Out of eligibility</h3>${seniors.length ? list(seniors.map(line)) : "<p>No fifth-year seniors are moving on.</p>"}</section>
-    ${early.length ? `<section class="panel"><h3>Could leave early for the pros</h3><p>The best juniors and seniors may declare. The higher a player is rated, the likelier he goes.</p>${list(early.map(line))}</section>` : ""}
+    ${early.length ? `<section class="panel"><h3>Could leave early for the pros</h3><p>${esc(`The best juniors and seniors may declare. The higher a player is rated, the likelier he goes. Your pitch to stay makes him much less likely to leave: ${plural(stayLeft(), "pitch", "pitches")} left.`)}</p>
+      ${early.map(p => `<p>${esc(`${line(p)} Projected as ${draftProjection(p)}.`)}</p>${gone ? "" : p.stay === SEASON.year ? `<p class="muted">You made your pitch.</p>` : `<button class="btn ghost slim" data-a="staypitch" data-v="${p.id}"${stayLeft() > 0 ? "" : " disabled"}>Ask ${esc(p.last)} to stay</button>`}`).join("")}</section>` : ""}
     ${portalPanel()}
     ${!gone && SEASON.rec && SEASON.rec.done ? `<section class="panel"><h3>Your new class</h3><p>${esc(recSummary(SEASON.rec))}</p><button class="btn ghost" data-a="board">The class</button></section>` : ""}
     ${ncPanel()}

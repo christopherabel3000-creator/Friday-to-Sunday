@@ -125,13 +125,14 @@ function proResignAll(W) {
 function proLeagueYear(W) {
   const off = W.off, oldCap = W.cap, pool = [];
   W.cap = W.capNext || capFor(W.year + 1, W.cap); W.capYear = W.year + 1;
+  W.hofC = [];
   withTeams(W, T => {
     for (const id in T) {
       const s = T[id], mine = id === W.myId, rng = seededRandom(hashSeed(`${W.world}:${W.year}:${id}:leagueyear`));
       const carry = Math.max(0, Math.min(oldCap + (s.carry || 0) - capUsed(s), 30e6 * capScale()));
       s.players.concat(s.ps || []).forEach(p => { delete p.ir; delete p.up; if (p.inj && p.inj.w < 50) delete p.inj; });
       // Retirements (a year older now, by the time camp opens)
-      const stay = p => { if (retires(Object.assign({}, p, { age: p.age + 1 }), rng)) { if (mine) off.mine.retired.push(proBrief(p)); return false; } return true; };
+      const stay = p => { if (retires(Object.assign({}, p, { age: p.age + 1 }), rng)) { if (mine) off.mine.retired.push(proBrief(p)); hofConsider(W, p, s); return false; } return true; };
       s.players = s.players.filter(stay);
       s.ps = (s.ps || []).filter(stay);
       [s.players, s.ps].forEach(list => list.forEach(p => { if (!p.ct) return; const paid = p.ct.y.shift() || 0; p.ct.g = Math.max(0, (p.ct.g || 0) - paid) + (p.ct.gx || 0); delete p.ct.gx; }));
@@ -147,6 +148,8 @@ function proLeagueYear(W) {
   });
   off.pool = pool.map(packPlayer);
   off.stage = "fa"; off.day = 0;
+  // The Hall of Fame class (Milestone 14: scout14.js)
+  hofInduct(W);
 }
 const proBrief = p => ({ name: fullName(p), pos: p.pos, ovr: ovr(p, p.pos), age: p.age, stats: careerStatLine(p.cs) });
 

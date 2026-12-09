@@ -166,16 +166,18 @@ function appealOf(p, s, o) {
   const L = REC_LV[s.cls], gap = p.r - LEVEL_MEDIAN[L];
   let a = 55 + (gap < 0 ? Math.min(-gap, 10) * .8 : L === 4 ? gap * (((s.trad || 50) - 60) * .02 - .8) : -gap * 2);
   a += ((s.trad || 50) - 50) * .25;
-  a += o.rank <= 10 ? 8 : o.rank <= 25 ? 4 : 0;
+  // (his personality weighs what he cares about most: scout14.js)
+  const pers = persOf(p), pw = k => (pers === k ? 1.5 : 1);
+  a += (o.rank <= 10 ? 8 : o.rank <= 25 ? 4 : 0) * (pers === "winner" ? 2 : 1);
   // Division III can't pay players or give athletic scholarships: there it's playing time, the
   // program and the coach
   const d3 = L === 0 ? 1.5 : 1;
-  a += (o.pt || 0) * d3;
+  a += (o.pt || 0) * d3 * pw("play");
   const ask = askAt(p, L);
-  if (ask > 0) a += 10 * Math.min(1.25, (o.nil || 0) / ask) - 5;
+  if (ask > 0) a += (10 * Math.min(1.25, (o.nil || 0) / ask) - 5) * pw("money");
   a += (facAvg(s) - 3) * 3;
   a += ((o.rct || 45) - 50) * .15 + ((o.rep || 50) - 50) * .1;
-  a += (o.kn === 2 ? 12 : o.kn === 1 ? 5 : 0) * d3;
+  a += (o.kn === 2 ? 12 : o.kn === 1 ? 5 : 0) * d3 * (pers === "home" ? 2 : 1);
   return a + tasteOf(p, s.id);
 }
 // Playing time at your program: a chance to start soon if few returning players at his position are
@@ -454,7 +456,7 @@ function recWeek(n) {
       }
     } else {
       const cur = st.find(x => x[0] === p.cm);
-      if (lead[0] !== p.cm && lead[1] - (cur ? cur[1] : 0) >= FLIP_LEAD && !blocked(lead)) {
+      if (lead[0] !== p.cm && lead[1] - (cur ? cur[1] : 0) >= FLIP_LEAD * (persOf(p) === "loyal" ? 2 : 1) && !blocked(lead)) {
         const from = p.cm;
         p.cm = lead[0];
         log.push(lead[0] === "me" ? `Flip: ${name} flipped to you from ${SEASON.schools[from].town}.` : from === "me" ? `Flip: ${name} flipped from you to ${SEASON.schools[lead[0]].town}.` : `${name} flipped to ${SEASON.schools[lead[0]].town}.`);
@@ -506,7 +508,10 @@ function colSigningDay(rec) {
     else if (to) lost.push([p, to]);
     if (to !== "me") { p.cm = to ? "lost" : null; p.to = to; }
   });
-  const signees = mine.map(p => Object.assign(asFreshman(prospectPlayer(p), year), { stars: p.st, pay: p.nil || 0 }));
+  // Academics (Milestone 14): a few with low grades don't qualify, and don't come
+  const failed = mine.filter(p => !acadQualifies(p));
+  failed.forEach(p => { mine.splice(mine.indexOf(p), 1); p.cm = "lost"; p.to = null; });
+  const signees = mine.map(p => devApply(Object.assign(asFreshman(prospectPlayer(p), year), { stars: p.st, pay: p.nil || 0 }), p));
   // Walk-ons, for the spots left: a class rolled on paper, without its best third
   const walk = Math.max(0, rec.spots - signees.length);
   if (!s.classes) s.classes = {};
@@ -522,6 +527,7 @@ function colSigningDay(rec) {
   rec.sum = { n: mine.length, stars: byStars, walk, lost: lost.map(([p, cid]) => [p.id, cid]) };
   const lines = [mine.length ? `Signing day: ${plural(mine.length, "player")} signed with you (${andList(byStars.map(([k, c]) => `${c} with ${starText(k)}`))}).${walk ? ` ${plural(walk, "walk-on")} ${walk === 1 ? "fills" : "fill"} the last ${walk === 1 ? "spot" : "spots"}.` : ""}`
     : `Signing day: nobody signed with you. ${plural(walk, "walk-on")} fill the class.`];
+  if (failed.length) lines.push(`Didn't qualify academically: ${andList(failed.map(p => `${p.first} ${p.last}`))}.`);
   const big = lost.filter(([p]) => p.pr >= 2).slice(0, 4);
   if (big.length) lines.push(`Signed elsewhere: ${andList(big.map(([p, cid]) => `${p.first} ${p.last} with ${SEASON.schools[cid].town}`))}.`);
   return lines;

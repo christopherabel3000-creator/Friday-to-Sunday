@@ -209,7 +209,9 @@ function myProspects() {
 // One prospect in a sentence: "Marcus Hill, senior running back: a strong prospect. Two Tier 2 offers. Tier 2 offers wait on his grades (54)."
 function prospectText(p) {
   const { r, pos } = recruitOf(p), w = recruitWord(r), offs = offersOf(p), held = offs.filter(c => !qualifies(p, c.tier));
-  const bits = [`${fullName(p)}, ${yearName(p)} ${posName(pos)}${w ? `: ${w}` : ""}.`];
+  const bits = [`${fullName(p)}, ${yearName(p)} ${posName(pos)}${w ? `: ${w}` : ""}.`], b = BODY[pos] || BODY.WR, g = dice(hashSeed(`${p.id}:profile`)), ht = b[0] + g.i(0, b[1] - b[0]);
+  // (his height and weight, and what he cares about: Milestone 14, scout14.js)
+  bits.push(`${inches(ht)}, ${Math.round((b[2] + (b[3] - b[2]) * ((ht - b[0]) / Math.max(1, b[1] - b[0]) * .5 + g.f() * .5)) / 5) * 5} pounds. ${PERS[persOf(p)][0]}.`);
   bits.push(offs.length ? `${capFirst(offerSummary(p))}.` : "No offers yet.");
   if (p.sign != null) bits.push(`Signed with ${collegeText(p.sign)}.`);
   else if (held.length) bits.push(`His ${TIER_NAMES[held[0].tier]} offers need grades of ${GRADE_NEED}; he has ${gradesOf(p)}.`);

@@ -127,3 +127,52 @@ function mediaAct(a, ds) {
   }
   return false;
 }
+
+/* ---------- Milestone 14: recruit profiles, mock drafts, your players in the pros, the Hall of Fame ---------- */
+function recProfileHtml(rec, p) {
+  const P = recProfile(p), R = recRanks(rec, p), [lo, hi] = potRange(p), wks = p.pr ? Math.max(0, (SEASON.week || 1) - 1) : 0, gap = n => (n > 0 ? `No. ${n}` : "unranked");
+  const lines = [`From ${P.town}${p.hs ? "" : `, ${P.state}`}. High school: ${P.school}. Class of ${rec.year}.`,
+    `${inches(P.ht)}, ${P.wt} pounds. ${starText(p.st)}, overall ${Math.round(p.r)}.`,
+    `${gap(R.nat)} nationally, ${gap(R.pos)} at ${posName(p.pos)}, ${gap(R.state)} in ${p.hs ? "your old state" : P.state}.`,
+    `Potential: ${lo} to ${hi}, by your staff's estimate.${p.pr ? "" : " Put him on your board to learn more."}`,
+    `Development: ${wks >= 3 ? `${DEV[P.dev][0]}.` : "your staff can't tell yet."}`,
+    `${PERS[P.pers][0]}: he ${PERS[P.pers][1]}.`,
+    `Academics ${P.acad}.${P.acad < ACAD_MIN ? " He may not qualify." : ""}`];
+  return `<section class="panel"><h3>Profile</h3>${mList(lines)}</section>`;
+}
+function mocksHtml(D) {
+  const m1 = mockDraft(SEASON, D, 1), m2 = D.cmb ? mockDraft(SEASON, D, 2) : [];
+  if (!m1.length) return "";
+  return `<details><summary>Mock drafts</summary><div class="statwrap">
+    <h3 class="stathead">${D.cmb ? "After the workouts" : "After the season"}</h3>${mList(D.cmb ? m2 : m1)}
+    ${D.cmb ? `<h3 class="stathead">After the season</h3>${mList(m1)}` : `<p class="muted">A second mock comes after the combine and pro days.</p>`}</div></details>`;
+}
+function vAlumni() {
+  const list = alumniNow();
+  return `
+    <div class="masthead">
+      <p class="eyebrow">Your career</p>
+      <h2 data-focus tabindex="-1">Your players in the pros</h2>
+      <p class="muted">Every player you coached, in high school or college, whom the pros drafted.</p>
+    </div>
+    <section class="panel">${list.length ? mList(list) : "<p>None of your players has been drafted yet.</p>"}</section>
+    <button class="btn ghost" data-a="back">Back</button>`;
+}
+function vHof() {
+  const W = proWorld(), H = ((W && W.hof) || []).slice().reverse(), years = [...new Set(H.map(x => x.y))];
+  return `
+    <div class="masthead">
+      <p class="eyebrow">The pros</p>
+      <h2 data-focus tabindex="-1">The Hall of Fame</h2>
+      <p class="muted">Players with long, great careers, inducted the year after they retire, and the coaches with the greatest careers. Anyone you coached is marked.</p>
+    </div>
+    ${years.length ? years.map(y => `<section class="panel"><h3>The class of ${y}</h3>${mList(H.filter(x => x.y === y).map(x => `${x.name}, ${x.what}${x.you ? x.coach ? " (you)" : " (you coached him)" : ""}`))}</section>`).join("") : `<section class="panel"><p>Nobody has been inducted yet.</p></section>`}
+    <button class="btn ghost" data-a="back">Back</button>`;
+}
+function scoutAct(a, ds) {
+  switch (a) {
+    case "staypitch": { const t = SEASON && SEASON.phase === "offseason" ? pitchStay(ds.v) : ""; if (t) announce(t); return true; }
+    case "alumni": case "hof": if (CAREER) { APP.screen = a; scrollTop(); } return true;
+  }
+  return false;
+}

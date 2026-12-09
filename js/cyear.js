@@ -10,7 +10,8 @@
 const lastYearNow = p => p.yr >= 13;
 function leavesEarly(p, rng) {
   if (p.yr !== 11 && p.yr !== 12) return false;
-  const o = ovr(p, p.pos), chance = clamp((o - 74) / 12, 0, .9);
+  // (your pitch to stay cuts it: scout14.js)
+  const o = ovr(p, p.pos), chance = clamp((o - 74) / 12, 0, .9) * stayMul(p);
   return chance > 0 && rng() < chance;
 }
 // One of your players' year, from the end of the season to the next: "grad", "pros", "left" or ""

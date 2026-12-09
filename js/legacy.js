@@ -285,6 +285,8 @@ function hallEntry(K, lastYear) {
 function retireNow() {
   if (!CAREER || CAREER.retire == null) return null;
   const K = CAREER, lastYear = SEASON.year - 1, entry = hallEntry(K, lastYear), role = coordRole();
+  // The Hall of Fame, for a great career (Milestone 14: scout14.js)
+  if (hofCoach(K.coach, entry.w, entry.titles.length)) entry.hof = 1;
   const id = SEASON.myId, me = id ? SEASON.schools[id] : null;
   K.job = null;
   if (me && !role) {
