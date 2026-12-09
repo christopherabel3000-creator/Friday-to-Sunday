@@ -138,19 +138,22 @@ function vSeason() {
     <div class="masthead" style="--team:${me.color}">
       <p class="eyebrow">${eyebrow}</p>
       <h2 data-focus tabindex="-1">${esc(nameOf(id))}</h2>
+      ${simWeekBtn()}
       <p class="muted">${esc(seasonStatus())}</p>
       ${coordMast()}
       ${SEASON.phase !== "over" ? `<p class="muted">${esc(expectText(expectOf(id)))}</p>` : ""}
     </div>
+    ${needsPanel()}
     ${main}
     ${!camp && !live && gm && !played(gm) ? "" : godWeekPanel()}
     ${camp ? schemesSummary(me) : ""}
     ${lastPanel}
+    ${newsPanel()}
     <section class="panel">
       <h3>District ${SEASON.district}</h3>
       ${standingsTable(SEASON.district, Math.min(last, REGULAR_WEEKS), true)}
-      <div class="choices"><button class="btn ghost" data-a="standings">All standings</button><button class="btn ghost" data-a="schedule">Schedule and stats</button></div>
-      ${more.length > 1 ? `<div class="choices">${more.join("")}</div>` : more.join("")}
+      ${tabsOn() ? "" : `<div class="choices"><button class="btn ghost" data-a="standings">All standings</button><button class="btn ghost" data-a="schedule">Schedule and stats</button></div>
+      ${more.length > 1 ? `<div class="choices">${more.join("")}</div>` : more.join("")}`}
     </section>
     ${simBtn && !live ? (camp ? `<button class="btn ghost" data-a="campsim">${confirming === "campsim" ? "Tap again to sim the rest of camp" : simBtn[1]}</button>`
       : `<button class="btn ghost" data-a="simseason" data-v="${simBtn[0]}">${confirming === "simseason" ? `Tap again to ${simBtn[1].toLowerCase()}` : simBtn[1]}</button>`) : ""}`;
@@ -289,6 +292,7 @@ function vSchedule() {
       <h2 data-focus tabindex="-1">Schedule and stats</h2>
       <p class="muted">${esc(seasonStatus())}</p>
     </div>
+    ${schedLinks()}
     <section class="panel"><h3>Regular season</h3><ol class="roster">${weeks.filter(n => !isPlayoffWeek(n)).map(row).join("")}</ol></section>
     ${po.length ? `<section class="panel"><h3>Playoffs</h3><ol class="roster">${po.map(row).join("")}</ol></section>` : ""}
     <section class="panel"><h3>Season stats</h3>${seasonStatsHtml(s)}</section>

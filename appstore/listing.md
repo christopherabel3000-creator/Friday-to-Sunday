@@ -119,6 +119,15 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.6: What's New (4,000 characters)
+
+A new look, from player feedback.
+- Five tabs along the bottom of the screen: Home, Schedule, Roster, Building and Career. Each tab remembers where you were.
+- A yellow Sim This Week button right under your team's name on Home, with anything that needs you and last week's news below it.
+- Your school's colors throughout, kept easy to read.
+- The playoff picture all season long: who would be in if the season ended today, and your path to the title. Then the full bracket.
+- A cleaner roster: one short line per player, by position, with his spot first and a key stat. The depth chart can set any one position automatically.
+
 ## Version 1.5: What's New (4,000 characters)
 
 Bug fixes.

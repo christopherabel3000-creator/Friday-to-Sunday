@@ -217,7 +217,7 @@ function plain(g, extra) {
   g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); newCareer("Pat", "Reyes", "qb", "bal", "bal"); newSeason(78, 2026);`);
   g(`(() => { const P = THIRD; THIRD = SEASON; SEASON = P; arrangeWorlds([OTHER, THIRD]); CAREER.prep = 20; proTakeOver(SEASON.confs[0].ids[1]); startProJob(SEASON.myId); proSetExpectations(); APP.screen = "season"; })()`);
   ok(g("mySchool().players.length") === 53 && g("mySchool().ps.length") === 16 && g("mySchool().ps.every(p => !!p.ct)"), "your team comes in full: 53 and its practice squad, with contracts");
-  ok(/The salary cap/.test(g("vPSeason()")) && g(`(() => { act("cap"); return APP.screen; })()`) === "cap" && /committed/.test(g("vCap()")) && /The biggest contracts/.test(g("vCap()")), "the cap screen: room, commitments and the biggest contracts");
+  ok(/The salary cap/.test(g("vBuild()")) && g(`(() => { act("cap"); return APP.screen; })()`) === "cap" && /committed/.test(g("vCap()")) && /The biggest contracts/.test(g("vCap()")), "the cap screen: room, commitments and the biggest contracts");
   const pl = g(`(() => { const p = mySchool().players[0]; APP.view = { ctx: "season", team: SEASON.myId, back: "season" }; APP.view.player = p.id; return vPlayer(); })()`);
   ok(/Contract: \$/.test(pl) && /age \d+/.test(pl), "a player's screen: his age, his season and his contract");
   const ros = g(`(() => { seasonRoster(SEASON.myId); return vRoster(); })()`);
@@ -312,7 +312,7 @@ function plain(g, extra) {
   g(`(() => { const P = THIRD; THIRD = SEASON; SEASON = P; arrangeWorlds([OTHER, THIRD]); CAREER.prep = 20; proTakeOver(SEASON.confs[0].ids[1]); startProJob(SEASON.myId, false); proSetExpectations(); APP.screen = "season"; })()`);
   ok(g(`Object.values(SEASON.schools).every(s => { const o = proOwner(s), m = proGM(s); return o.pat >= .6 && o.pat <= 1.4 && m.rt >= 30 && m.rt <= 92 && !!GM_PHIL[m.ph]; })`), "every team has an owner with his patience and a general manager with a rating and a philosophy");
   ok(g(`[20, 50, 90].map(gmFollowOdds).map(x => Math.round(x * 100)).join()`) === "25,57,99", "the GM follows about a quarter of your requests at 20, over half at 50, nearly all at 90");
-  ok(/Your general manager/.test(g("vPSeason()")) && g(`(() => { act("gm"); return APP.screen; })()`) === "gm" && /Your needs/.test(g("vGM()")), "the GM screen: who he is, your standing, your needs");
+  ok(/Your general manager/.test(g("vBuild()")) && g(`(() => { act("gm"); return APP.screen; })()`) === "gm" && /Your needs/.test(g("vGM()")), "the GM screen: who he is, your standing, your needs");
   g(`act("gmneed", { v: "QB" }); act("gmneed", { v: "CB" }); act("gmneed", { v: "OL" }); act("gmneed", { v: "WR" })`);
   ok(g("myReq().needs.join()") === "QB,CB,OL", "up to three needs, in order");
   // Keep and let go, at the end of the season
@@ -346,7 +346,7 @@ function plain(g, extra) {
   const sb = load(), g = sb.__get;
   g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); newCareer("Pat", "Reyes", "qb", "bal", "bal"); newSeason(78, 2026);`);
   g(`(() => { const P = THIRD; THIRD = SEASON; SEASON = P; arrangeWorlds([OTHER, THIRD]); CAREER.prep = 60; proTakeOver(SEASON.confs[0].ids[1]); startProJob(SEASON.myId, true); proSetExpectations(); APP.screen = "season"; })()`);
-  ok(/Your front office/.test(g("vPSeason()")) && /What your staff handles/.test(g(`(() => { act("gm"); return vGM(); })()`)), "with control: your front office and what your staff handles");
+  ok(/Your front office/.test(g("vBuild()")) && /What your staff handles/.test(g(`(() => { act("gm"); return vGM(); })()`)), "with control: your front office and what your staff handles");
   const pid = g(`mySchool().players.find(p => p.ct && p.ct.g > 0).id`);
   g(`APP.view = { ctx: "season", team: SEASON.myId, back: "season", player: "${pid}" }; APP.screen = "player";`);
   ok(/Release him/.test(g("vPlayer()")), "a player's screen has your moves");

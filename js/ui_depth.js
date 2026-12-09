@@ -110,6 +110,27 @@ function slotLine(team, p, pos, starter, level) {
   const st = strengths(p, level).map(a => ATTR_PRAISE[a]);
   return `${p.inj ? `${outWord(p)}, ${injWhen(p)}. ` : starter ? "Starter. " : ""}${fullName(p)}, ${yearName(p)}, ${slotName(pos)} ${slotRating(p, pos)}.${also ? " " + also : ""}${st.length ? ` ${capFirst(st.join(", "))}.` : ""}${energyLine(p)}`;
 }
+// Outside a game, one short line (Milestone 12): "Starter: Marcus Hill, junior, 74. 412 rushing yards."
+// A backup: "2nd: Damian Blackwell, senior, 68." The spot comes first, then his rating at the position,
+// where else he starts, and one stat from this season for your own players.
+function rosterRow(team, p, pos, k, starter) {
+  const spot = p.inj ? `${outWord(p)}, ${injWhen(p)}` : starter ? "Starter" : ordinal(k + 1);
+  const elsewhere = depthRoles(team, p).starts.filter(x => x !== pos && OFF_POS.concat(DEF_POS).includes(x));
+  const st = SEASON && SEASON.myId && team.id === SEASON.myId && SEASON.stats ? keyStat(SEASON.stats[p.id], pos) : "";
+  return `${spot}: ${fullName(p)}, ${yearName(p)}, ${slotRating(p, pos)}.${elsewhere.length ? ` Also starts at ${andList(elsewhere.map(slotName))}.` : ""}${st ? ` ${st}.` : ""}`;
+}
+// A player's season in a few words, for his position
+function keyStat(st, pos) {
+  if (!st || !st.g) return "";
+  const n = k => st[k] || 0;
+  if (pos === "QB") return n("pa") ? `${n("py")} passing yards, ${plural(n("ptd"), "touchdown")}` : "";
+  if (pos === "RB") return n("ru") ? `${n("ry")} rushing yards` : "";
+  if (pos === "WR" || pos === "TE") return n("rec") ? `${plural(n("rec"), "catch", "catches")}, ${n("rcy")} yards` : "";
+  if (["DL", "LB", "CB", "S"].includes(pos)) return [n("tk") ? plural(n("tk"), "tackle") : "", n("sck") ? plural(n("sck"), "sack") : "", n("int") ? plural(n("int"), "interception") : ""].filter(Boolean).join(", ");
+  if (pos === "K") return n("fga") ? `${n("fgm")} of ${n("fga")} field goals` : "";
+  if (pos === "P") return n("pu") ? `${(n("puy") / n("pu")).toFixed(1)} yards a punt` : "";
+  return "";
+}
 // How long an injured player is out, from where the screen is: hurt in the game you're watching, or
 // out for weeks
 const injWhen = p => inGameView() && p.inj.at === "game" ? "out for the rest of the game" : injText(p.inj);
@@ -146,23 +167,33 @@ function vRoster() {
   const sec = ([title, slots]) => `<section class="panel"><h3>${title}</h3>${slots.map(pos => {
     // The starters are the first healthy players on the list
     const ids = (tm.depth[pos] || []).slice(0, depthMax(pos)), healthy = ids.filter(id => { const p = playerById(tm, id); return p && !p.inj; });
+    const starter = id => healthy.indexOf(id) >= 0 && healthy.indexOf(id) < STARTERS[pos];
+    // (outside a game: one short line a player, Milestone 12, with the button to change the position first)
+    if (!game) return `<p class="sechead" role="heading" aria-level="4">${slotGroup(pos)}</p>${canEditPos(i, pos) ? `<button class="btn ghost slim" data-a="dedit" data-v="${pos}">Change ${slotGroup(pos).toLowerCase()}</button>` : ""}<ol class="roster">${ids.map((id, k) => {
+      const p = playerById(tm, id); if (!p) return "";
+      return `<li><button class="rowbtn" data-a="player" data-v="${p.id}">${esc(rosterRow(tm, p, pos, k, starter(id)))}</button></li>`;
+    }).join("")}</ol>`;
     return `<p class="sechead" role="heading" aria-level="4">${slotGroup(pos)}</p><ol class="roster">${ids.map(id => {
       const p = playerById(tm, id); if (!p) return "";
-      return `<li><button class="rowbtn" data-a="player" data-v="${p.id}">${esc(slotLine(tm, p, pos, healthy.indexOf(id) >= 0 && healthy.indexOf(id) < STARTERS[pos], level))}</button></li>`;
+      return `<li><button class="rowbtn" data-a="player" data-v="${p.id}">${esc(slotLine(tm, p, pos, starter(id), level))}</button></li>`;
     }).join("")}</ol>${canEditPos(i, pos) ? `<button class="btn ghost slim" data-a="dedit" data-v="${pos}">Change ${slotGroup(pos).toLowerCase()}</button>` : ""}`;
   }).join("")}</section>`;
-  const intro = game ? `${plural(tm.players.length, "player")}, with how fresh each one is.` : `${plural(tm.players.length, "player")}. Starters first, then the backups in order. Tap a player for all of his ratings.`;
+  const intro = game ? `${plural(tm.players.length, "player")}, with how fresh each one is.` : `${plural(tm.players.length, "player")}, by position: the starters, then the backups in order. Tap a player for all of his ratings.`;
   const back = game ? "Back to the game" : "Back";
+  // Your roster on the Roster tab (Milestone 12): the tab's links instead of Back, and the players before
+  // the depth chart settings
+  const hub = !game && !!rosterLinks(i) && other == null, controls = edit && viewRole(i) ? `<p class="panel">${esc(`Your ${COORD_SIDE[viewRole(i)]}'s positions are yours to set. The head coach sets the rest, and the rotation.`)}</p>` : edit ? rosterControls(i) : "";
   return `
     <div class="masthead" style="--team:${tm.color}">
       <p class="eyebrow">${edit && game ? "Lineup and substitutions" : "Roster and depth chart"}</p>
       <h2 data-focus tabindex="-1">${esc(teamTown(tm))} ${esc(teamMascot(tm))}</h2>
       <p class="muted">${intro}</p>
     </div>
-    <div class="choices"><button class="btn ghost" data-a="back">${back}</button>${other != null ? `<button class="btn ghost" data-a="rteam" data-t="${other}">${esc(teamMascot(depthTeam(other)))} roster</button>` : ""}</div>
+    ${game ? "" : rosterLinks(i)}${hub ? "" : `<div class="choices"><button class="btn ghost" data-a="back">${back}</button>${other != null ? `<button class="btn ghost" data-a="rteam" data-t="${other}">${esc(teamMascot(depthTeam(other)))} roster</button>` : ""}</div>`}
     ${!game && godSchool() ? godTeamPanel(i) : ""}
-    ${edit && viewRole(i) ? `<p class="panel">${esc(`Your ${COORD_SIDE[viewRole(i)]}'s positions are yours to set. The head coach sets the rest, and the rotation.`)}</p>` : edit ? rosterControls(i) : ""}
+    ${hub ? "" : controls}
     ${DEPTH_GROUPS.map(sec).join("")}
+    ${hub ? controls : ""}
     ${!game && isPro(tm.cls) ? proRosterExtras(tm) : ""}
     <button class="btn ghost" data-a="back">${back}</button>`;
 }
@@ -216,6 +247,7 @@ function vDepthEdit() {
       <h3>Everyone else</h3>
       <ul class="roster">${others.map(p => row(p, null)).join("")}</ul>
     </section>
+    <button class="btn ghost" data-a="dauto">Automatic ${slotGroup(pos).toLowerCase()}</button>
     <button class="btn" data-a="ddone">Done</button>`;
 }
 

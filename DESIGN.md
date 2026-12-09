@@ -1212,7 +1212,7 @@ Claude's calls, to change if they play wrong: the switch is per career, on the m
 
 ## Milestones 12 to 15: from player feedback
 
-Designed December 9, 2026, from two players' feedback (one on how the game looks and moves, one a long wish list), at Christopher's request. Not built yet: each milestone is built only when Christopher says go, one at a time, in order.
+Designed December 9, 2026, from two players' feedback (one on how the game looks and moves, one a long wish list), at Christopher's request. Each milestone is built only when Christopher says go, one at a time, in order. Milestone 12 is built (December 9, 2026); 13 to 15 are not built yet. All four go to the App Store together, as version 1.6, once they're done (appstore/listing.md has its What's New so far).
 
 ### Christopher's decisions (December 9, 2026)
 
@@ -1260,6 +1260,22 @@ The game should take fewer swipes and scrolls to get around, on a phone above al
 - The roster by position group, each group a heading (Quarterbacks, Running backs, and so on), so the H key and the headings rotor jump between groups.
 - Each player on one line: name, position, his spot (Starter, 2nd, 3rd), overall, class or age, and one key stat. The full page is a tap away.
 - The depth chart by the same groups, with Move up, Move down and Make starter on each player, and Auto depth chart for one group or the whole team.
+
+### How it's built (Milestone 12)
+
+Built December 9, 2026. Claude's calls, to change if they play wrong:
+
+- ui_tabs.js: the tab bar (a nav landmark named Sections, each tab a button, the current one marked aria-current="page"), which tab each screen is in (TAB_OF; a screen reachable from two tabs, like a week's results or another team's roster, stays in the tab it was opened from), and each tab's last screen (APP.tabs, kept only for screens that are safe to come back to, TAB_KEEP, and checked with startScreen before opening). Backing out of a tab into another resets the tab you left to its first screen. Standings, the top 25, the playoff picture and the bracket go back to where they were opened from (APP.subBack).
+- The tab bar shows in a career with a job (head coach or coordinator), on every screen but game day, the sims, the screens before the job, the exhibition and God mode's tools. The main menu shows it with no tab current; the top bar's Home button is now Main menu, so it isn't mixed up with the Home tab.
+- Home is the week ahead (the offseason's screens in the offseason). The yellow button comes right after the heading, so VoiceOver reaches it with one swipe: Sim this week (sims your game and opens the week's results), Sim this week of camp, Finish the week, Season summary, or Back to the game. In the offseason there's no yellow button: each offseason screen's own button leads. Needs you lists starters who can't play, pro cutdown day, college recruiting decisions, and 150 or more XP to spend. News is last week's top five lines.
+- The week ahead no longer repeats the links the tabs have (standings, schedule, roster, your coach, history, and the pros' cap and GM buttons).
+- Schedule: the schedule, with Standings, the Playoff picture (the bracket once there is one) and, in college, the Top 25 under its heading, and Next season's schedule in the college offseason. The playoff picture uses the real selection rules on the standings and rankings so far: high school's district top two in bracket order; college's conference leaders standing in for champions, the 2026 playoff rules, seeds, byes and first-round games for any division; the pros' seven seeds a conference and the wild-card games. Your path names each round's possible opponents.
+- Roster: your roster, with Practice plan, Game plan (when there's a game to plan) and Schemes under its heading, the players before the depth chart settings, and no Back button. Outside a game a player reads as one short line: "Starter: Marcus Hill, junior, 74. Also starts at linebacker. 412 rushing yards." (the spot, his rating at the position, where else he starts, and for your own players one stat from this season). In a game the lineup reads as before, with fatigue. Each position's Change button comes right after its heading.
+- The depth chart keeps pick-a-player-then-act (Move up, Move down, Start, Take off) rather than three buttons on every player, which would add about a hundred stops for VoiceOver. Each position's screen gains Automatic, to set just that position the way the staff would.
+- Building: high school, your players' college recruiting, then the program fund and hallway recruiting in the offseason; college, the recruiting board and the transfer portal; pros, the GM or front office with the cap and trades, the draft board and draft room, and free agency's panels in the offseason. A coordinator, or a coach who has taken another job, gets a line saying why there's nothing to build.
+- Career: your coach's page, with a More panel at the bottom: History, Coaches page, Your careers, Your worlds, Names, Saves and Main menu.
+- Color: --accent is your school's color, darkened in steps of 8 percent until white text on it reads at 4.5 to 1 or better (every one of the 16 colors is checked in the tests). It colors the main buttons and the current tab. Each tab has its own edge color on the top of the screen and beside panel headings: your school's on Home and Roster, navy on Schedule, burnt orange on Building, purple on Career. The Sim Week button is yellow (#F2C230) with dark text, about 11 to 1. Nothing is told by color alone.
+- How to play has a new Getting around section. Saves need nothing (BUILD 24).
 
 ## Milestone 13: the season around the games
 
@@ -1737,7 +1753,7 @@ Built December 2026. See Milestone 11 near the top.
 
 ### Milestones 12 to 15: the new interface, the season around the games, recruits and the draft pipeline, and the coach's life
 
-Designed December 9, 2026, from player feedback, not built yet. See Milestones 12 to 15 near the top.
+Designed December 9, 2026, from player feedback. Milestone 12 built December 9, 2026; 13 to 15 not built yet. See Milestones 12 to 15 near the top.
 
 ## Saves
 

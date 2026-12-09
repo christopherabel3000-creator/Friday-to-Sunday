@@ -3,7 +3,7 @@
 const SAVE_KEY = "friday-to-sunday-v1";
 // Version of the game code. Raise it by 1 with every release (GitHub Pages and itch.io together).
 // Saves record it, so older saves can be upgraded when they load.
-const BUILD = 23;
+const BUILD = 24;
 // The players' Discord server and the contact form (main menu, How to play, support page)
 const DISCORD_URL = "https://discord.gg/AJyaS2CdY";
 const CONTACT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc91eMuUMB3YPctlmEdd_t9hAssYmMKs3LLN4PpvJBwI7OUrg/viewform";
@@ -376,6 +376,14 @@ function vHelp() {
       "Spend XP on your coach's page. Raising a rating a point costs the rating minus 20, so 46 to 47 costs 26.",
       "Perks cost 150 to 250 XP. Some speed up a unit's growth, some give an edge on certain plays, and some help scouting, motivation or installs. Each perk's page entry says what it does."
     ]))}
+    ${sec("Getting around", ul([
+      "Once you have a job, five tabs sit at the bottom of every screen but game day: Home, Schedule, Roster, Building and Career. The one you're on says it's the current page.",
+      "Home is the week ahead. The yellow button right after its heading moves the season on: Sim this week, or the next week of camp. Under it are the starters who can't play and anything else waiting for you, then last week's news.",
+      "Schedule has your games and stats, with the standings and the playoff picture (who'd be in if the season ended today, and your path), which becomes the bracket once the playoffs start. In college it has the top 25 too.",
+      "Roster has your players by position, with practice, the game plan and your schemes. Building is how players come in: college offers, the program fund and hallway recruiting in high school; recruiting and the portal in college; the cap, the GM, the draft and free agency in the pros.",
+      "Career is your coach, with history, the coaches page, your careers and worlds, names, saves and the main menu.",
+      "Each tab remembers the last screen you opened in it. Tap the tab you're on to go back to its first screen."
+    ]))}
     ${sec("The season", ul([
       "Pick your school from the eight in your district. You take over as head coach. Each school's card says what its last coach ran, and how much of your playbook it already knows.",
       "Every season opens with three weeks of preseason camp: practice, and no games. With no opponent to study, opponent prep time goes into install, so camp is the time to teach your plays. Hold each week's practice, or sim the rest of camp.",
@@ -596,7 +604,9 @@ const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
-  careers: vCareers, worlds: vWorlds, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired };
+  careers: vCareers, worlds: vWorlds, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture };
+// Standings, the top 25, the playoff picture and the bracket (APP.subBack: where they were opened from)
+const SUB_SCREENS = ["standings", "top25", "picture", "bracket"];
 // The program's screens: the head coach's, so a coordinator never lands on one
 const PROGRAM_SCREENS = new Set(["fund", "halls", "board", "prospect", "rfind", "portal", "cap", "gm", "trade", "dboard", "dprospect", "dfind", "draftroom", "falist", "faplayer"]);
 function currentView() {
@@ -609,15 +619,18 @@ function render() {
   if (typeof document === "undefined") return;
   const app = document.getElementById("app");
   const view = currentView();
+  // The tab bar (Milestone 12, ui_tabs.js): which tab this screen is in, before it draws
+  noteTab();
   const on = !Sound.muted();
   const icon = on
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
-  const homeBtn = APP.screen !== "home" && APP.screen !== "simming" && !helpOpen ? `<button class="soundbtn" data-a="gohome">Home</button>` : "";
+  const homeBtn = APP.screen !== "home" && APP.screen !== "simming" && !helpOpen ? `<button class="soundbtn" data-a="gohome">Main menu</button>` : "";
   const top = `<div class="topbar">${homeBtn}<button class="soundbtn" data-a="help" aria-expanded="${helpOpen}">${helpOpen ? "Close How to play" : "How to play"}</button><button class="soundbtn" data-a="mute" aria-pressed="${on}">${icon}Sound ${on ? "on" : "off"}</button></div>`;
   const key = screenKey(view), prev = focusSig(app);
   const warn = saveTrouble() ? `<section class="panel savewarn"><h2 class="h2small">Your game isn't saving</h2><p>This device couldn't save your game, so leaving or reloading the page would lose what you've done since the last save that worked. Make a save code or a cloud save now.</p><button class="btn" data-a="saves">Cloud saves and save codes</button></section>` : "";
-  app.innerHTML = top + warn + (APP.screen === "game" && !helpOpen && S && S.teams ? keyPanel() + drivePanel() : "") + view() + (APP.screen === "game" && !helpOpen ? vExtras() : "");
+  app.innerHTML = top + warn + (APP.screen === "game" && !helpOpen && S && S.teams ? keyPanel() + drivePanel() : "") + view() + (APP.screen === "game" && !helpOpen ? vExtras() : "") + (tabsOn() ? tabBar() : "");
+  paintAccent();
   placeFocus(app, key, prev);
 }
 
@@ -725,6 +738,8 @@ function act(a, ds) {
   if (simJob) return;
   priorConfirm = confirming; confirming = null;
   const inGame = APP.screen === "game" && S && S.teams;
+  // The Schedule tab's screens go back to where they were opened from (the schedule, the week ahead)
+  if (SUB_SCREENS.includes(a) && !SUB_SCREENS.includes(APP.screen)) APP.subBack = APP.screen;
   switch (a) {
     // The main menu and the exhibition
     case "gohome": APP.screen = "home"; scrollTop(); break;
@@ -899,6 +914,7 @@ function act(a, ds) {
     case "rteam": APP.view.team = viewCtx() === "season" ? ds.t : +ds.t || 0; scrollTop(); break;
     case "player": APP.view.player = ds.v; APP.screen = "player"; scrollTop(); break;
     case "back": {
+      const fromTab = tabsOn() ? curTab() : "";
       if (APP.screen === "player" || APP.screen === "depth") APP.screen = "roster";
       else if (APP.screen === "install") APP.screen = "practice";
       else if (APP.screen === "gameplan") APP.screen = SCREENS[APP.planBack] && APP.planBack !== "gameplan" ? APP.planBack : seasonScreen();
@@ -922,6 +938,7 @@ function act(a, ds) {
       else if (APP.screen === "gm") APP.screen = SCREENS[APP.gmBack] && APP.gmBack !== "gm" ? APP.gmBack : seasonScreen();
       else if (APP.screen === "names") { if (nmPresDirty) { nmPresDirty = false; refreshExpect(); } APP.screen = SCREENS[APP.namesBack] && APP.namesBack !== "names" ? APP.namesBack : "home"; }
       else if (["history", "program", "rbook"].includes(APP.screen)) APP.screen = histBackTo();
+      else if (SUB_SCREENS.includes(APP.screen) && SCREENS[APP.subBack] && !SUB_SCREENS.includes(APP.subBack) && APP.subBack !== "home") APP.screen = APP.subBack;
       // God mode's screens (ui_god.js)
       else if (APP.screen === "god") APP.screen = SCREENS[APP.godBack] && !["god", "godres", "roster", "player"].includes(APP.godBack) ? APP.godBack : "home";
       else if (APP.screen === "godres") APP.screen = SCREENS[APP.godResBack] && APP.godResBack !== "godres" ? APP.godResBack : "god";
@@ -932,6 +949,8 @@ function act(a, ds) {
       else if (APP.screen === "board") APP.screen = ["season", "week"].includes(APP.boardBack) ? APP.boardBack : seasonScreen();
       else APP.screen = seasonScreen();
       APP.reportView = null;
+      // Back out of a tab into another: the tab you left starts at its first screen next time
+      if (fromTab && APP.tabs && tabsOn() && curTab() !== fromTab) delete APP.tabs[fromTab];
       scrollTop(); break;
     }
     // The depth chart
@@ -952,6 +971,8 @@ function act(a, ds) {
       focusNext = { a: "dsel", v: ds.t };
       break;
     }
+    // One position back to how the staff would set it (Milestone 12)
+    case "dauto": if (APP.screen === "depth" && canEditPos(APP.view.team, APP.view.edit)) { const pos = APP.view.edit, d = clone(depthTeam(APP.view.team).depth); d[pos] = autoDepth(depthTeam(APP.view.team))[pos] || []; setDepth(APP.view.team, d); APP.view.sel = null; announce(`${slotGroup(pos)} set automatically.`); } break;
     case "ddone": focusNext = { a: "dedit", v: APP.view.edit }; APP.screen = "roster"; break;
     // The game
     case "audpick": if (inGame && S.phase === "los") S.audSel = S.audSel === ds.v ? null : ds.v; break;
@@ -1000,7 +1021,7 @@ function act(a, ds) {
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early
     case "end": if (inGame && !S.season && confirmed("end")) { S = null; APP.screen = "exhibition"; scrollTop(); } break;
-    default: if (!godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
+    default: if (!tabsAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
   }
   // A coordinator's game runs on through the snaps that aren't his to call (ai.js)
   if (S && S.teams && coordRun()) scrollTop();
@@ -1045,7 +1066,7 @@ function startScreen() {
   if (sc === "gameplan") return season && SEASON.myId && !inCamp() && SEASON.phase !== "offseason" ? sc : season ? seasonScreen() : "home";
   // (the top 25 is a college screen: a save left on it that's now in high school or the pros goes to the season)
   if (sc === "top25") return season && SEASON.lvl === "col" && SEASON.myId ? sc : season ? seasonScreen() : "home";
-  if (["season", "standings", "schedule"].includes(sc)) return season ? sc : "home";
+  if (["season", "standings", "schedule", "build", "picture"].includes(sc)) return season ? sc : "home";
   return SCREENS[sc] ? sc : "home";
 }
 // The page reads what IndexedDB holds first (store.js), then starts. An error while starting is

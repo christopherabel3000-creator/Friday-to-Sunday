@@ -100,7 +100,7 @@ function checkScreen(page, label) {
   ok(focused(d) && focused(d).tagName === "H2", "focus moves to the roster heading");
   ok(d.querySelectorAll(".rowbtn").length >= 30, "the roster lists players by position");
   const firstLine = d.querySelector(".rowbtn").textContent;
-  ok(/^Starter\. .+, (freshman|sophomore|junior|senior), quarterback \d+/.test(firstLine), `players read as one sentence: ${firstLine}`);
+  ok(/^Starter: .+, (freshman|sophomore|junior|senior), \d+\./.test(firstLine), `players read as one short line, the spot first: ${firstLine}`);
   checkScreen(page, "roster");
   d.querySelector(".rowbtn").focus(); d.querySelector(".rowbtn").click();
   ok(d.querySelectorAll(".ratings li").length === 18, "a player's screen lists every rating");
@@ -341,8 +341,13 @@ function checkScreen(page, label) {
   ok(ev("SEASON.myId") === pickId && ev("APP.screen") === "season", "take the job");
   ok(ev("mySchool().coach === CAREER.coach") && ev("mySchool().off") === "air" && ev("mySchool().def") === "blz", "your coach and schemes take over");
   ok(/Air Raid offense: its own plays are \w+, averaging \d+/.test(d4.body.textContent), "the week ahead says how installed your schemes are");
+  // The tab bar (Milestone 12): five tabs, Home current
+  const tabs = [...d4.querySelectorAll('nav.tabbar[aria-label="Sections"] button[data-a="tab"]')];
+  ok(tabs.map(b => b.textContent).join(",") === "Home,Schedule,Roster,Building,Career" && tabs[0].getAttribute("aria-current") === "page", "the tab bar: five tabs, with Home current");
+  ok(ev("SCHOOL_COLORS.every(c => contrastOf(hexRgb(accentFor(c[0])), [255, 255, 255]) >= 4.5)"), "every school color, as the accent, reads at 4.5 to 1 or better under white text");
+  ok(d4.querySelector('.masthead [data-a="campnext"].sim') && /Sim this week of camp/.test(d4.querySelector('.btn.sim').textContent), "the Sim Week button comes right after Home's heading");
   // Your coach's page
-  tap(p4, "coach");
+  tap(p4, "tab", "career");
   ok(ev("APP.screen") === "coach" && heading() === "Coach Chris Abel" && /Offense 46\./.test(d4.body.textContent) && /Former lineman/.test(d4.body.textContent), "your coach's page: name, background and ratings");
   checkScreen(p4, "your coach's page");
   typeIn("plast", "Abell");
@@ -503,12 +508,19 @@ function checkScreen(page, label) {
   tap(p4, "sim"); tap(p4, "sim"); tap(p4, "weekdone"); tap(p4, "season");
   ok(ev("SEASON.week") === 4, "on to week 4");
   ok(/^Expected: about \d+-\d+.*\(\d+(\.\d)? wins?\)\.$/.test(d4.querySelectorAll(".masthead p.muted")[1].textContent.trim()), "the season screen says what your school expects");
-  // Standings, schedule and stats
+  // Standings, schedule and stats: the Schedule tab
+  tap(p4, "tab", "schedule");
+  ok(ev("APP.screen") === "schedule" && btn(d4, "standings") && /Playoff picture/.test(btn(d4, "picture").textContent) && d4.querySelector('[data-v="schedule"][aria-current="page"]'), "the Schedule tab: your schedule, with standings and the playoff picture");
   tap(p4, "standings");
   ok(d4.querySelectorAll("table.stand").length === 8 && /Standings/.test(heading() || ""), "standings for all eight districts");
   checkScreen(p4, "standings");
   tap(p4, "back");
-  tap(p4, "schedule");
+  ok(ev("APP.screen") === "schedule", "back to the schedule");
+  // The playoff picture, before there's a bracket (Milestone 12)
+  tap(p4, "picture");
+  ok(/Playoff picture/.test(heading() || "") && /Your path/.test(d4.body.textContent) && [...d4.querySelectorAll(".panel h3")].some(h => h.textContent === "First round") && d4.querySelectorAll(".panel:last-of-type li").length >= 8, "the playoff picture: your path and the first round if the season ended today");
+  checkScreen(p4, "playoff picture");
+  tap(p4, "back");
   ok(d4.querySelectorAll('.roster [data-a="week"]').length === 3 && d4.querySelectorAll(".sched").length === 7, "your schedule: three results to open, seven games to go");
   ok(d4.querySelector(".statwrap, table caption"), "season stats tables");
   checkScreen(p4, "schedule");
@@ -516,7 +528,8 @@ function checkScreen(page, label) {
   ok(ev("APP.weekView") === 1 && btn(d4, "back") && /schedule/.test(btn(d4, "back").textContent), "an old week's results, with the way back to the schedule");
   tap(p4, "back");
   ok(ev("APP.screen") === "schedule", "back to the schedule");
-  tap(p4, "back");
+  tap(p4, "tab", "home");
+  ok(ev("APP.screen") === "season", "the Home tab");
   // Sim to the playoffs (two taps), a week at a time
   tap(p4, "simseason");
   ok(/Tap again/.test(btn(d4, "simseason").textContent) && ev("APP.screen") === "season", "sim to the playoffs asks for a second tap");
@@ -525,11 +538,12 @@ function checkScreen(page, label) {
   for (let i = 0; i < 400 && ev("APP.screen") === "simming"; i++) await new Promise(r => setTimeout(r, 25));
   ok(ev("APP.screen") === "season" && ev("SEASON.week") === 11 && ev("SEASON.phase") === "playoffs", "the regular season is done");
   ok(heading() === ev("nameOf(SEASON.myId)"), "focus goes back to the season screen's heading");
-  ok(btn(d4, "bracket"), "the playoff bracket is up");
-  tap(p4, "bracket");
+  tap(p4, "tab", "schedule");
+  ok(/bracket/.test(btn(d4, "picture").textContent), "the playoff bracket is up");
+  tap(p4, "picture");
   ok(d4.querySelectorAll(".panel h3").length === 1 && d4.querySelectorAll(".panel li").length === 8, "the first round: eight games");
   checkScreen(p4, "bracket");
-  tap(p4, "back");
+  tap(p4, "tab", "home");
   tap(p4, "simseason"); tap(p4, "simseason");
   for (let i = 0; i < 400 && ev("APP.screen") === "simming"; i++) await new Promise(r => setTimeout(r, 25));
   ok(ev("SEASON.phase") === "over" && ev("SEASON.champion") && /state champions/i.test(d4.body.textContent), "the season ends with a state champion");
@@ -783,6 +797,12 @@ function checkScreen(page, label) {
   checkScreen(p9, "find prospects");
   tap(p9, "back"); tap(p9, "back");
   ok(ev9("APP.screen") === "season", "and back to the season");
+  tap(p9, "tab", "schedule");
+  ok(ev9("APP.screen") === "schedule" && btn(d9, "top25") && btn(d9, "picture"), "the college Schedule tab: standings, the playoff picture and the top 25");
+  tap(p9, "picture");
+  ok(/Playoff picture/.test(head9()) && /The field/.test(d9.body.textContent) && /Byes: /.test(d9.body.textContent) && d9.querySelectorAll('[data-a="topdiv"]').length === 4, "the college playoff picture: the field if it were picked today, with byes");
+  checkScreen(p9, "college playoff picture");
+  tap(p9, "back");
   tap(p9, "standings");
   ok(/Conference standings/.test(head9()) && d9.querySelectorAll("table").length >= 5, "conference standings for your level");
   checkScreen(p9, "conference standings");
@@ -847,13 +867,19 @@ function checkScreen(page, label) {
   ok(ep("APP.screen") === "week" && /Week 1 results/.test(dp.body.textContent), "the week's results");
   checkScreen(pp, "pro week results");
   ep(`for (let i = 0; i < 6; i++) { const gm = myGameIn(SEASON.week); if (gm && !played(gm)) simMyGame(); finishWeek(); } APP.screen = "season"; render();`);
-  tap(pp, "standings");
+  tap(pp, "tab", "schedule"); tap(pp, "picture");
+  ok(/Playoff picture/.test(headp()) && /Your path/.test(dp.body.textContent) && dp.querySelectorAll(".sechead").length === 2 && /bye/.test(dp.body.textContent), "the pro playoff picture: seeds, byes and the wild-card games");
+  checkScreen(pp, "pro playoff picture");
+  tap(pp, "back"); tap(pp, "standings");
   ok(/Standings/.test(headp()) && dp.querySelectorAll("table").length === 8 && /if the season ended today/.test(dp.body.textContent), "standings: eight divisions and the playoff picture");
   checkScreen(pp, "pro standings");
-  tap(pp, "back"); tap(pp, "cap");
+  tap(pp, "tab", "build");
+  ok(/Building/.test(headp()) && btn(dp, "cap") && btn(dp, "gm") && btn(dp, "dboard"), "the pro Building tab: the cap, the GM and the draft board");
+  checkScreen(pp, "pro building");
+  tap(pp, "cap");
   ok(/The salary cap/.test(headp()) && /committed/.test(dp.body.textContent), "the salary cap screen");
   checkScreen(pp, "pro salary cap");
-  tap(pp, "back"); tap(pp, "gm");
+  tap(pp, "back"); tap(pp, "tab", "build"); tap(pp, "gm");
   ok(/Your general manager/.test(headp()) && dp.querySelectorAll('[data-a="gmneed"]').length === 11, "the GM screen: your standing and your needs");
   checkScreen(pp, "pro general manager");
   ok(dp.querySelectorAll('[data-a="gmmove"]').length === 11, "and a trade you can ask him for");
@@ -863,7 +889,7 @@ function checkScreen(page, label) {
   {
     const tp = await openPage(), dt = tp.d, et = x => tp.w.eval(x), headt = () => (dt.querySelector("[data-focus]") || {}).textContent || "";
     et(`newCareer("Pat", "Reyes", "qb", "bal", "bal"); newSeason(78, 2026); (() => { const P = THIRD; THIRD = SEASON; SEASON = P; arrangeWorlds([OTHER, THIRD]); CAREER.prep = 60; proTakeOver(SEASON.confs[0].ids[1]); startProJob(SEASON.myId, true); proSetExpectations(); })(); APP.screen = "season"; render();`);
-    tap(tp, "trade");
+    tap(tp, "tab", "build"); tap(tp, "trade");
     ok(/Trades/.test(headt()) && dt.querySelectorAll('[data-a="trteam"]').length === 31, "the trade screen: the other 31 teams");
     checkScreen(tp, "trades");
     tap(tp, "trteam", et(`Object.keys(SEASON.schools).find(id => id !== SEASON.myId)`));
@@ -877,15 +903,18 @@ function checkScreen(page, label) {
     checkScreen(tp, "trade with a player in it");
     ok(tp.errors.length === 0, "no script errors in trades: " + tp.errors.slice(0, 2).join(" | "));
   }
-  tap(pp, "back"); tap(pp, "sroster", ep("SEASON.myId"));
+  tap(pp, "back"); tap(pp, "tab", "roster");
+  ok(ep("APP.screen") === "roster" && ep("APP.view.team") === ep("SEASON.myId") && dp.querySelector('[data-v="roster"][aria-current="page"]') && btn(dp, "practice") && btn(dp, "schemes"), "the Roster tab: your roster, with practice and schemes");
   tap(pp, "player", ep("mySchool().players[3].id"));
   ok(!!btn(dp, "gmkeep") && /Contract:/.test(dp.body.textContent), "a player's screen: his contract, and requests for the GM");
   checkScreen(pp, "pro player");
-  tap(pp, "back"); tap(pp, "back"); tap(pp, "sroster", ep("SEASON.myId"));
+  tap(pp, "back"); tap(pp, "back"); tap(pp, "tab", "roster");
   ok(/Practice squad/.test(dp.body.textContent) && /Inactive on game day/.test(dp.body.textContent), "the pro roster: the depth chart, game day and the practice squad");
   checkScreen(pp, "pro roster");
-  tap(pp, "back"); tap(pp, "schedule");
-  ok(/Schedule and stats/.test(headp()) && /bye/.test(dp.body.textContent), "your schedule, with your bye");
+  tap(pp, "tab", "schedule");
+  ok(ep("APP.screen") === "standings", "the Schedule tab remembers its last screen, the standings");
+  tap(pp, "tab", "schedule");
+  ok(/Schedule and stats/.test(headp()) && /bye/.test(dp.body.textContent), "tapping the tab you're on goes to its first screen: your schedule, with your bye");
   checkScreen(pp, "pro schedule");
   tap(pp, "back");
   ep(`simSeason(); APP.screen = "season"; render();`);

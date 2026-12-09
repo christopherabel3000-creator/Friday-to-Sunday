@@ -95,8 +95,8 @@ async function newCoach(p, first, last, age, world) {
   checkScreen(p, "pick anywhere, a conference");
   tap(p, "takeany", "c0"); await settle();
   ok(p.w.eval("APP.screen") === "season" && p.w.eval("SEASON.myId") === "c0" && /Camp/.test(p.d.body.textContent), "the job: a power program's camp");
-  // History
-  tap(p, "history");
+  // History: on the Career tab (Milestone 12)
+  tap(p, "tab", "career"); tap(p, "history");
   ok(focused(p.d) && /^History$/.test(focused(p.d).textContent.trim()), "History: focus on its heading");
   checkScreen(p, "history");
   for (const t of ["awards", "programs", "rivals", "books", "champs"]) { tap(p, "hitab", t); checkScreen(p, `history, ${t}`); }
@@ -108,7 +108,9 @@ async function newCoach(p, first, last, age, world) {
   tap(p, "back");
   ok(p.w.eval("APP.screen") === "history", "Back goes to the history");
   tap(p, "back");
-  ok(p.w.eval("APP.screen") === "season", "and Back again to the season");
+  ok(p.w.eval("APP.screen") === "coach", "and Back again to your coach, where it was opened");
+  tap(p, "back");
+  ok(p.w.eval("APP.screen") === "season", "then the season");
   // The names screen: the template, a list, rivalries and realignment
   tap(p, "gohome"); tap(p, "names"); tap(p, "nmtab", "share");
   tap(p, "nmtmpl", "col"); await settle(); await settle();

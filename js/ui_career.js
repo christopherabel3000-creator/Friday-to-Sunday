@@ -144,6 +144,7 @@ function vCoach() {
       ${CAREER.job ? `<p>${esc(`Your ${CAREER.job.yrs ? "salary" : "stipend"} this season: ${moneyText(CAREER.job.pay)}. Career earnings: ${moneyText(CAREER.earned || 0)}${CAREER.spent ? `, ${moneyText(myCash())} of it unspent` : ""}. ${SEASON && SEASON.lvl === "col" ? "In the offseason, your own money pays for clinics and consultants, for XP, and can go to the NIL collective, on the offseason screen." : SEASON && SEASON.lvl === "pro" ? "In the offseason, your own money pays for clinics and consultants, for XP, on the offseason screen." : "In the offseason, your own money pays for coaching clinics, on the program fund screen."}`)}</p>` : ""}
       <p>${esc(sentText())}</p></section>
     <section class="panel"><h3>Season by season</h3><ul class="hlist">${CAREER.seasons.map((x, i) => `<li>${esc(careerLine(x, i))}</li>`).join("")}</ul></section>` : ""}
+    ${careerLinks()}
     <button class="btn ghost" data-a="back">Back</button>`;
 }
 // Typing in a text box: the coach's name, a save code or a cloud save code. Nothing redraws.

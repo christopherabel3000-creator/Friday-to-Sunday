@@ -62,21 +62,24 @@ function vCSeason() {
     <div class="masthead" style="--team:${s.color}">
       <p class="eyebrow">${esc(`${SEASON.year} · ${levelName(s.cls)} · ${confName(id)}`)}</p>
       <h2 data-focus tabindex="-1">${esc(nameOf(id))}</h2>
+      ${simWeekBtn()}
       <p class="muted">${esc(colStatus())}</p>
       ${coordMast()}
       ${SEASON.phase !== "over" ? `<p class="muted">${esc(expectText(expectOf(id)))}</p>` : ""}
     </div>
+    ${needsPanel()}
     ${main}
     ${!camp && !live && gm && !played(gm) ? "" : godWeekPanel()}
     ${camp ? `${schemesPanel(s)}` : ""}
     ${lastPanel}
+    ${newsPanel()}
     ${SEASON.phase === "over" ? "" : recPanel()}
     ${s.conf ? `<section class="panel"><h3>${esc(confName(id))}</h3>${confTable(s.conf, Math.min(last, COL_REG), true)}</section>` : ""}
-    <section class="panel"><h3>The season</h3>
+    ${tabsOn() ? "" : `    <section class="panel"><h3>The season</h3>
       <div class="choices"><button class="btn ghost" data-a="standings">Conference standings</button><button class="btn ghost" data-a="top25">Top 25</button></div>
       <div class="choices"><button class="btn ghost" data-a="schedule">Schedule and stats</button>${SEASON.post ? `<button class="btn ghost" data-a="bracket">The postseason</button>` : ""}</div>
       <div class="choices">${gm && !played(gm) && !live && !camp ? "" : `<button class="btn ghost" data-a="sroster" data-t="${id}">Roster and depth chart</button>`}<button class="btn ghost" data-a="coach">Your coach</button><button class="btn ghost" data-a="history">History</button></div>
-    </section>
+    </section>`}
     ${simBtn && !live ? `<button class="btn ghost" data-a="simseason" data-v="${simBtn[0]}">${confirming === "simseason" ? `Tap again to ${simBtn[1].toLowerCase()}` : simBtn[1]}</button>`
       : camp ? `<button class="btn ghost" data-a="campsim">${confirming === "campsim" ? "Tap again to sim the rest of camp" : "Sim the rest of camp"}</button>` : ""}`;
 }
@@ -185,6 +188,7 @@ function vCSchedule() {
       <h2 data-focus tabindex="-1">Schedule and stats</h2>
       <p class="muted">${esc(colStatus())}</p>
     </div>
+    ${schedLinks()}
     <section class="panel"><h3>Regular season</h3><ol class="roster">${weeks.filter(n => n <= COL_REG).map(row).join("")}</ol></section>
     ${post.length ? `<section class="panel"><h3>Postseason</h3><ol class="roster">${post.map(row).join("")}</ol></section>` : ""}
     <section class="panel"><h3>Season stats</h3>${seasonStatsHtml(s)}</section>
