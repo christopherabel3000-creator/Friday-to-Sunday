@@ -100,7 +100,7 @@ const career = (g, seed) => g(`APP = { v: 1, screen: "home", ex: null, view: nul
   ok(g("CAREER.job.ten") === 0 && g("CAREER.job.sec") === 60 && pay0 === g("stipendOf(mySchool())"), "taking a job: security 60, and the school's stipend");
   g("simSeason()");
   const R = g("yearEndReview()");
-  ok(g("CAREER.job.ten") === 1 && !R.fired && R.paid === pay0 && g("CAREER.earned") === pay0 && g("CAREER.job.pay") === Math.round(pay0 * 1.03), "after the first season: never fired, paid, and a 3 percent raise");
+  ok(g("CAREER.job.ten") === 1 && !R.fired && R.paid === pay0 && g("CAREER.earned") >= pay0 && g("CAREER.job.pay") === Math.round(pay0 * 1.03), "after the first season: never fired, paid, and a 3 percent raise");
   const e = g("CAREER.seasons[0]");
   ok(e.sid === g("SEASON.myId") && e.pay === pay0 && typeof e.sec === "number" && e.fired === false, "the season goes into your career with your job's standing");
   ok(JSON.stringify(g("yearEndReview()")) === JSON.stringify(R) && g("CAREER.job.ten") === 1, "the review happens once");

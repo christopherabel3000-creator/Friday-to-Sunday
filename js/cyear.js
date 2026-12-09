@@ -19,8 +19,8 @@ function colPlayerYear(s, p, year) {
   const rng = playerRng(s, p, year);
   if (lastYearNow(p)) return "grad";
   if (leavesEarly(p, rng)) return "pros";
-  if (quitsAfter(p, rng)) return "left";
-  summerGrow(p, s.coach, rng, 1);
+  if (quitsAfter(p, rng, s)) return "left";
+  summerGrow(p, s.coach, rng, coachHas(s.coach, "str") ? 1.2 : 1);
   p.yr++;
   return "";
 }

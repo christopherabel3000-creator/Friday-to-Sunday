@@ -89,6 +89,7 @@ function offerPanel() {
       <div class="choices"><button class="btn" data-a="counterstay">Stay, with the raise</button><button class="btn ghost" data-a="accept">Take the new job anyway</button></div>` : ""}
       <p>${esc(fb ? `Nobody else is hiring you this year. The ${jobName(id)}, the weakest roster ${inPros() ? "in the league" : "in Class 1A"}, will take you, and their coach is let go to make room.` : jobRole(id) ? `The ${jobName(id)} want you as their ${COORD_ROLES[jobRole(id)].toLowerCase()}, under Coach ${coachName(s.coach)}. You have to answer now.` : `The ${jobName(id)} want you as their head coach.${isPro(s.cls) ? ` ${M.ctl ? "The job comes with control of the roster: the draft, free agency, trades and cuts are yours." : "Their general manager keeps control of the roster; you coach the team and make requests."}` : ""} You have to answer now.`)}</p>
       <p class="muted">${esc(jobText(id))}</p>
+      ${negHtml(M, fb)}
       ${M.counter ? "" : `<div class="choices"><button class="btn" data-a="accept">Take the job</button>${fb ? "" : `<button class="btn ghost" data-a="decline">Turn it down</button>`}<button class="btn ghost" data-a="joblook" data-v="${id}">A closer look</button></div>`}
     </section>`;
 }

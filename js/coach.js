@@ -68,7 +68,7 @@ const COORD_ROLES = { oc: "Offensive coordinator", dc: "Defensive coordinator" }
 const COORD_SIDE = { oc: "offense", dc: "defense" };
 const COORD_POS = { oc: ["QB", "RB", "WR", "TE", "OL"], dc: ["DL", "LB", "CB", "S"] };
 const COORD_UNITS = { oc: ["qb", "skill", "ol"], dc: ["front", "secondary"] };
-const COORD_PERKS = { oc: ["offg", "disg"], dc: ["defm", "blitz"] };
+const COORD_PERKS = { oc: ["offg", "disg", "g4", "two", "sit"], dc: ["defm", "blitz", "rzd", "d3"] };
 const coordPlay = (role, id) => (role === "oc") === !!OFFP[id];
 // The coach a coordinator's team takes into a game: the head coach, with the coordinator's rating,
 // perks, specialty and Motivation on his side of the ball. (Scouting at the line is the offense's.)
@@ -150,5 +150,8 @@ const PERK_UNITS = { qbw: ["qb"], linew: ["ol", "front"], skill: ["skill"], dbs:
 function unitGrowMul(c, unit) {
   let m = (c && c.grow && c.grow[unit]) || 1;
   ((c && c.perks) || []).forEach(k => { if ((PERK_UNITS[k] || []).includes(unit)) m *= 1.25; });
+  // Teacher, and your preseason team dinner (Milestone 15: life15.js)
+  if (coachHas(c, "teach")) m *= 1.08;
+  if (c && c.you && typeof dinnerMul === "function") m *= dinnerMul();
   return m;
 }

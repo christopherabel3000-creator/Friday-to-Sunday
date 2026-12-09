@@ -222,8 +222,12 @@ function yearEndReview() {
     if (entry && entry.g == null) gradeMySeason(entry);
     const g = entry ? entry.g : 0;
     J.ten++; if (J.tg.length < 2) J.tg.push(g);
-    J.sec = newSec(J.sec, g, patienceOf(s), inPros() ? 0 : boostersOf(s));
+    // (The AD's favorite: a bad season costs a quarter less, Milestone 15)
+    J.sec = newSec(J.sec, g < 0 && coachHas(CAREER.coach, "adf") ? g * .75 : g, patienceOf(s), inPros() ? 0 : boostersOf(s));
     R.paid = J.pay; CAREER.earned = (CAREER.earned || 0) + J.pay;
+    // Your money's season, and in college your stadium's crowds and your project (Milestone 15: life15.js)
+    R.books = seasonBooks(entry); crowdYearEnd(s);
+    if (isCollege(s.cls)) { const pj = projectYear(s); if (pj) R.proj = pj; }
     if (J.lvl !== "col" && J.lvl !== "pro" && J.ten <= RAISE_YEARS) J.pay = Math.round(J.pay * (1 + RAISE));
     R.fired = firedAfter(J); R.sec = J.sec;
     // College contracts: a year off it each season. Fired with years left, you're paid most of them;
@@ -390,7 +394,7 @@ function answerOffer(yes) {
   if (!id || M.done) return "";
   // In college, your school may counter first (cjobs.js)
   if (yes && !M.countered && M.fallback !== id) { const C = counterOf(id); if (C) { M.counter = C; M.countered = true; return "counter"; } }
-  if (yes) { M.counter = null; takeJob(id); return "took"; }
+  if (yes) { const N = M.neg && M.neg.id === id ? M.neg : null; M.counter = null; takeJob(id); applyTerms(N); return "took"; }
   if (M.fallback === id) return "";
   M.tried[id] = "declined"; M.offer = null;
   checkFallback();

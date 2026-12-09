@@ -6,8 +6,7 @@ const mList = (arr, ol) => `<${ol ? "ol" : "ul"} class="hlist">${arr.map(x => `<
 
 /* ---------- Home: the press conference, the week's events, the scrimmage ---------- */
 function pressPanel() {
-  introPresser();
-  const P = SEASON && SEASON.press, q = P && P.qs.find(x => !x.a);
+  const P = pressNow(), q = P && P.qs.find(x => !x.a);
   if (!q) return "";
   const k = pcKind(P.kind);
   return `<section class="panel"><h3>${P.kind === "intro" ? "Your introductory press conference" : "Press conference"}</h3>
@@ -37,18 +36,16 @@ function scrimPanel() {
 /* ---------- The news ---------- */
 function newsPanel() {
   if (!SEASON || !SEASON.myId || SEASON.phase === "offseason") return "";
-  predictions();
-  const last = weeksDone(), feed = (SEASON.feed || []).filter(x => x.w === (SEASON.phase === "preseason" ? 0 : last)), pv = previewLine();
-  const lines = [pv].concat(feed.map(x => x.t), last ? SEASON.news[last] || [] : []).filter(Boolean).slice(0, 5);
+  const last = weeksDone(), pre = SEASON.phase === "preseason", feed = (SEASON.feed || []).filter(x => x.w === (pre ? 0 : last)), pv = previewLine();
+  const lines = [pv].concat(pre ? predictions() : [], feed.map(x => x.t), last ? SEASON.news[last] || [] : []).filter(Boolean).slice(0, 5);
   if (!lines.length) return "";
   return `<section class="panel"><h3>News</h3>${mList(lines)}<button class="btn ghost" data-a="news">All the news</button></section>`;
 }
 function vNews() {
-  predictions();
   const last = SEASON.phase === "offseason" || SEASON.phase === "over" ? 99 : weeksDone(), feed = SEASON.feed || [], pv = previewLine(), hot = hotSeat();
   const weeks = [];
   for (let n = Math.min(last, 30); n >= 0; n--) {
-    const lines = feed.filter(x => x.w === n).map(x => x.t).concat(n ? SEASON.news[n] || [] : []);
+    const lines = (n ? [] : predictions()).concat(feed.filter(x => x.w === n).map(x => x.t), n ? SEASON.news[n] || [] : []);
     if (lines.length) weeks.push(`<section class="panel"><h3>${n ? esc(weekName(n)) : "Preseason"}</h3>${mList(lines)}</section>`);
   }
   return `

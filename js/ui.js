@@ -3,7 +3,7 @@
 const SAVE_KEY = "friday-to-sunday-v1";
 // Version of the game code. Raise it by 1 with every release (GitHub Pages and itch.io together).
 // Saves record it, so older saves can be upgraded when they load.
-const BUILD = 24;
+const BUILD = 25;
 // The players' Discord server and the contact form (main menu, How to play, support page)
 const DISCORD_URL = "https://discord.gg/AJyaS2CdY";
 const CONTACT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc91eMuUMB3YPctlmEdd_t9hAssYmMKs3LLN4PpvJBwI7OUrg/viewform";
@@ -369,12 +369,36 @@ function vHelp() {
       "When you sim a game, your ratings also decide how well your coach calls the plays.",
       "You bring your schemes to your new school. The team still knows its last coach's playbook, and learns yours in practice."
     ]))}
-    ${sec("XP and perks", ul([
-      "Your coach earns XP: 10 for a win and 20 for a playoff win, 15 for an upset (beating a team favored by 7 or more), 15 for making the playoffs, 40 for a district title and 60 for a state title.",
+    ${sec("XP and the skill tree", ul([
+      "Your coach earns XP: 10 for a win and 20 for a playoff win, 15 for an upset (beating a team favored by 7 or more), 15 for beating your rival, 15 for making the playoffs, 40 for a district title, 60 for a state title, and 100 for coach of the year.",
       "When you call the plays yourself, every 4 snaps your calls win are worth a point. Simmed snaps don't count.",
       "At the end of the season, every point your players' overall ratings went up is worth a point too.",
       "Spend XP on your coach's page. Raising a rating a point costs the rating minus 20, so 46 to 47 costs 26.",
-      "Perks cost 150 to 250 XP. Some speed up a unit's growth, some give an edge on certain plays, and some help scouting, motivation or installs. Each perk's page entry says what it does."
+      "The skill tree: seven branches (offense, defense, recruiting, player development, motivation and leadership, game management, and program building) of five skills each, learned in order down a branch, for 150, 200, 250, 300 and 400 XP. Each skill says what it does. The branch you build most names your coaching style.",
+      "The skill tree replaced perks. A career that had perks got all the XP it spent on them back to spend."
+    ]))}
+    ${sec("The season around the games", ul([
+      "High school: three weeks of spring practice in the offseason, and in the last week of camp an optional scrimmage against a school from another district. The staffs call it and nothing counts.",
+      "Homecoming is the home game against the school with the least tradition: a big crowd, a little more home edge, and a win makes the boosters happier. Senior night is the last home game: the team plays fired up, and you can choose to start your healthy seniors.",
+      "Rivalry week: each side plays to its coach's Motivation, and beating your rival is worth XP.",
+      "Polls, on the Schedule tab: a class top 10 in high school; in college the writers' poll, the coaches' poll and, from week 10, the playoff committee's ranking, which picks the playoff field; power rankings in the pros.",
+      "Awards, on the Schedule tab: players and coaches of the year, all-district and all-state teams, all-conference teams and All-Americans, All-Pro, and in college the Founders Trophy, with a watch list from week 7 and four finalists. Your players' honors go on their pages.",
+      "The news, on Home: a preview of your game, the recap after it, preseason predictions, the week's big games, and in college and the pros the coaches on the hot seat.",
+      "Press conferences after your games and at a new job: two questions, three answers. A confident one promises a win: your team plays fired up for the next game, and the boosters and your boss remember whether you delivered. A humble one after a loss calms the boosters a little. Skip them, or turn them off on the Career tab."
+    ]))}
+    ${sec("Recruits and the draft", ul([
+      "Every prospect's profile: hometown, high school, height and weight, rankings nationally, at his position and in his state, potential and development speed (estimates that sharpen with time on your board), personality and academics.",
+      "Personality changes what he wants most: a winner, money first, playing time now, staying close to home, or loyal (he rarely flips). Development speed shows in his work ethic once he signs. Under 45 in academics, about a third don't qualify on signing day.",
+      "In the college offseason, your juniors and seniors who could leave early show a draft projection. Ask up to three to stay: each one becomes much less likely to go.",
+      "The top 330 draft prospects work out at the combine and the rest at their pro days. A workout better than his ratings promise raises his stock. Two first-round mock drafts are on the draft board.",
+      "Your players in the pros, on the Career tab: everyone you coached whom the pros drafted, and where he is now. The Hall of Fame inducts players with long, great careers each year, and a coach with a great career when he retires."
+    ]))}
+    ${sec("Your money, your home and your contract", ul([
+      "Your money and home, on the Career tab: each season's end pays your salary (and a teacher's salary in high school) and any incentives, takes out living costs and taxes, your home and your car, and pays 3 percent on savings. Short of money, the car goes, then the house.",
+      "Homes from an apartment to a mansion, priced by the town; buy outright or with a mortgage, 20 percent down. Taking a job in another town sells your home. A family home holds a preseason team dinner (players grow faster through camp); a big home holds booster parties and, in college, recruits' visits.",
+      "Cars from a used car to an exotic: a nicer one impresses recruits and the boosters a little.",
+      "On a job offer, ask for more salary, another year, a bigger buyout or incentives, up to three asks. The school's patience shows in words; push past it and the offer is pulled.",
+      "In college, your program's facilities change only through projects you pitch to the athletic director in the offseason: any facility (including an indoor practice facility, a recovery center and a recruiting lounge), a part of the stadium, an expansion or a new stadium. One pitch a year; an approved project needs a donor campaign, then a season or two to build. Name your stadium on the facilities screen. Bigger, fuller stadiums bring a home crowd edge, recruits and money for the football budget."
     ]))}
     ${sec("Getting around", ul([
       "Once you have a job, five tabs sit at the bottom of every screen but game day: Home, Schedule, Roster, Building and Career. The one you're on says it's the current page.",
@@ -403,7 +427,7 @@ function vHelp() {
       "After the season, the athletic director reviews your job. Nobody is fired after his first season. After two, a coach whose seasons were both a win short of expectations or worse is fired. After that, it depends on how you've done over the years, and proud programs are less patient.",
       "Then coaches around the state retire and get fired, and those jobs open up. The job market lists the open jobs that are interested in you. Pursue one at a time: the school answers right away. Answer an offer right away, or stay where you are.",
       "If you're fired, someone always hires you, at worst the 1A school with the weakest roster.",
-      "At a new job you keep your coach, XP, perks and schemes. The team keeps its own playbook, so yours gets installed in practice. A few of your best players may follow you.",
+      "At a new job you keep your coach, XP, skills and schemes. The team keeps its own playbook, so yours gets installed in practice. A few of your best players may follow you.",
       "Head coaches are paid a stipend, more at bigger schools, with a raise for each of your first five seasons at a school."
     ]))}
     ${sec("Money and facilities", ul([
@@ -428,7 +452,7 @@ function vHelp() {
       "College overtime: each team gets the ball at the 25. In the second overtime you must go for two, and from the third on it's one two-point play each.",
       "Rosters go up to 105, and nobody plays both ways. Every player has five years: freshman, sophomore, junior, senior and fifth-year senior, with no redshirts. The best juniors and seniors may leave early for the pros. Spring practice is four weeks with your practice plan.",
       "Recruiting: your board holds up to 30 prospects, from your old state and from out of state, rated in stars. Give each one a priority (top, high or normal): your staff's recruiting time each week is shared out by priority. Invite up to three to each home game, and a win in front of them helps. Make NIL offers from the class's money. A prospect commits when one school leads him by enough, and can flip until signing day, after the regular season.",
-      "Your staff can fill the board, handle visits and make NIL offers up to a share of the money you set. A new coach rating, Recruiting, and the Recruiter perk make your staff's time count for more.",
+      "Your staff can fill the board, handle visits and make NIL offers up to a share of the money you set. A new coach rating, Recruiting, and the Recruiter skill make your staff's time count for more.",
       "Money for players: revenue sharing plus the booster collective, from about $12 million to $16 million a year at a power program down to nothing in Division III, which can't pay players. Every player has a fair pay at your program from his ratings and position.",
       "The transfer portal opens once a year, after the postseason. Underpaid starters and players stuck behind others may enter. Keep yours by matching what they want, or ask them to stay. Go after other programs' players with NIL offers; they decide when the window closes.",
       "Any school, conference, bowl or pro team, and the pro league itself, can be renamed from the main menu, along with each team's scoreboard abbreviation."
@@ -566,7 +590,7 @@ function vHelp() {
     ]))}
     ${sec("God mode", ul([
       "God mode is an extra for players who like full control. It's off unless you turn it on from the main menu, each career has its own, and nothing in the game needs it.",
-      "On, it adds boxes to set any player's ratings, potential, work ethic, stamina and health, any team's prestige, and any coach's ratings. Your own coach's ratings and perks are set on his screen, for no XP.",
+      "On, it adds boxes to set any player's ratings, potential, work ethic, stamina and health, any team's prestige, and any coach's ratings. Your own coach's ratings and skills are set on his screen, for no XP.",
       "God mode tools, on the main menu and the week ahead, open any team in the world, by group or by searching.",
       "Sim a win and Sim a loss play your game until it ends that way. This week's other games lets you pick who wins any game before it's played.",
       "In the pros, Force a trade makes any trade go through, for your team or between two others, whether or not the other team would take it, at any time of year."
@@ -604,7 +628,7 @@ const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
-  careers: vCareers, worlds: vWorlds, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof };
+  careers: vCareers, worlds: vWorlds, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus };
 // Standings, the top 25, the playoff picture and the bracket (APP.subBack: where they were opened from)
 const SUB_SCREENS = ["standings", "top25", "picture", "bracket", "polls", "awards"];
 // The program's screens: the head coach's, so a coordinator never lands on one
@@ -1021,7 +1045,7 @@ function act(a, ds) {
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early
     case "end": if (inGame && !S.season && confirmed("end")) { S = null; APP.screen = "exhibition"; scrollTop(); } break;
-    default: if (!tabsAct(a, ds) && !mediaAct(a, ds) && !scoutAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
+    default: if (!tabsAct(a, ds) && !mediaAct(a, ds) && !scoutAct(a, ds) && !lifeAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
   }
   // A coordinator's game runs on through the snaps that aren't his to call (ai.js)
   if (S && S.teams && coordRun()) scrollTop();
@@ -1066,7 +1090,7 @@ function startScreen() {
   if (sc === "gameplan") return season && SEASON.myId && !inCamp() && SEASON.phase !== "offseason" ? sc : season ? seasonScreen() : "home";
   // (the top 25 is a college screen: a save left on it that's now in high school or the pros goes to the season)
   if (sc === "top25") return season && SEASON.lvl === "col" && SEASON.myId ? sc : season ? seasonScreen() : "home";
-  if (["season", "standings", "schedule", "build", "picture", "polls", "awards", "news", "alumni", "hof"].includes(sc)) return season ? sc : "home";
+  if (["season", "standings", "schedule", "build", "picture", "polls", "awards", "news", "alumni", "hof", "life", "campus"].includes(sc)) return season ? sc : "home";
   return SCREENS[sc] ? sc : "home";
 }
 // The page reads what IndexedDB holds first (store.js), then starts. An error while starting is
@@ -1093,6 +1117,8 @@ function startNow() {
   if (!APP || !APP.ex) { APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); }
   if (!APP.slot) APP.slot = 1;
   relinkCareer();
+  // The skill tree replaced perks (Milestone 15): an older career gets its perks' XP back to spend
+  treeUpgrade();
   APP.screen = startScreen();
   if (APP.screen === "saves") openSaves();
   if (SEASON && isMyGame() && S.phase === "final") recordMyGame();

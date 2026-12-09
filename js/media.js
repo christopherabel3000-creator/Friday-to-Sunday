@@ -4,30 +4,26 @@
 "use strict";
 
 /* ---------- Game-week events (high school) ---------- */
-// Homecoming: the home game against the weakest opponent on paper. Senior night: the last home game of
-// the regular season. Both are worked out once a season (SEASON.hcW, SEASON.snW).
+// Homecoming: the home game against the school with the least tradition. Senior night: the last home
+// game of the regular season. Both come from the schedule, so they never move.
 const HC_EDGE = .03, SN_EDGE = .02, SN_START_EDGE = .01, RIVAL_MOT = .002, HC_BOOST = 2, RIVAL_XP = 15;
 const hsSeason = () => !!(SEASON && SEASON.myId && !SEASON.lvl);
 function homecomingWeek() {
   if (!hsSeason()) return 0;
-  if (SEASON.hcW && SEASON.hcW.y === SEASON.year) return SEASON.hcW.w;
   const me = SEASON.myId;
   let best = 0, low = 1e9;
   for (let n = 1; n <= REGULAR_WEEKS; n++) {
     const gm = myGameIn(n);
     if (!gm || gm.h !== me || gm.neutral) continue;
-    const r = SEASON.schools[opponentIn(gm, me)].rating, v = r.off + r.def;
+    const id = opponentIn(gm, me), s = SEASON.schools[id], v = (s.trad0 != null ? s.trad0 : s.trad || 50) * 100 + hashSeed(`${SEASON.year}:${id}`) % 97;
     if (v < low) { low = v; best = n; }
   }
-  SEASON.hcW = { y: SEASON.year, w: best };
   return best;
 }
 function seniorNightWeek() {
   if (!hsSeason()) return 0;
-  if (SEASON.snW && SEASON.snW.y === SEASON.year) return SEASON.snW.w;
   let w = 0;
   for (let n = 1; n <= REGULAR_WEEKS; n++) { const gm = myGameIn(n); if (gm && gm.h === SEASON.myId && !gm.neutral) w = n; }
-  SEASON.snW = { y: SEASON.year, w };
   return w;
 }
 // The week's events for your game: ["Homecoming", "Senior night"]
@@ -55,6 +51,12 @@ function weekEdges(gm) {
   }
   // Rivalry week: each side plays to its own coach's Motivation
   if (rvTag(gm)) S.teams.forEach((t, i) => { ev[i] += (((t.coach && t.coach.mot) || 42) - 42) * RIVAL_MOT; });
+  // Big-game coach (rivalries and the playoffs), Culture builder (your third season on), and in college
+  // your stadium's crowd (Milestone 15: life15.js)
+  const big = rvTag(gm) || gm.po || gm.post || (typeof isPlayoffWeek === "function" && !SEASON.lvl && isPlayoffWeek(n));
+  S.teams.forEach((t, i) => { if (big && coachHas(t.coach, "big")) ev[i] += .04; });
+  if (coachHas(CAREER.coach, "cult") && (myJob() || {}).ten >= 2) ev[me] += .02;
+  if (gm.h === SEASON.myId && !gm.neutral) ev[me] += crowdEdge(mySchool());
   // A promise at last week's press conference fires your team up
   if (SEASON.promise && SEASON.promise.w === n) ev[me] += PC_EDGE;
   S.teams.forEach((t, i) => { t.ev = Math.round(ev[i] * 1000) / 1000; });
@@ -169,17 +171,17 @@ function bumpRep(d) {
 }
 // The national player trophy (college): a watch list from week 7, and four finalists after the
 // conference title games. The winner is the division's Player of the Year (hist.js).
-const WATCH_FROM = 7;
+const WATCH_FROM = 7, WATCH_CACHE = new Map();
 function trophyList(n) {
   if (SEASON.lvl !== "col") return [];
   const key = `${SEASON.seed}:${SEASON.year}:${n}`;
-  if (SEASON.watch && SEASON.watch.k === key) return SEASON.watch.l;
+  if (WATCH_CACHE.has(key)) return WATCH_CACHE.get(key);
   const dv = divOf(mySchool()), ranks = colRanks(n), top = Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === dv).sort((a, b) => ranks[a] - ranks[b]).slice(0, 8);
   const list = [];
   top.forEach(id => { const s = seasonSchool(id), r = colRecord(id, n); s.players.forEach(p => { if (AW_POS[p.pos] && p.pos !== "K" && p.pos !== "P" && p.pos !== "OL") list.push([id, fullName(p), p.pos, ovr(p, p.pos) * AW_POS[p.pos] + AW_TEAM * teamScoreOf(r)]); }); });
   // (no more than three at a position, so it isn't all running backs)
   const per = {}, l = list.sort((a, b) => b[3] - a[3]).filter(x => (per[x[2]] = (per[x[2]] || 0) + 1) <= 3).slice(0, 10).map(x => x.slice(0, 3));
-  SEASON.watch = { k: key, l };
+  WATCH_CACHE.set(key, l);
   return l;
 }
 
@@ -192,16 +194,16 @@ function reporter() {
   const s = mySchool();
   return `The ${s.town} ${PAPERS[hashSeed(s.id + s.town) % PAPERS.length]}`;
 }
-const feedAdd = (w, t) => { (SEASON.feed = SEASON.feed || []).push({ w, t }); if (SEASON.feed.length > 80) SEASON.feed.splice(0, SEASON.feed.length - 80); };
-// Preseason predictions, once a season, in camp
+const FEED_MAX = 30;
+const feedAdd = (w, t) => { (SEASON.feed = SEASON.feed || []).push({ w, t }); if (SEASON.feed.length > FEED_MAX) SEASON.feed.splice(0, SEASON.feed.length - FEED_MAX); };
+// Preseason predictions, from talent: worked out when they're read, never stored
 function predictions() {
-  if (!SEASON || !SEASON.myId || SEASON.phase !== "preseason" || (SEASON.feed || []).some(x => x.w === 0 && x.pred === SEASON.year)) return;
+  if (!SEASON || !SEASON.myId || !SEASON.schools[SEASON.myId]) return [];
   const me = mySchool(), best = ids => ids.slice().sort((a, b) => (SEASON.schools[b].rating.off + SEASON.schools[b].rating.def) - (SEASON.schools[a].rating.off + SEASON.schools[a].rating.def));
-  let lines = [];
+  const lines = [];
   if (SEASON.lvl === "col") {
     if (me.conf) { const c = SEASON.confs.find(x => x.id === me.conf); if (c) { const o = best(c.ids); lines.push(`Picked to win the ${c.name}: the ${nameOf(o[0])}. You're picked ${ordWord(o.indexOf(me.id))}.`); } }
-    const top = pollOf("writers", 0).slice(0, 4).map(nameOf);
-    lines.push(`Preseason top four in the ${DIVS[divOf(me)].name}: ${andList(top)}.`);
+    lines.push(`Preseason top four in the ${DIVS[divOf(me)].name}: ${andList(pollOf("writers", 0).slice(0, 4).map(nameOf))}.`);
   } else if (inPros()) {
     const d = SEASON.confs.find(x => x.id === me.conf);
     if (d) { const o = best(d.ids); lines.push(`Picked to win the ${d.name}: the ${nameOf(o[0])}. You're picked ${ordWord(o.indexOf(me.id))}.`); }
@@ -210,7 +212,7 @@ function predictions() {
     lines.push(`Picked to win District ${SEASON.district}: the ${nameOf(o[0])}. You're picked ${ordWord(o.indexOf(me.id))}.`);
     lines.push(`Class ${SEASON.cls} favorites: ${andList(pollOf("writers", 0).slice(0, 3).map(nameOf))}.`);
   }
-  lines.forEach(t => { feedAdd(0, t); SEASON.feed[SEASON.feed.length - 1].pred = SEASON.year; });
+  return lines.map(t => `${reporter()}: ${t}`);
 }
 // This week's preview of your game
 function previewLine() {
@@ -226,6 +228,9 @@ function afterMyGame(gm, me) {
   feedAdd(n, `${reporter()}: ${resultText(gm, id)}.${stars.length ? ` ${stars.map(capFirst).join(". ")}.` : ""}`);
   if (weekEvents(n).includes("Homecoming") && gm.h === id && won && s.bst != null) { s.bst = clamp(boostersOf(s) + HC_BOOST, 0, 100); feedAdd(n, "A homecoming win: the boosters are happier."); }
   if (rvTag(gm) && won) giveXP(RIVAL_XP, "rival", n);
+  // A college home game's crowd (Milestone 15: life15.js)
+  const crowd = typeof homeCrowd === "function" ? homeCrowd(gm) : null;
+  if (crowd) feedAdd(n, `The crowd: ${crowd.toLocaleString("en-US")}, in a stadium that holds ${stdOf(s).cap.toLocaleString("en-US")}.`);
   // Last week's promise comes due
   const P = SEASON.promise;
   if (P && P.w === n) {
@@ -271,12 +276,13 @@ function newPresser(gm, won) {
   const kind = rvTag(gm) ? (won ? "rwin" : "rloss") : won ? "win" : "loss";
   SEASON.press = { w: SEASON.week, kind, qs: PC_QS[kind].map(q => ({ q, a: null })) };
 }
-// A new job's introductory press conference, in its first camp (CAREER.pcAt: the school it was for)
-function introPresser() {
-  if (!CAREER || CAREER.noPress || !SEASON || !SEASON.myId || SEASON.phase !== "preseason" || CAREER.pcAt === SEASON.myId) return;
-  CAREER.pcAt = SEASON.myId;
-  SEASON.press = { w: 0, kind: "intro", qs: PC_QS.intro.map(q => ({ q, a: null })) };
+// A new job's introductory press conference, in its first camp (CAREER.pcAt: the school it was for).
+// It's offered without being stored, and kept only once you answer it.
+function introPending() {
+  if (!CAREER || CAREER.noPress || !SEASON || !SEASON.myId || SEASON.phase !== "preseason" || CAREER.pcAt === SEASON.myId || SEASON.press) return null;
+  return { w: 0, kind: "intro", qs: PC_QS.intro.map(q => ({ q, a: null })) };
 }
+const pressNow = () => (SEASON && SEASON.press) || introPending();
 // The next week you play (for a promise)
 function nextGameWeek() {
   const last = inPros() ? PRO_LAST : SEASON.lvl === "col" ? COL_LAST : LAST_WEEK;
@@ -285,6 +291,7 @@ function nextGameWeek() {
 }
 // Answering the open question. Returns what to read out.
 function answerPress(tone) {
+  if (SEASON && !SEASON.press && introPending()) { SEASON.press = introPending(); CAREER.pcAt = SEASON.myId; }
   const P = SEASON && SEASON.press, q = P && P.qs.find(x => !x.a);
   if (!q || !PC_SAY[tone]) return "";
   q.a = tone;

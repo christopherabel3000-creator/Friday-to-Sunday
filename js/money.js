@@ -18,7 +18,7 @@ const BOOST_SAY = { "all in": "all in", "fired up": "fired up", "behind you": "b
 // "The boosters are fired up (68)."
 const boostText = b => `The boosters are ${BOOST_SAY[boostWord(b)]} (${Math.round(b)}).`;
 function moveBoosters(s, r) {
-  const b = boostersOf(s) + BOOST_PER * ((r && r.g) || 0) + (r && r.dt ? BOOST_DT : 0) + (r && r.ch ? BOOST_CH : 0);
+  const b = boostersOf(s) + BOOST_PER * ((r && r.g) || 0) + (r && r.dt ? BOOST_DT : 0) + (r && r.ch ? BOOST_CH : 0) + (coachHas(s.coach, "face") ? 1 : 0);
   s.bst = clamp(Math.round((b + (boostHome(s.trad) - b) * BOOST_SLIP) * 10) / 10, 0, 100);
   return s.bst;
 }
@@ -90,7 +90,7 @@ function cpuFacilities(s, year) {
 const SCHOOL_MONEY = { "1A": 3000, "2A": 4500, "3A": 6000, "4A": 8000, "5A": 10000, "6A": 13000 };
 const BOOSTER_MONEY = { "1A": 4000, "2A": 7000, "3A": 11000, "4A": 17000, "5A": 26000, "6A": 40000 };
 const round100 = n => Math.round(n / 100) * 100;
-const boosterGiving = s => round100(BOOSTER_MONEY[s.cls || "1A"] * (.5 + boostersOf(s) / 100) * stadBoost(s));
+const boosterGiving = s => round100(BOOSTER_MONEY[s.cls || "1A"] * (.5 + boostersOf(s) / 100) * stadBoost(s) * (coachHas(s.coach, "fund") ? 1.1 : 1));
 // A school you haven't coached has whatever its last coach saved: up to a year's money, from its seed
 function fundOf(s) {
   if (s.fund != null) return s.fund;
@@ -184,7 +184,7 @@ function upgradeFacility(id) {
   if (k < 0 || !booksOpen()) return "";
   const s = mySchool(), B = SEASON.books, lv = facOf(s), name = FACILITIES[k][1];
   if (lv[k] >= 5) return `The ${name.toLowerCase()} is already elite.`;
-  const cost = FAC_COST[lv[k] + 1];
+  const cost = Math.round(FAC_COST[lv[k] + 1] * (coachHas(mySchool().coach, "plan") ? .85 : 1) / 100) * 100;
   if (s.fund < cost) return `Not enough in the fund: the upgrade costs ${moneyText(cost)}, and the fund has ${moneyText(s.fund)}.`;
   s.fund -= cost; lv[k]++; B.built.push(id);
   return `The ${name.toLowerCase()} is now ${facWord(lv[k])}. ${moneyText(s.fund)} left in the fund.`;
@@ -192,7 +192,7 @@ function upgradeFacility(id) {
 function cancelUpgrade(id) {
   const k = FAC_IDS.indexOf(id), B = SEASON.books;
   if (k < 0 || !booksOpen() || !B.built.includes(id)) return "";
-  const s = mySchool(), lv = facOf(s), cost = FAC_COST[lv[k]];
+  const s = mySchool(), lv = facOf(s), cost = Math.round(FAC_COST[lv[k]] * (coachHas(s.coach, "plan") ? .85 : 1) / 100) * 100;
   lv[k]--; s.fund += cost; B.built.splice(B.built.lastIndexOf(id), 1);
   return `Upgrade cancelled. The ${FACILITIES[k][1].toLowerCase()} is back to ${facWord(lv[k])}, and ${moneyText(cost)} is back in the fund.`;
 }

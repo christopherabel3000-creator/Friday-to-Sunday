@@ -170,9 +170,10 @@ const RATING_IDS = ["off", "def", "st", "dev", "mot", "gm", "sct"];
     const opp = g("opponentIn(myGameIn(1), SEASON.myId)"), gm = g("myGameIn(1)");
     const favored = g(`(() => { const [eh, ea] = expectedPoints("${gm.h}", "${gm.a}", false); return "${gm.h}" === "${opp}" ? eh - ea : ea - eh; })()`);
     g("recordMyGame()");
-    const want = 10 + (favored >= 7 ? 15 : 0) + Math.floor(6 / 4);
+    // (Milestone 13: beating your rival is worth 15 more)
+    const want = 10 + (favored >= 7 ? 15 : 0) + Math.floor(6 / 4) + (g("!!rvTag(myGameIn(1))") ? 15 : 0);
     ok(g("CAREER.xp") === want && g("CAREER.xpAll") === want, `a win, and a point for every 4 snaps your calls won (${g("CAREER.xp")} XP${favored >= 7 ? ", with an upset" : ""})`);
-    ok(g("xpLine(1)").startsWith("XP: 10 for a win") && /snaps your calls won/.test(g("xpLine(1)")), `the week's XP in a line: ${g("xpLine(1)")}`);
+    ok(/^XP: .*10 for a win/.test(g("xpLine(1)")) && /snaps your calls won/.test(g("xpLine(1)")), `the week's XP in a line: ${g("xpLine(1)")}`);
     // A snap is charted with who was calling the plays
     g(`S.teams[0].cpu = false; S.teams[1].cpu = true; S.offCall = "ir"; S.defCall = "c3"; S.snap = Object.assign({}, S.snap || {}, { poss: 0, toGo: 10, q: 1 }); chartSnap({ s: 1 });`);
     ok(g("S.chart[S.chart.length - 1].hu") === 1, "the chart knows which team a person was coaching");
@@ -193,11 +194,13 @@ const RATING_IDS = ["off", "def", "st", "dev", "mot", "gm", "sct"];
     ok(!r.ok && g("CAREER.coach.off") === 41 && r.say === "Raising Offense takes 21 XP. You have 10.", "not enough XP: it says how much it takes");
     g("CAREER.xp = 500; CAREER.coach.def = 99;");
     ok(!g(`raiseRating("def")`).ok && g("CAREER.xp") === 500, "99 is as high as it goes");
-    r = g(`learnPerk("disg")`);
-    ok(r.ok && g("coachHas(CAREER.coach, 'disg')") && g("CAREER.xp") === 350 && g("mySchool().coach.perks.includes('disg')"), "learn a perk: 150 XP");
-    ok(!g(`learnPerk("disg")`).ok && g("CAREER.xp") === 350, "only once");
+    // (Milestone 15: the skill tree, in order down each branch)
+    ok(!g(`learnPerk("disg")`).ok && /comes after/.test(g(`learnPerk("disg")`).say) && g("CAREER.xp") === 500, "a skill further down a branch waits for the one before it");
+    r = g(`learnPerk("skill")`);
+    ok(r.ok && g("coachHas(CAREER.coach, 'skill')") && g("CAREER.xp") === 350 && g("mySchool().coach.perks.includes('skill')"), "learn a skill: 150 XP");
+    ok(!g(`learnPerk("skill")`).ok && g("CAREER.xp") === 350, "only once");
     g("CAREER.xp = 10;");
-    ok(/takes 250 XP\. You have 10\./.test(g(`learnPerk("offg")`).say), "not enough XP for a perk");
+    ok(/takes 200 XP\. You have 10\./.test(g(`learnPerk("qbw")`).say), "not enough XP for a skill");
   }
 
   // ---- What the perks do ----

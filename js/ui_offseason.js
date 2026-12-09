@@ -78,7 +78,7 @@ function vOffseason() {
     ${gone ? "" : role ? coordProgram() : program()}
     <section class="panel">
       <h3>Your coach</h3>
-      <p>${CAREER.xp || 0} XP to spend on ratings and perks.${CAREER.job && !gone ? ` Your stipend next season: ${moneyText(CAREER.job.pay)}.` : ""}</p>
+      <p>${CAREER.xp || 0} XP to spend on ratings and skills.${CAREER.job && !gone ? ` Your stipend next season: ${moneyText(CAREER.job.pay)}.` : ""}</p>
       <button class="btn ghost" data-a="coach">Spend XP</button>
     </section>
     ${moves}

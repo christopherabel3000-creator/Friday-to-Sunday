@@ -88,7 +88,7 @@ function portalEntries(s) {
     if (!d3 && start && v > (p.pay || 0) * 1.3 + 5000) { ch = clamp(.2 + .25 * (v / Math.max(5000, p.pay || 0) - 1.3), .2, .6); why = "pay"; }
     else if (!start && p.yr >= 10 && o >= best - 4 && o >= LEVEL_MEDIAN[REC_LV[s.cls]] + 4) { ch = .3; why = "time"; }
     else if (!start && p.yr >= 10) { ch = .08; why = "time"; }
-    if (g() >= ch) return;
+    if (g() >= ch * (coachHas(s.coach, "pc") ? .7 : 1)) return;
     out.push({ id: p.id, why: why || "own", ask: why === "pay" ? roundMoney(v) : p.pay || 0, start, keep: false });
   });
   return out;
@@ -148,6 +148,7 @@ function portalYes(s, q) {
   const L = REC_LV[s.cls], fl = REC_LV[SEASON.schools[q.from].cls], fit = portalFit(s, q);
   let a = 50 + (fit === "start" ? 18 : fit === "compete" ? 6 : -14) + (L - fl) * 10 + ((s.trad || 50) - 50) * .2 + ((CAREER.crep || 0) - 50) * .15 + (coachRct(CAREER.coach) - 50) * .15;
   if (q.ask > 0) a += 15 * Math.min(1.3, (q.offer || 0) / q.ask) - 10;
+  if (coachHas(CAREER.coach, "portal")) a += 8;
   return clamp(a / 100, .05, .95);
 }
 const YR_WORD = { 10: "sophomore", 11: "junior", 12: "senior", 13: "fifth-year senior" };

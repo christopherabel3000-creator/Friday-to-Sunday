@@ -105,9 +105,6 @@ function vCoach() {
   // Each rating with its button: raising it a point costs the rating minus 20 in XP
   const rate = ([k, nm]) => `<li class="xprow"><span><b>${nm} ${c[k]}.</b> ${esc(RATING_EFFECTS[k])}</span>
       ${c[k] < RATING_MAX ? `<button class="btn ghost slim" data-a="xprate" data-v="${k}">Raise ${nm} to ${c[k] + 1}: ${rateCost(c[k])} XP</button>` : ""}</li>`;
-  // Each perk: learn it, or (once learned) hear what it does
-  const perk = k => `<li class="xprow"><span><b>${PERKS[k].name}.</b> ${esc(PERKS[k].desc)}</span>
-      <button class="btn ghost slim" data-a="perk" data-v="${k}"${coachHas(c, k) ? ' aria-pressed="true"' : ""}>${coachHas(c, k) ? `${PERKS[k].name}: learned` : `Learn ${PERKS[k].name}: ${PERKS[k].cost} XP`}</button></li>`;
   return `
     <div class="masthead"${me ? ` style="--team:${me.color}"` : ""}>
       <p class="eyebrow">Your coach${me ? ` · ${esc(nameOf(me.id))}` : ""}</p>
@@ -125,11 +122,7 @@ function vCoach() {
       <p class="muted">When you sim a game, your ratings also decide how well your coach calls the plays. Raising a rating a point costs the rating minus 20 in XP.</p>
     </section>
     ${godOn() ? godCoachPanel() : ""}
-    <section class="panel">
-      <h3>Perks</h3>
-      <ul class="hlist xplist">${PERK_IDS.map(perk).join("")}</ul>
-      <p class="muted">XP comes from wins, upsets, playoff runs and titles, the snaps your calls win when you call the plays, and your players getting better.</p>
-    </section>
+    ${treeHtml(c)}
     <section class="panel">
       <h3>Name</h3>
       ${nameField("pfirst", "first", "First name", c.first)}
@@ -155,6 +148,8 @@ function typed(k, v) {
     else if (APP.screen === "coach" && CAREER) CAREER.coach[k] = cleanName(v);
     save();
   } else if (legacyTyped(k, v) || m10Typed(k, v) || godTypedText(k, v)) return;
+  // Your stadium's name (Milestone 15)
+  else if (k === "stdname") { if (SEASON && SEASON.myId && isCollege(mySchool().cls)) { stdOf(mySchool()).name = String(v).replace(/[<>]/g, "").slice(0, 40).trim(); save(); } }
   else if (k.startsWith("nm|")) nameTyped(k, v);
   else if (k === "nmsearch") nmSearch = String(v);
   else if (k === "nmimport") nmImport = String(v);
@@ -186,7 +181,7 @@ function xpSpendPanel() {
   const c = CAREER.coach, xp = CAREER.xp || 0;
   const costs = COACH_RATINGS.filter(([k]) => c[k] < RATING_MAX).map(([k]) => rateCost(c[k])).concat(PERK_IDS.filter(k => !coachHas(c, k)).map(k => PERKS[k].cost));
   const low = costs.length ? Math.min(...costs) : 0;
-  const note = !costs.length ? "Every rating is maxed and every perk learned." : xp >= low ? "Spend it on ratings and perks below." : `The cheapest rating or perk costs ${low} XP.`;
+  const note = !costs.length ? "Every rating is maxed and every skill learned." : xp >= low ? "Spend it on ratings and skills below." : `The cheapest rating or skill costs ${low} XP.`;
   return `<section class="panel"><h3>XP to spend: ${xp}</h3><p>${esc(`${note}${CAREER.xpAll ? ` ${CAREER.xpAll} XP earned in your career.` : ""}`)}</p></section>`;
 }
 // Your job: where you coach, what the athletic director (or owner) expects this season, where your
@@ -202,8 +197,8 @@ function jobPanel() {
   const sec = J.ten === 0 ? `Your first season here. A new coach gets two full seasons before the ${boss} can let him go.`
     : J.ten === 1 ? `${secWord(J.sec)} After one season here, you get one more full season before the ${boss} can let you go.`
     : `${secWord(J.sec)} ${plural(J.ten, "season")} here, with ${patienceWord(patienceOf(jobSchool(J.id)))}.`;
-  const pay = J.yrs ? `${capFirst(contractText(J))}.` : J.pay ? `Your stipend: ${moneyText(J.pay)} a season.` : "";
-  return `<section class="panel"><h3>Your job: ${esc(jobName(J.id))}</h3><p>${esc(exp)}</p><p>${esc(sec)}</p>${pay ? `<p>${esc(pay)}</p>` : ""}</section>`;
+  const pay = (J.yrs ? `${capFirst(contractText(J))}.` : J.pay ? `Your stipend: ${moneyText(J.pay)} a season.` : "") + (J.inc ? " With incentives for wins and titles." : "") + (J.bo ? " A bigger buyout than most." : "");
+  return `<section class="panel"><h3>Your job: ${esc(jobName(J.id))}</h3><p>${esc(exp)}</p><p>${esc(sec)}</p>${pay ? `<p>${esc(pay.trim())}</p>` : ""}<button class="btn ghost" data-a="life">Your money and home</button></section>`;
 }
 
 /* ---------- XP ---------- */

@@ -209,6 +209,10 @@ function learnPerk(k) {
   const c = CAREER && CAREER.coach, P = PERKS[k];
   if (!c || !P) return { ok: false, say: "" };
   if (coachHas(c, k)) return { ok: false, say: `${P.name}: learned. ${P.desc}` };
+  // The skill tree (Milestone 15): in order, down each branch
+  treeUpgrade();
+  const need = skillNeeds(c, k);
+  if (need) return { ok: false, say: `${P.name} comes after ${PERKS[need].name}. Learn that first.` };
   const have = CAREER.xp || 0;
   if (have < P.cost) return { ok: false, say: `${P.name} takes ${P.cost} XP. You have ${have}.` };
   CAREER.xp = have - P.cost; (c.perks = c.perks || []).push(k);

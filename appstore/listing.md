@@ -127,6 +127,12 @@ A new look, from player feedback.
 - Your school's colors throughout, kept easy to read.
 - The playoff picture all season long: who would be in if the season ended today, and your path to the title. Then the full bracket.
 - A cleaner roster: one short line per player, by position, with his spot first and a key stat. The depth chart can set any one position automatically.
+- The season around the games: spring practice and a preseason scrimmage in high school, homecoming, senior night and rivalry week, polls, all-star teams and a national player trophy, a news feed, and press conferences after your games.
+- Fuller recruits: hometown, size, rankings, potential, personality and academics. Ask your best juniors to stay in school, follow the combine and pro days, read mock drafts, track your former players in the pros, and watch the Hall of Fame.
+- A skill tree in place of perks, with seven branches to build your own coaching style. If you had perks, you get all that XP back to spend.
+- Negotiate your contracts: salary, years, buyout and incentives.
+- Your life off the field: your money, homes from an apartment to a mansion, cars, team dinners and booster parties.
+- College coaches can pitch new facilities and stadium upgrades to the athletic director, funded by donors.
 
 ## Version 1.5: What's New (4,000 characters)
 

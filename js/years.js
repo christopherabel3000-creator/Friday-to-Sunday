@@ -68,7 +68,7 @@ const playerRng = (s, p, year) => seededRandom(hashSeed(`${s.seed}:${p.id}:${yea
 // A few players don't come back: they move, take a job, or pick another sport. The ones with less work
 // ethic leave more often. Passers and kickers stay, so small rosters keep a quarterback and a kicker.
 const STAY_ARCHS = new Set(["passer", "dual", "kicker"]);
-const quitsAfter = (p, rng) => !STAY_ARCHS.has(p.arch) && rng() < .05 * clamp(1.5 - (p.eth || 50) / 100, .6, 1.3);
+const quitsAfter = (p, rng, s) => !STAY_ARCHS.has(p.arch) && rng() < .05 * clamp(1.5 - (p.eth || 50) / 100, .6, 1.3) * (s && coachHas(s.coach, "pc") ? .7 : 1);
 // The ratings that grow over the summer: everything that counts at his two positions
 function summerAttrs(p) {
   const out = {};
@@ -111,9 +111,9 @@ function seasonOnPaper(p, coach, rng, s) {
 function playerYear(s, p, year, onPaper) {
   if (p.yr >= finalYear(s)) return "grad";
   const rng = playerRng(s, p, year);
-  if (quitsAfter(p, rng)) return "left";
+  if (quitsAfter(p, rng, s)) return "left";
   if (onPaper) seasonOnPaper(p, s.coach, rng, s);
-  summerGrow(p, s.coach, rng, 1);
+  summerGrow(p, s.coach, rng, coachHas(s.coach, "str") ? 1.2 : 1);
   p.yr++;
   return "";
 }
@@ -236,7 +236,7 @@ function advanceState() {
       if (id === SEASON.myId) {
         mine = rep;
         // Spring practice for the players coming back (Milestone 13), unless you're moving on
-        if (!(CAREER && CAREER.next)) { rep.spring = springPractice(s, SEASON.plan, year, HS_SPRING_WEEKS); s.depth = autoDepth(s); s.rating = schoolRating(s); }
+        if (!(CAREER && CAREER.next)) { rep.spring = springPractice(s, SEASON.plan, year, HS_SPRING_WEEKS); s.players.forEach(p => { p.o0 = ovr(p, p.pos); }); s.depth = autoDepth(s); s.rating = schoolRating(s); }
       }
     }
     else { const t = rosterAt(s, next); s.rating = schoolRating(t); noteSeniors(SEASON.world, next, id, t); }

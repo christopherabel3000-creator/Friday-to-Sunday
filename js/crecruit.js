@@ -32,7 +32,7 @@ const PAY_RANGE = { P4: [12e6, 16e6], G5: [2e6, 5e6], FCS: [2e5, 5e5], D2: [4e4,
 const roundMoney = x => x <= 0 ? 0 : x < 100000 ? Math.max(5000, Math.round(x / 5000) * 5000) : Math.round(x / 25000) * 25000;
 function playerMoney(s) {
   const [lo, hi] = PAY_RANGE[s.cls] || [0, 0];
-  return hi ? roundMoney(lo + (hi - lo) * clamp(((s.trad || 50) - 30) / 60, 0, 1)) : 0;
+  return hi ? roundMoney(lo + (hi - lo) * clamp(((s.trad || 50) - 30) / 60, 0, 1) + stadiumMoney(s)) : 0;
 }
 // The share of it that goes to each year's new class
 const CLASS_SHARE = .3;
@@ -188,7 +188,8 @@ function playingTime(s, p) {
 }
 function myAppeal(p, s, rank) {
   const c = CAREER.coach;
-  return appealOf(p, s, { rank, pt: playingTime(s, p), nil: p.nil || 0, rct: coachRct(c), rep: CAREER.crep || 0, kn: p.kn });
+  // (your car, and your facilities and stadium: life15.js)
+  return appealOf(p, s, { rank, pt: playingTime(s, p), nil: p.nil || 0, rct: coachRct(c), rep: CAREER.crep || 0, kn: p.kn }) + carEdge() + stadiumAppeal(s);
 }
 // Another program after him: what it offers in NIL and playing time is its own luck
 function rivalAppeal(p, t, rank) {
@@ -433,7 +434,7 @@ function recWeek(n) {
   const gm = myGameIn(n), home = gm && played(gm) && gm.h === s.id, won = home && winnerOf(gm) === s.id;
   const vis = (rec.vis[n] || []).map(id => recById(rec, id)).filter(p => p && p.pr);
   if (home && vis.length) {
-    vis.forEach(p => { p.I = clamp(p.I + 6 + (won ? 6 : -2), 0, 100); p.vd = n; });
+    vis.forEach(p => { p.I = clamp(p.I + 6 + (won ? 6 : -2) + homeVisitBonus() + loungeBonus(s), 0, 100); p.vd = n; });
     log.push(`Visits: ${andList(vis.map(p => `${p.first} ${p.last}`))} ${vis.length === 1 ? "was" : "were"} at the ${won ? "win" : "loss"}.`);
   }
   const full = () => commitsToMe(rec).length >= rec.spots;
@@ -456,7 +457,7 @@ function recWeek(n) {
       }
     } else {
       const cur = st.find(x => x[0] === p.cm);
-      if (lead[0] !== p.cm && lead[1] - (cur ? cur[1] : 0) >= FLIP_LEAD * (persOf(p) === "loyal" ? 2 : 1) && !blocked(lead)) {
+      if (lead[0] !== p.cm && lead[1] - (cur ? cur[1] : 0) >= FLIP_LEAD * (persOf(p) === "loyal" ? 2 : 1) * (coachHas(CAREER.coach, "closer") ? (p.cm === "me" ? 2 : lead[0] === "me" ? .67 : 1) : 1) && !blocked(lead)) {
         const from = p.cm;
         p.cm = lead[0];
         log.push(lead[0] === "me" ? `Flip: ${name} flipped to you from ${SEASON.schools[from].town}.` : from === "me" ? `Flip: ${name} flipped from you to ${SEASON.schools[lead[0]].town}.` : `${name} flipped to ${SEASON.schools[lead[0]].town}.`);

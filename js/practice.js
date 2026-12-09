@@ -158,7 +158,7 @@ function learnMul(s, coach) {
 // (coach and role: one side's install, taught by that side's coach, on a coordinator's team)
 function installPlays(s, blocks, focus, rep, coach, role) {
   coach = coach || s.coach;
-  const m = s.mastery, pts = INSTALL_RATE * effBlocks(blocks) * learnMul(s, coach) * (coachHas(coach, "inst") ? 1.3 : 1);
+  const m = s.mastery, pts = INSTALL_RATE * effBlocks(blocks) * learnMul(s, coach) * (coachHas(coach, "inst") ? 1.3 : 1) * installMul(s);
   if (!m || pts <= 0) return;
   fillSchemes(s);
   // (scheme plays have a track of their own: schemes.js)
@@ -198,7 +198,7 @@ function practiceInjuries(s, b, contact, rng, rep) {
 // The end of a week: everyone who missed a game is a game closer to coming back. Recovery time
 // sometimes gets a player back a week early, a little more often with a great practice field.
 function healSchool(s, recBlocks, rng) {
-  const back = [], early = .35 * (fieldHeals(s) ? 1.3 : 1);
+  const back = [], early = .35 * (fieldHeals(s) ? 1.3 : 1) * healMul(s);
   s.players.forEach(p => {
     if (!p.inj) return;
     if (p.inj.w <= 0) { delete p.inj; back.push(p.id); return; }

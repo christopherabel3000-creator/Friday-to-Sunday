@@ -14,7 +14,7 @@ function godMenuPanel() {
   if (!CAREER) return "";
   return `<section class="panel god">
       <span class="eyebrow">God mode</span>
-      <p class="muted">An extra for this career, off unless you turn it on: set any player's ratings, a team's prestige, any coach's ratings and perks, how games end, and pro trades.</p>
+      <p class="muted">An extra for this career, off unless you turn it on: set any player's ratings, a team's prestige, any coach's ratings and skills, how games end, and pro trades.</p>
       <div class="choices"><button class="btn ghost" data-a="godmode" aria-pressed="${godOn()}">God mode</button>${godOn() && godReady() ? `<button class="btn ghost" data-a="god">God mode tools</button>` : ""}</div>
     </section>`;
 }
@@ -140,7 +140,7 @@ function godTeamPanel(id) {
   const s = SEASON.schools[id], c = s.coach, rate = k => c[k] != null ? c[k] : k === "pbd" ? coachPbd(c) : k === "rct" ? coachRct(c) : null;
   return `<section class="panel god"><h3>God mode</h3>
       <div class="godgrid">${godBox("gt-trad", "Prestige", s.trad == null ? 50 : s.trad, "t|trad")}</div>
-      ${isYou(c) ? `<p>Your own ratings and perks are on your coach's screen.</p><button class="btn ghost" data-a="coach">Your coach</button>`
+      ${isYou(c) ? `<p>Your own ratings and skills are on your coach's screen.</p><button class="btn ghost" data-a="coach">Your coach</button>`
         : `<p class="sechead" role="heading" aria-level="4">${esc(`Coach ${coachName(c)}`)}</p><div class="godgrid">${COACH_RATINGS.map(([k, nm]) => godBox(`gt-${k}`, nm, rate(k), `t|c|${k}`)).join("")}</div>`}
     </section>`;
 }
@@ -149,7 +149,7 @@ function godCoachPanel() {
   const c = CAREER.coach;
   return `<section class="panel god"><h3>God mode</h3>
       <div class="godgrid">${COACH_RATINGS.map(([k, nm]) => godBox(`gc-${k}`, nm, c[k], `c|${k}`)).join("")}</div>
-      <p class="sechead" role="heading" aria-level="4">Perks</p>
+      <p class="sechead" role="heading" aria-level="4">Skills</p>
       <div class="choices">${PERK_IDS.map(k => `<button class="btn ghost slim" data-a="godperk" data-v="${k}" aria-pressed="${coachHas(c, k)}">${esc(PERKS[k].name)}</button>`).join("")}</div>
     </section>`;
 }

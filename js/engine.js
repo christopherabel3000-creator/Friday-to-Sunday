@@ -213,6 +213,8 @@ function perkEdge(o, off, def) {
   if (hasPerk(o, "trick") && off === "te") e += PERK_EDGE.trick;
   if (hasPerk(d, "defm") && ((DEF_STYLES[defStyleOf(d)].calls || {})[def] || 0) >= .4) e -= PERK_EDGE.defm;
   if (hasPerk(d, "blitz") && isBlitz(def)) e -= PERK_EDGE.blitz;
+  // The skill tree's situational skills (Milestone 15: life15.js)
+  e += skillEdge(o, d);
   return e;
 }
 // (and each team's edge for the week: homecoming, senior night, the rivalry, a promise kept: media.js)

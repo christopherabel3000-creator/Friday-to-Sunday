@@ -95,14 +95,13 @@ function combine(D) {
   D.pool = D.pool.map(str => {
     const p = unpackPlayer(str), g = seededRandom(hashSeed(`${p.id}:combine`));
     p.cmb = { f40: Math.round((4.24 + (99 - p.r.spd) * .0125 + (g() - .5) * .06) * 100) / 100, bench: Math.max(4, Math.round(4 + p.r.str * .3 + (g() - .5) * 4)), vert: Math.round((24 + (p.r.spd + p.r.str) * .07 + (g() - .5) * 3) * 2) / 2 };
-    p.cmb.sh = shuttleOf(p, g); if (!invited.has(p.id)) p.cmb.pd = 1;
-    p.cmbz = workoutZ(p);
+    if (!invited.has(p.id)) p.cmb.pd = 1;
     p.sc.cmb = true; scoutPoints(p, 0);
     return packPlayer(p);
   });
   D.v = (D.v || 0) + 1;
 }
-const combineText = p => p.cmb ? `${p.cmb.pd ? "At his pro day" : "At the combine"}: 40-yard dash ${p.cmb.f40.toFixed(2)}, bench press ${p.cmb.bench} reps, vertical jump ${p.cmb.vert} inches${p.cmb.sh ? `, shuttle ${p.cmb.sh.toFixed(2)}` : ""}.${p.cmbz >= 1 ? " His stock rose." : p.cmbz <= -1 ? " His stock fell." : ""}` : "";
+const combineText = p => p.cmb ? `${p.cmb.pd ? "At his pro day" : "At the combine"}: 40-yard dash ${p.cmb.f40.toFixed(2)}, bench press ${p.cmb.bench} reps, vertical jump ${p.cmb.vert} inches${p.r ? `, shuttle ${shuttleOf(p).toFixed(2)}` : ""}.${cmbzOf(p) >= 1 ? " His stock rose." : cmbzOf(p) <= -1 ? " His stock fell." : ""}` : "";
 
 /* ---------- The draft order ---------- */
 // The teams that missed the playoff, worst record first, then the playoff teams by how far they went,
@@ -166,7 +165,7 @@ function gmGrade(p, gm, needs, seed) {
   const err = (seededRandom(hashSeed(`${seed}:${p.id}:gm`))() - .5) * 2 * (14 - (gm.rt || 60) / 10);
   const pv = { QB: 4, DL: 2, WR: 1.5, OL: 1, CB: 1, LB: 0, S: 0, TE: -.5, RB: -1, K: -10, P: -12 }[p.pos] || 0;
   const k = needs ? needs.indexOf(p.pos) : -1;
-  return ovr(p, p.pos) * .65 + (p.pot || 0) * .35 + err + pv + (k >= 0 ? 3 - k * .7 : 0) + (gm.ph === "draft" ? .5 : 0) + (p.cmbz || 0);
+  return ovr(p, p.pos) * .65 + (p.pot || 0) * .35 + err + pv + (k >= 0 ? 3 - k * .7 : 0) + (gm.ph === "draft" ? .5 : 0) + cmbzOf(p) + (p.you && typeof CAREER !== "undefined" && CAREER && coachHas(CAREER.coach, "pro") ? 1.5 : 0);
 }
 // Your staff's pick: the best on your board still there, or the best by its own estimate
 function staffPick(D, avail, needs) {

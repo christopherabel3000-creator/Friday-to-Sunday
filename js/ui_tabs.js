@@ -13,11 +13,11 @@ const TAB_OF = {
   practice: "roster", install: "roster", schemes: "roster", gameplan: "roster",
   build: "build", fund: "build", halls: "build", recruits: "build", board: "build", prospect: "build", rfind: "build", portal: "build", cap: "build", gm: "build", trade: "build",
   dboard: "build", dprospect: "build", dfind: "build", draftroom: "build", falist: "build", faplayer: "build",
-  coach: "career", history: "career", program: "career", rbook: "career", coaches: "career", coachrec: "career", names: "career", careers: "career", worlds: "career", saves: "career", alumni: "career", hof: "career"
+  coach: "career", life: "career", campus: "build", history: "career", program: "career", rbook: "career", coaches: "career", coachrec: "career", names: "career", careers: "career", worlds: "career", saves: "career", alumni: "career", hof: "career"
 };
 // The screens a tab can come back to; anything else (one prospect, a trade in the making) opens the
 // tab's first screen instead
-const TAB_KEEP = new Set(["alumni", "hof", "polls", "awards", "news", "season", "week", "preport", "scout", "schedule", "standings", "bracket", "top25", "picture", "ncsched", "roster", "player", "practice", "install", "schemes", "gameplan",
+const TAB_KEEP = new Set(["life", "campus", "alumni", "hof", "polls", "awards", "news", "season", "week", "preport", "scout", "schedule", "standings", "bracket", "top25", "picture", "ncsched", "roster", "player", "practice", "install", "schemes", "gameplan",
   "build", "fund", "halls", "recruits", "board", "portal", "cap", "gm", "dboard", "falist", "coach", "history", "coaches", "names", "careers", "worlds"]);
 const TAB_ACCENT = { schedule: "#22407D", build: "#A8501A", career: "#5A3990" };
 // The tab bar shows in a career with a school (or a coordinator's job), on every screen but game day,
@@ -238,7 +238,7 @@ function vBuild() {
   } else if (SEASON.lvl === "col") {
     body = `${recPanel() || note("Recruiting", "Your recruiting board opens with the next class.")}
       ${off ? portalPanel() || note("The transfer portal", "The portal isn't open right now.") : note("The transfer portal", "The portal opens once a year, after the postseason.")}
-      ${note("Facilities", "Your program's facilities belong to the athletic department for now.")}`;
+      ${campusPanel()}`;
   } else {
     const books = off && marketClosed();
     body = `${recruitPanel()}
@@ -261,6 +261,7 @@ function careerLinks() {
   return `<section class="panel"><h3>More</h3>
     <div class="choices"><button class="btn ghost" data-a="history">History</button><button class="btn ghost" data-a="coaches">Coaches page</button></div>
     <div class="choices"><button class="btn ghost" data-a="careers">Your careers</button><button class="btn ghost" data-a="worlds">Your worlds</button></div>
+    <button class="btn ghost" data-a="life">Your money and home</button>
     <div class="choices"><button class="btn ghost" data-a="alumni">Your players in the pros</button><button class="btn ghost" data-a="hof">Hall of Fame</button></div>
     <div class="choices"><button class="btn ghost" data-a="names">Names</button><button class="btn ghost" data-a="saves">Saves</button></div>
     <button class="btn ghost" data-a="presstoggle" aria-pressed="${!CAREER.noPress}">Press conferences${CAREER.noPress ? ": off" : ": on"}</button>
