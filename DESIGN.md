@@ -1210,6 +1210,174 @@ Claude's calls, to change if they play wrong: the switch is per career, on the m
 - Trades: APP.trFrom (God mode's other team) and T.from; godTrade uses doTrade with the team the trade is for.
 - ui_god.js: the switch, the tools, this week's other games, the week ahead's panel, and the boxes on the player, roster and coach screens (each box has a data-god key; ui.js passes its change event to godTyped). Saves from version 22 need nothing.
 
+## Milestones 12 to 15: from player feedback
+
+Designed December 9, 2026, from two players' feedback (one on how the game looks and moves, one a long wish list), at Christopher's request. Not built yet: each milestone is built only when Christopher says go, one at a time, in order.
+
+### Christopher's decisions (December 9, 2026)
+
+- The order: the new interface first (12), then the season around the games (13), then recruits and the draft pipeline (14), then the coach's life (15).
+- The skill tree replaces perks.
+- The coach's personal life includes houses and cars, with things to do at a big home, such as inviting the team over for a preseason dinner.
+- College gets stadium construction and expansion, and the coach can pitch any facility to the athletic director.
+- Left out for now: podcasts, sports talk shows, social media posts, and line-by-line athletic department budgets. With a screen reader, flavor text is mostly more to swipe past.
+
+## Milestone 12: the new interface
+
+The game should take fewer swipes and scrolls to get around, on a phone above all, and look like a modern sports game instead of one long green page.
+
+### The tab bar
+
+- Five tabs fixed along the bottom of the screen, on every screen but game day (the play-by-play, call sheet and audible screens keep the whole screen):
+  - Home: the Sim Week button, the news and what needs your attention.
+  - Schedule: your games and results, standings, the polls and the bracket.
+  - Roster: the players, the depth chart, practice, schemes and the game plan.
+  - Building: what brings players in, by level. High school: the program fund, facilities, the hallway pitches and your players' college offers. College: recruiting, the transfer portal, NIL and facilities. Pros: the draft, free agency, trades and the cap.
+  - Career: your coach (ratings and, from Milestone 15, the skill tree), the contract, your money, the job market when it's open, history and the coaches page.
+- The bar is a navigation landmark, each tab a button that says which one is current. Each tab remembers the last screen you opened in it; tapping the tab you're on goes back to its first screen.
+- Every screen the game has today is sorted into one of the five tabs. Nothing is removed.
+
+### Home
+
+- First on the screen, before anything else: one big button in a yellow accent that moves the season on, named for what it will do: Play this week's game, Sim this week, Sim the rest of camp, or, in the offseason, the next offseason step (Next: signing day, say).
+- Under it: what needs you (an injured starter, an unset game plan, an offer waiting, an expiring deadline), each a link to its screen, then the week's news (the lines the game already gives; Milestone 13 makes it a real news feed). Home shows the top five; the rest are a tap away.
+
+### Color
+
+- Your school's colors replace the all-green look: the header, the current tab and the main buttons take the team's primary color, and each tab has its own accent so sections look different from each other.
+- Every pair of text and background colors is checked for contrast (4.5 to 1 at least), and a school color that fails is darkened or lightened until it passes.
+- Color never carries meaning by itself: a win, a loss, a starter or a warning always says so in words too, so nothing changes for VoiceOver.
+
+### The bracket, all season
+
+- The playoff picture is on the Schedule tab from week 1: if the season ended today, who's in, the seeds, and your path to the title game.
+- When the playoffs start it becomes the live bracket, filled in round by round, with the rest of the field's games and scores.
+- High school: your class's state bracket (the other classes one tap away). College: the playoff field and the bowl projections. Pros: both conferences' seeds.
+- It reads as a list: each round a heading, each game one line (seeds, teams, score or day), your games marked "you".
+
+### Roster and depth chart
+
+- The roster by position group, each group a heading (Quarterbacks, Running backs, and so on), so the H key and the headings rotor jump between groups.
+- Each player on one line: name, position, his spot (Starter, 2nd, 3rd), overall, class or age, and one key stat. The full page is a tap away.
+- The depth chart by the same groups, with Move up, Move down and Make starter on each player, and Auto depth chart for one group or the whole team.
+
+## Milestone 13: the season around the games
+
+### High school's season
+
+- Spring practice for high school: up to three weeks in the offseason, as in most states, working like college spring practice (practice and install, no games).
+- A preseason scrimmage: one, in the last week of camp, against a nearby school, played on the full engine and not counted in the record (most states allow one). Optional.
+- Homecoming: one home game a year, picked by the school against a beatable opponent. A bigger crowd: a little more home edge and booster giving.
+- Senior night: the last home game. A choice to start your seniors on the first snap; a small Motivation edge in that game.
+- Rivalry week: the game against your rival (Milestone 10) is marked all week, with a small edge for both sides' Motivation and more weight on the season grade.
+- District champions and state champions are named on Home and in history, with banners on the school's page.
+
+### Polls and rankings
+
+- High school: a state top 10 for each class and a top 25 across the whole state, each week from week 2.
+- College: the writers' poll and the coaches' poll, each a top 25 that differ a little (writers weigh wins over good teams more, coaches records more). From week 10, the playoff committee's top 25, which decides the playoff field the way the current top 25 does now. Each one is a heading on the polls screen with last week's spot beside each team.
+- Pros: weekly power rankings.
+
+### Awards
+
+- High school: all-district and all-state teams by class, and the state's player of the year.
+- College: all-conference teams, All-Americans, and a national player of the year trophy with a midseason watch list and finalists before the bowls.
+- Pros: All-Pro teams and an MVP.
+- Coach of the year at every level, which brings XP and reputation.
+- Your own players' awards go in their pages, the season summary and history.
+
+### The news feed
+
+- On Home: a local reporter in high school; national writers in college and the pros; a recruiting reporter in college.
+- What it covers: a preview before your game and a recap after it, the week's big games and upsets around the state or the nation, injury reports, commitments and transfers, coaching changes and firings, the hot-seat list (college and pros, weekly from midseason), and preseason predictions.
+- Each item is one or two lines, newest first. Home shows the top five; the full feed keeps the season.
+
+### Press conferences
+
+- After each of your games, and when you take a new job: two or three questions, three answers each (confident, humble, or deflecting).
+- What answers do: small and short-lived. Your players' Motivation for the next game, booster enthusiasm, recruits' interest, and job security when you're on the hot seat. A bold promise that comes true helps; one that doesn't, hurts.
+- Skip it and nothing happens. A setting turns them off.
+
+## Milestone 14: recruits and the draft pipeline
+
+### Fuller recruit profiles
+
+- Every college prospect, and every high school player of yours colleges are recruiting, has: name, hometown and state, high school, position, height and weight, graduation year, stars, national, position and state rankings, overall, potential, development speed, personality, academics, his top schools with how interested he is in each, his NIL hopes, and where he stands (open, visit set, committed, signed).
+- Potential and development speed are estimates that get sharper with your staff's time, like the pro draft's ratings.
+- Personality is one of a few kinds, each changing what he cares about most: a winner, a money-first player, one who wants to play right away, one who wants to stay close to home, a loyal one who rarely flips.
+- Academics: a low rating can keep a signed player from qualifying, as high school offers can be held back by grades now.
+
+### The draft pipeline
+
+- After the college season, eligible underclassmen (three years out of high school) choose to declare or go back to school. On your team you see each one's draft projection and can make your pitch to stay. A player who goes back keeps his eligibility.
+- The combine for the top prospects, and pro days for the rest: 40-yard dash, bench, vertical and shuttle, from his ratings with a little luck. A good workout raises his stock.
+- Two mock drafts before the draft, from the national writers.
+- Every round of the draft, and undrafted free agents after it.
+- Your players in the pros: every player you coached in high school or college who makes the pros, with his team and his stats each season, on the Career tab.
+- A Hall of Fame for players and coaches, with a class each year, marking anyone you coached.
+
+## Milestone 15: the coach's life
+
+### The skill tree
+
+- Replaces perks. XP still buys ratings as now; what perks did becomes the tree.
+- Seven branches, each with five skills bought in order: Offense, Defense, Recruiting, Player development, Motivation and leadership, Game management, and Program building. Costs rise along a branch (about 150, 200, 250, 300 and 400 XP).
+- Today's perks find homes in the tree, and new skills fill it:
+  - Offense: Skill position coach, Quarterback whisperer, Offensive guru, Trick play artist, then Play-caller's feel (new: a small edge on the call after a timeout or a big gain against you).
+  - Defense: Secondary coach, Blitz specialist, Defensive mastermind, Disguise detector, then Takeaway artist (new: more forced fumbles and interceptions).
+  - Recruiting: Hallway recruiter, Recruiter, Closer (new: your commits flip less, others' more toward you), Portal hunter (new: transfer portal players like you more), then Talent evaluator.
+  - Player development: Line whisperer, Strength program (new: bigger summer gains), Install expert, Diamond finder (new: low-rated players with hidden potential show up more), then Pro factory (new: your players' draft stock rises).
+  - Motivation and leadership: Motivator, Player's coach (new: fewer transfers and less unhappiness), Host (new: the team dinner and booster parties do more), Big-game coach (new: an edge in rivalry and playoff games), then Culture builder (new: a team that has played for you three years plays a little above its ratings).
+  - Game management: Film junkie, Clock master (new: better clock use when simming and in two-minute drives), Fourth-down read (new: a sharper go-for-it read), Halftime adjuster (new: an edge in the second half on what hurt you in the first), then Situational master (new: red zone and third down edges).
+  - Program building: Fundraiser (new: more booster giving), Face of the town (new: more booster enthusiasm and attendance), Facilities planner (new: projects cost less), Donor whisperer (new: campaigns raise money faster), then The AD's favorite (new: more job security).
+- Your coach's page names a coaching style from the branch you've put the most into (a Recruiter, a Defensive mind, a Program builder), so careers look different.
+- Coordinators keep using only their side's skills on game day, as with perks now.
+- Older saves: perks are taken away and all the XP spent on them comes back to spend. Computer coaches' perks turn into the matching skills.
+- All numbers are starting points, to be tuned with simulated careers.
+
+### Contracts and negotiation
+
+- Every job offer shows salary, years, buyout and incentives. You can take it, turn it down, or ask for more on up to three things: salary, years, buyout or incentives.
+- The school's patience is shown in words (plenty of room, getting tight, last offer). Push past it and the offer is pulled.
+- Incentives: bonuses for wins, conference titles, bowls and playoff games, and titles in college; district and state titles in high school; playoff wins in the pros.
+- After a good season your school can offer an extension, with the same negotiating.
+- Fired early, you're paid what your buyout says. Leaving early for another job, the new school pays your buyout, as in real college football.
+- High school pay: a teacher's salary plus a coaching stipend, both bigger at bigger schools.
+
+### Your money
+
+- A personal account on the Career tab: salary and bonuses in, living costs, house and car payments and upkeep out, savings earning a little interest.
+- Net worth: savings, plus what your home and car are worth, less what you owe on them.
+- If the bills are more than you can pay, you have to sell something.
+- Retirement's summary shows your net worth.
+
+### Houses
+
+- Five homes: an apartment (rented), a starter home, a family home, a big home, and a mansion, priced by your level and the town (a high school town is cheaper than a college town).
+- Buy outright, or with a mortgage: 20 percent down, then yearly payments.
+- Taking a job in another town means selling: what it's worth now, give or take a little, less selling costs.
+- What you can do at home, each once a season and each costing money:
+  - A preseason team dinner (family home and up): a small boost through camp. A bigger home fits the whole team and does more.
+  - A booster party (big home and up): more booster giving.
+  - Hosting recruits on official visits (college, big home and up): more interest from those recruits.
+
+### Cars
+
+- Five cars: a used car, a new sedan, a truck or SUV, a luxury car and an exotic.
+- A small first-impression edge with recruits and boosters for a nicer one, and upkeep that grows with it.
+
+### College facilities and the stadium
+
+- Your college program's facilities stop improving on their own. You pitch projects to the athletic director. Computer programs still improve on their own, on paper.
+- College facilities grow from five to eight: the weight room, film and meeting rooms, practice fields, equipment, the locker room, and new ones: an indoor practice facility (practice goes on whatever the weather, and install a little faster), a recovery center (injured players heal faster) and a recruiting lounge (official visits count more). Each rated 1 to 5 as now.
+- The stadium on its own: its capacity (from a few thousand seats in Division III up to 100,000 at the biggest power programs) and five parts, each 1 to 5: suites, the student section, the video board, the lights, and the playing surface.
+- What it does: more seats and better parts mean more attendance and ticket money, which grows the football budget (revenue sharing and recruiting). The student section and a full house give a home-field crowd edge. The whole stadium counts in recruiting.
+- Attendance rises with winning, rivalry games, homecoming and how full the stadium was last season.
+- Pitching: one project each offseason. The athletic director says yes more often with a good reputation, recent wins and strong boosters, and says why when he says no.
+- Paying: an approved project starts a donor campaign with a goal. Each season it raises money from boosters, wins, your Program building, and booster parties at your home.
+- Building: a renovation takes one offseason; an expansion or a new stadium two, with fewer seats during the building season. A new stadium, or a renamed one, is yours to name.
+- High school stays as it is: five facilities paid from the program fund. Pro stadiums stay the owner's.
+
 ## Call sheet filters and short play names
 
 Built November 22, 2026, because scheme plays and the game plan made the call sheet long to scroll through, most of all with a screen reader.
@@ -1567,6 +1735,10 @@ Built December 2026. See Milestone 10 near the top.
 
 Built December 2026. See Milestone 11 near the top.
 
+### Milestones 12 to 15: the new interface, the season around the games, recruits and the draft pipeline, and the coach's life
+
+Designed December 9, 2026, from player feedback, not built yet. See Milestones 12 to 15 near the top.
+
 ## Saves
 
 - A career is one save. It saves on the device after every snap and every menu choice, like Gridiron Duel.
@@ -1631,6 +1803,8 @@ How it's built (step 5):
 - Difficulty: Normal only to start.
 - Schemes (Milestone 7): a coach can change schemes at any point, but the new scheme's plays have to be installed before it gives any benefit. Three plays of its own for each scheme in high school, a fourth in college and a fifth in the pros. No option offense in the pros. Exhibition teams know their scheme plays at solid.
 - The game plan (Milestone 8): up to 4 featured plays and calls a side, by how much film was studied, worth +0.06 each when called. A skipped plan keeps last week's; before the first game, the staff features the plays the team knows best. Breaking a tendency earns no edge of its own.
+
+- Player feedback (December 2026, Milestones 12 to 15): the interface first; the skill tree replaces perks; houses and cars with things to do at home; college stadium construction and any facility pitched to the athletic director. Podcasts, talk shows, social media and line-by-line athletic department budgets left out for now.
 
 ## Open questions
 
