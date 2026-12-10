@@ -3,11 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+// In the iPhone app, the screen never zooms. The app's web view turns pinching off the moment a zoom starts,
+// so any zoom (a stray pinch, a text box getting focus) used to leave the screen stuck zoomed in with no way
+// back. iOS's own Zoom (Settings, Accessibility) still works. The website keeps pinch to zoom.
+(function () {
+  var C = window.Capacitor;
+  if (!(C && C.isNativePlatform && C.isNativePlatform())) return;
+  var LOCK = "width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";
+  var meta = document.querySelector('meta[name="viewport"]');
+  meta.setAttribute("content", LOCK);
+  // If the screen ever does end up zoomed, put it back
+  function unzoom() {
+    var v = window.visualViewport;
+    if (v && v.scale > 1.01) { meta.setAttribute("content", LOCK.replace("initial-scale=1", "initial-scale=1.0001")); setTimeout(function () { meta.setAttribute("content", LOCK); }, 0); }
+  }
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () { setTimeout(unzoom, 50); });
+  document.addEventListener("focusout", function () { setTimeout(unzoom, 100); });
+  window.__unzoom = unzoom;
+})();
+</script>
 <title>Friday to Sunday</title>
 <meta name="description" content="Friday to Sunday: a football coaching career from a small-town high school to college and the pros. Call every play, run practice and build the program. Screen reader friendly.">
 <meta name="theme-color" content="#EBEFEA">
-<link rel="stylesheet" href="fonts/fonts.css?v=20261209b">
-<link rel="stylesheet" href="style.css?v=20261209b">
+<link rel="stylesheet" href="fonts/fonts.css?v=20261209c">
+<link rel="stylesheet" href="style.css?v=20261209c">
 </head>
 <body>
 <div class="wrap" id="app"></div>
@@ -38,73 +58,73 @@ window.addEventListener("error", function (e) {
 });
 </script>
 <!-- Plain scripts, loaded in order. Each file's top-level names are shared with the files after it. -->
-<script src="js/util.js?v=20261209b"></script>
-<script src="js/data.js?v=20261209b"></script>
-<script src="js/rules.js?v=20261209b"></script>
-<script src="js/players.js?v=20261209b"></script>
-<script src="js/team.js?v=20261209b"></script>
-<script src="js/coach.js?v=20261209b"></script>
-<script src="js/fatigue.js?v=20261209b"></script>
-<script src="js/engine.js?v=20261209b"></script>
-<script src="js/sim.js?v=20261209b"></script>
-<script src="js/ai.js?v=20261209b"></script>
-<script src="js/schemes.js?v=20261209b"></script>
-<script src="js/gameplan.js?v=20261209b"></script>
-<script src="js/practice.js?v=20261209b"></script>
-<script src="js/season.js?v=20261209b"></script>
-<script src="js/career.js?v=20261209b"></script>
-<script src="js/years.js?v=20261209b"></script>
-<script src="js/program.js?v=20261209b"></script>
-<script src="js/jobs.js?v=20261209b"></script>
-<script src="js/money.js?v=20261209b"></script>
-<script src="js/recruit.js?v=20261209b"></script>
-<script src="js/names.js?v=20261209b"></script>
-<script src="js/cworld.js?v=20261209b"></script>
-<script src="js/cyear.js?v=20261209b"></script>
-<script src="js/crecruit.js?v=20261209b"></script>
-<script src="js/cportal.js?v=20261209b"></script>
-<script src="js/cjobs.js?v=20261209b"></script>
-<script src="js/pworld.js?v=20261209b"></script>
-<script src="js/coord.js?v=20261209b"></script>
-<script src="js/pcap.js?v=20261209b"></script>
-<script src="js/pdraft.js?v=20261209b"></script>
-<script src="js/pfa.js?v=20261209b"></script>
-<script src="js/ptrade.js?v=20261209b"></script>
-<script src="js/store.js?v=20261209b"></script>
-<script src="js/cloud.js?v=20261209b"></script>
-<script src="js/legacy.js?v=20261209b"></script>
-<script src="js/rivals.js?v=20261209b"></script>
-<script src="js/hist.js?v=20261209b"></script>
-<script src="js/god.js?v=20261209b"></script>
-<script src="js/media.js?v=20261209b"></script>
-<script src="js/scout14.js?v=20261209b"></script>
-<script src="js/life15.js?v=20261209b"></script>
-<script src="js/sound.js?v=20261209b"></script>
-<script src="js/ui_game.js?v=20261209b"></script>
-<script src="js/ui_depth.js?v=20261209b"></script>
-<script src="js/ui_practice.js?v=20261209b"></script>
-<script src="js/ui_season.js?v=20261209b"></script>
-<script src="js/ui_career.js?v=20261209b"></script>
-<script src="js/ui_offseason.js?v=20261209b"></script>
-<script src="js/ui_jobs.js?v=20261209b"></script>
-<script src="js/ui_coord.js?v=20261209b"></script>
-<script src="js/ui_money.js?v=20261209b"></script>
-<script src="js/ui_college.js?v=20261209b"></script>
-<script src="js/ui_pros.js?v=20261209b"></script>
-<script src="js/ui_draft.js?v=20261209b"></script>
-<script src="js/ui_fa.js?v=20261209b"></script>
-<script src="js/ui_trade.js?v=20261209b"></script>
-<script src="js/ui_board.js?v=20261209b"></script>
-<script src="js/ui_names.js?v=20261209b"></script>
-<script src="js/ui_schemes.js?v=20261209b"></script>
-<script src="js/ui_plan.js?v=20261209b"></script>
-<script src="js/ui_legacy.js?v=20261209b"></script>
-<script src="js/ui_hist.js?v=20261209b"></script>
-<script src="js/ui_sched.js?v=20261209b"></script>
-<script src="js/ui_god.js?v=20261209b"></script>
-<script src="js/ui_media.js?v=20261209b"></script>
-<script src="js/ui_life.js?v=20261209b"></script>
-<script src="js/ui_tabs.js?v=20261209b"></script>
-<script src="js/ui.js?v=20261209b"></script>
+<script src="js/util.js?v=20261209c"></script>
+<script src="js/data.js?v=20261209c"></script>
+<script src="js/rules.js?v=20261209c"></script>
+<script src="js/players.js?v=20261209c"></script>
+<script src="js/team.js?v=20261209c"></script>
+<script src="js/coach.js?v=20261209c"></script>
+<script src="js/fatigue.js?v=20261209c"></script>
+<script src="js/engine.js?v=20261209c"></script>
+<script src="js/sim.js?v=20261209c"></script>
+<script src="js/ai.js?v=20261209c"></script>
+<script src="js/schemes.js?v=20261209c"></script>
+<script src="js/gameplan.js?v=20261209c"></script>
+<script src="js/practice.js?v=20261209c"></script>
+<script src="js/season.js?v=20261209c"></script>
+<script src="js/career.js?v=20261209c"></script>
+<script src="js/years.js?v=20261209c"></script>
+<script src="js/program.js?v=20261209c"></script>
+<script src="js/jobs.js?v=20261209c"></script>
+<script src="js/money.js?v=20261209c"></script>
+<script src="js/recruit.js?v=20261209c"></script>
+<script src="js/names.js?v=20261209c"></script>
+<script src="js/cworld.js?v=20261209c"></script>
+<script src="js/cyear.js?v=20261209c"></script>
+<script src="js/crecruit.js?v=20261209c"></script>
+<script src="js/cportal.js?v=20261209c"></script>
+<script src="js/cjobs.js?v=20261209c"></script>
+<script src="js/pworld.js?v=20261209c"></script>
+<script src="js/coord.js?v=20261209c"></script>
+<script src="js/pcap.js?v=20261209c"></script>
+<script src="js/pdraft.js?v=20261209c"></script>
+<script src="js/pfa.js?v=20261209c"></script>
+<script src="js/ptrade.js?v=20261209c"></script>
+<script src="js/store.js?v=20261209c"></script>
+<script src="js/cloud.js?v=20261209c"></script>
+<script src="js/legacy.js?v=20261209c"></script>
+<script src="js/rivals.js?v=20261209c"></script>
+<script src="js/hist.js?v=20261209c"></script>
+<script src="js/god.js?v=20261209c"></script>
+<script src="js/media.js?v=20261209c"></script>
+<script src="js/scout14.js?v=20261209c"></script>
+<script src="js/life15.js?v=20261209c"></script>
+<script src="js/sound.js?v=20261209c"></script>
+<script src="js/ui_game.js?v=20261209c"></script>
+<script src="js/ui_depth.js?v=20261209c"></script>
+<script src="js/ui_practice.js?v=20261209c"></script>
+<script src="js/ui_season.js?v=20261209c"></script>
+<script src="js/ui_career.js?v=20261209c"></script>
+<script src="js/ui_offseason.js?v=20261209c"></script>
+<script src="js/ui_jobs.js?v=20261209c"></script>
+<script src="js/ui_coord.js?v=20261209c"></script>
+<script src="js/ui_money.js?v=20261209c"></script>
+<script src="js/ui_college.js?v=20261209c"></script>
+<script src="js/ui_pros.js?v=20261209c"></script>
+<script src="js/ui_draft.js?v=20261209c"></script>
+<script src="js/ui_fa.js?v=20261209c"></script>
+<script src="js/ui_trade.js?v=20261209c"></script>
+<script src="js/ui_board.js?v=20261209c"></script>
+<script src="js/ui_names.js?v=20261209c"></script>
+<script src="js/ui_schemes.js?v=20261209c"></script>
+<script src="js/ui_plan.js?v=20261209c"></script>
+<script src="js/ui_legacy.js?v=20261209c"></script>
+<script src="js/ui_hist.js?v=20261209c"></script>
+<script src="js/ui_sched.js?v=20261209c"></script>
+<script src="js/ui_god.js?v=20261209c"></script>
+<script src="js/ui_media.js?v=20261209c"></script>
+<script src="js/ui_life.js?v=20261209c"></script>
+<script src="js/ui_tabs.js?v=20261209c"></script>
+<script src="js/ui.js?v=20261209c"></script>
 </body>
 </html>

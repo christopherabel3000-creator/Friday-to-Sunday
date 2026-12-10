@@ -655,6 +655,8 @@ function render() {
   const warn = saveTrouble() ? `<section class="panel savewarn"><h2 class="h2small">Your game isn't saving</h2><p>This device couldn't save your game, so leaving or reloading the page would lose what you've done since the last save that worked. Make a save code or a cloud save now.</p><button class="btn" data-a="saves">Cloud saves and save codes</button></section>` : "";
   app.innerHTML = top + warn + (APP.screen === "game" && !helpOpen && S && S.teams ? keyPanel() + drivePanel() : "") + view() + (APP.screen === "game" && !helpOpen ? vExtras() : "") + (tabsOn() ? tabBar() : "");
   paintAccent();
+  // (the iPhone app never stays zoomed in: index.html)
+  if (typeof window !== "undefined" && window.__unzoom) window.__unzoom();
   placeFocus(app, key, prev);
 }
 

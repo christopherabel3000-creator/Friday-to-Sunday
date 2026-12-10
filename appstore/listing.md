@@ -121,7 +121,7 @@ The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption
 
 ## Version 1.6: What's New (4,000 characters)
 
-A new look, from player feedback.
+A new look, from player feedback, and a fix: the screen no longer gets stuck zoomed in.
 - Five tabs along the bottom of the screen: Home, Schedule, Roster, Building and Career. Each tab remembers where you were.
 - A yellow Sim This Week button right under your team's name on Home, with anything that needs you and last week's news below it.
 - Your school's colors throughout, kept easy to read.
