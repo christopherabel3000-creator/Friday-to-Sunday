@@ -179,12 +179,18 @@ function plain(g, extra) {
 {
   const sb = load(), g = sb.__get;
   const t0 = Date.now();
-  g(`SEASON = newColSeason(4242, 2026)`);
+  g(`SEASON = newColSeason(4243, 2026)`);
   const ms = Date.now() - t0;
   const n = g(`(() => { const o = {}; Object.values(SEASON.schools).forEach(s => { o[s.cls] = (o[s.cls] || 0) + 1; }); return o; })()`);
-  ok(n.P4 === 68 && n.G5 === 68 && n.FCS === 128 && n.D2 === 164 && n.D3 === 244, `five levels sized like real college football: ${JSON.stringify(n)}`);
-  ok(g("SEASON.confs.length") === 63 && g(`Object.values(SEASON.schools).filter(s => !s.conf).map(s => s.cls).sort().join()`) === "G5,G5,P4", "63 conferences, one power independent and two other FBS independents");
-  ok(g(`new Set(Object.values(SEASON.schools).map(s => s.town)).size`) === 672 && g(`new Set(SEASON.confs.map(c => c.name)).size`) === 63, "every program and conference has its own name");
+  ok(n.P4 === 68 && n.G5 === 70 && n.FCS === 128 && n.D2 === 160 && n.D3 === 244, `five levels sized like real college football: ${JSON.stringify(n)}`);
+  // (a new world: the 2026 alignment, conference by conference)
+  ok(g("SEASON.lay") === 2 && g("SEASON.confs.length") === 68 && g(`Object.values(SEASON.schools).filter(s => !s.conf).map(s => s.cls).sort().join()`) === "D2,D3,FCS,FCS,G5,P4", "a new world: 68 conferences as in 2026, with Notre Dame, UConn, two FCS, one Division II and one Division III independent");
+  ok(g(`COL_ORDER.map(c => SEASON.confs.filter(k => k.cls === c).map(k => k.ids.length).join(",")).join(" | ")`) === "17,18,16,16 | 14,10,13,10,8,14 | 13,13,8,6,9,8,8,10,11,10,10,12,8 | 15,14,13,12,11,10,10,10,10,10,9,9,8,8,7,3 | 12,11,10,10,10,10,9,9,9,9,8,8,8,8,8,8,8,8,8,8,8,8,8,8,7,7,6,6,6", "every conference sized as in 2026");
+  ok(g("SEASON.confs.filter(c => c.nopo).map(c => c.cls + c.ids.length).join()") === "FCS8", "the Ivy League's slot sits out the FCS playoff");
+  // (a world from before keeps its layout for good)
+  const old = JSON.parse(g("JSON.stringify((() => { const w = newColSeason(SEASON.world, SEASON.year, null, 1); return { lay: w.lay, n: w.confs.length, ind: Object.values(w.schools).filter(s => !s.conf).length, next: newColSeason(w.world, w.year + 1, Object.assign({}, w, { lay: undefined })).lay }; })())"));
+  ok(old.lay === 1 && old.n === 63 && old.ind === 3 && old.next === 1, "an older world keeps the original layout: 63 conferences, and a season after a save without a layout stays on it");
+  ok(g(`new Set(Object.values(SEASON.schools).map(s => s.town)).size`) === 670 && g(`new Set(SEASON.confs.map(c => c.name)).size`) === 68, "every program and conference has its own name");
   ok(ms < 1500, `the college world is built quickly (${ms} ms)`);
   const lv = g(`(() => { const o = {}; COL_CLASSES.forEach(c => { const l = Object.values(SEASON.schools).filter(s => s.cls === c); o[c] = Math.round(l.reduce((t, s) => t + (s.rating.off + s.rating.def) / 2, 0) / l.length); }); return o; })()`);
   ok(lv.D3 < lv.D2 && lv.D2 < lv.FCS && lv.FCS < lv.G5 && lv.G5 < lv.P4 && lv.D3 >= 45 && lv.P4 <= 74, `each level's starters a step above the last: ${JSON.stringify(lv)}`);
@@ -193,22 +199,22 @@ function plain(g, extra) {
     const ids = Object.keys(SEASON.schools), cross = SEASON.weeks.slice(0, 12).flatMap(w => w.games).filter(gm => divOf(SEASON.schools[gm.h]) !== divOf(SEASON.schools[gm.a]));
     return { dup: dup.length, min: Math.min(...ids.map(id => games[id] || 0)), max: Math.max(...ids.map(id => games[id] || 0)), confMax: Math.max(...ids.map(id => conf[id] || 0)),
       bigConf: SEASON.confs.filter(c => c.ids.length >= 10).every(c => c.ids.every(id => conf[id] === 9 || (c.ids.length % 2 && conf[id] === 8))), smallConf: SEASON.confs.filter(c => c.ids.length <= 9).every(c => c.ids.every(id => conf[id] === c.ids.length - 1)),
-      buy: cross.length, buyOk: cross.every(gm => SEASON.schools[gm.h].cls === "P4" && SEASON.schools[gm.a].cls === "FCS") }; })()`);
+      buy: cross.length, buyOk: cross.every(gm => (SEASON.schools[gm.h].cls === "P4" || !SEASON.schools[gm.h].conf) && SEASON.schools[gm.a].cls === "FCS") }; })()`);
   ok(sch.dup === 0 && sch.min >= 10 && sch.max === 12, `nobody plays twice in a week, and everyone plays 10 to 12 games (${sch.min} to ${sch.max})`);
   ok(sch.bigConf && sch.smallConf, "9 conference games in a conference of 10 or more (8 now and then in an odd-sized one), every other member in a smaller one");
-  ok(sch.buyOk, `games across divisions are power programs hosting FCS programs (${sch.buy})`);
+  ok(sch.buyOk, `games across divisions are power programs or FBS independents hosting FCS programs (${sch.buy})`);
   // A whole season on paper
   const t1 = Date.now(), res = g("colSeasonOnPaper()"), ms2 = Date.now() - t1;
   ok(DIV_IDS_OK(res), "every division crowns a champion");
   function DIV_IDS_OK(r) { return ["FBS", "FCS", "D2", "D3"].every(d => !!r.champs[d]); }
   ok(ms2 < 1500, `the season plays out on paper quickly (${ms2} ms)`);
   const post = g(`(() => { const P = SEASON.post, champ = c => confChamp(c.id); return { sizes: DIV_IDS.map(d => P[d].seeds.length), p4: SEASON.confs.filter(c => c.cls === "P4").every(c => P.FBS.seeds.includes(champ(c))),
-    g5: (() => { const ranks = colRanks(COL_TITLE_WEEK); return P.FBS.seeds.includes(Object.keys(SEASON.schools).filter(id => SEASON.schools[id].cls === "G5" && SEASON.schools[id].conf).sort((a, b) => ranks[a] - ranks[b])[0]); })(), fcs: SEASON.confs.filter(c => c.cls === "FCS").every(c => P.FCS.seeds.includes(champ(c))),
+    g5: (() => { const ranks = colRanks(COL_TITLE_WEEK); return P.FBS.seeds.includes(Object.keys(SEASON.schools).filter(id => SEASON.schools[id].cls === "G5" && SEASON.schools[id].conf).sort((a, b) => ranks[a] - ranks[b])[0]); })(), fcs: SEASON.confs.filter(c => c.cls === "FCS" && !c.nopo).every(c => P.FCS.seeds.includes(champ(c))),
     titles: SEASON.weeks[12].games.length, titleConfs: SEASON.confs.filter(c => COL_LEVELS[c.cls].title && c.ids.length >= 8).length,
     bowls: SEASON.weeks[14].games.filter(gm => gm.bowl && !gm.post), byes: P.FBS.rounds[0].length, finals: DIV_IDS.map(d => SEASON.weeks.flatMap(w => w.games).filter(gm => gm.post === d && gm.title).length) }; })()`);
   ok(post.sizes.join() === "12,24,28,32", `the playoffs: FBS 12, FCS 24, Division II 28, Division III 32 (${post.sizes.join(", ")})`);
   // (the 2026 format, Milestone 10: the best-ranked team from the rest of FBS, champion or not)
-  ok(post.p4 && post.g5 && post.fcs, "the four power conference champions and the best-ranked team from the rest of FBS are in, and every FCS champion");
+  ok(post.p4 && post.g5 && post.fcs, "the four power conference champions and the best-ranked team from the rest of FBS are in, and every FCS champion but the Ivy League's");
   ok(post.byes === 4, "in the 12-team playoff, the top four skip the first round");
   ok(post.titles === post.titleConfs && post.titles >= 8, `FBS conferences play title games in week 13 (${post.titles})`);
   ok(post.bowls.length >= 20 && post.bowls.every(gm => gm.neutral && /Bowl$/.test(gm.bowl)), `bowls for the rest of FBS (${post.bowls.length})`);
@@ -252,7 +258,7 @@ function plain(g, extra) {
 // ---- Step 3: college players and the college year ----
 {
   const sb = load(), g = sb.__get;
-  g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); newCareer("Pat", "Reyes", "qb", "bal", "bal"); SEASON = newColSeason(99, 2026); colTakeOver(SEASON.confs[1].ids[2]); APP.screen = "season";`);
+  g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); newCareer("Pat", "Reyes", "qb", "bal", "bal"); SEASON = newColSeason(99, 2026); colTakeOver(SEASON.confs[2].ids[5]); APP.screen = "season";`);
   // Redshirts and early departures, unit by unit
   ok(g(`yearName({ yr: 13 })`) === "fifth-year senior" && g(`yearName({ yr: 10 })`) === "sophomore", "five years: freshman to fifth-year senior");
   const early = g(`(() => { const mk = (o, yr, rs) => { const p = genPlayer(dice(5), { id: "z", arch: "runner", yr, level: 60 }); for (const a in p.r) p.r[a] = o; p.rs = rs; return p; }; let n = 0, m = 0, k = 0;
@@ -285,7 +291,7 @@ function plain(g, extra) {
 {
   const sb = load(), g = sb.__get;
   g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); CAREER = null; newCareer("Pat", "Ruiz", "qb", "bal", "bal"); newSeason(506, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[4]);`);
-  ok(g("OTHER && OTHER.lvl") === "col" && g("Object.keys(OTHER.schools).length") === 672, "a high school career comes with its college world");
+  ok(g("OTHER && OTHER.lvl") === "col" && g("Object.keys(OTHER.schools).length") === 670, "a high school career comes with its college world");
   g(`(() => { const s = mySchool(), p = s.players.filter(p => p.yr === 12 && p.pos !== "K" && p.pos !== "P")[0]; for (const a in p.r) p.r[a] = Math.min(99, p.r[a] + 40); p.pot = 99; p.gr = 90; p.tag = "star"; })()`);
   g(`simSeason(); act("offseason")`);
   const st = g(`(() => { const p = mySchool().players.find(p => p.tag === "star"); return p.sign != null ? [p.sign, OTHER.schools[p.sign] ? (OTHER.schools[p.sign].joined || []).some(q => q.first === p.first && q.last === p.last && q.yr === 9 && q.from === 2027) : false] : null; })()`);

@@ -132,6 +132,7 @@ A new look, from player feedback, and a fix: the screen no longer gets stuck zoo
 - A skill tree in place of perks, with seven branches to build your own coaching style. If you had perks, you get all that XP back to spend.
 - Negotiate your contracts: salary, years, buyout and incentives.
 - Your life off the field: your money, homes from an apartment to a mansion, cars, team dinners and booster parties.
+- New college worlds line up with real college football in 2026: every conference the size of the real one, 670 programs in 68 conferences, and the Ivy League sits out the FCS playoffs. Your careers and saved worlds keep the conferences they have.
 - College coaches can pitch new facilities and stadium upgrades to the athletic director, funded by donors.
 
 ## Version 1.5: What's New (4,000 characters)

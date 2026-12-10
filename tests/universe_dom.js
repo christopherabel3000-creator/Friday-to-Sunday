@@ -91,7 +91,7 @@ async function newCoach(p, first, last, age, world) {
   ok(p.w.eval("APP.screen") === "pickany" && focused(p.d) && /Pick your first job/.test(focused(p.d).textContent), "start anywhere: focus on the screen's heading");
   checkScreen(p, "pick anywhere");
   tap(p, "palv", "col"); tap(p, "pacl", "P4"); tap(p, "pacf", "k0");
-  ok(focused(p.d) && focused(p.d).id === "pahead" && p.d.querySelectorAll('[data-a="takeany"]').length === 18, "a conference's programs, focus on its heading");
+  ok(focused(p.d) && focused(p.d).id === "pahead" && p.d.querySelectorAll('[data-a="takeany"]').length === 17, "a conference's programs, focus on its heading");
   checkScreen(p, "pick anywhere, a conference");
   tap(p, "takeany", "c0"); await settle();
   ok(p.w.eval("APP.screen") === "season" && p.w.eval("SEASON.myId") === "c0" && /Camp/.test(p.d.body.textContent), "the job: a power program's camp");
@@ -114,7 +114,7 @@ async function newCoach(p, first, last, age, world) {
   // The names screen: the template, a list, rivalries and realignment
   tap(p, "gohome"); tap(p, "names"); tap(p, "nmtab", "share");
   tap(p, "nmtmpl", "col"); await settle(); await settle();
-  ok(/^# Friday to Sunday names template/.test(copied) && copied.split("\n").filter(l => l.startsWith("school c")).length === 672, "copying the college template puts it on the clipboard");
+  ok(/^# Friday to Sunday names template/.test(copied) && copied.split("\n").filter(l => l.startsWith("school c")).length === 670, "copying the college template puts it on the clipboard");
   ok(focused(p.d) && focused(p.d).id === "nmmsg" && /template is copied/.test(focused(p.d).textContent) && p.d.getElementById("nmtmplout"), "and says so, with the template in a box too");
   checkScreen(p, "names, share");
   type(p, "nmin", "school c0: Lakeshore Tech / Herons / LTU / prestige 90 / color Navy\nrivalry c0 c1: The Big One\nsomething else");

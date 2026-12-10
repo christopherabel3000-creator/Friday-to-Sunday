@@ -157,7 +157,7 @@ function upgradeSave(s) {
     if (w.cls === "1A") w.cls = null;
   });
   // Version 11: the college world, built from the state's seed for the season's year
-  if (se6 && se6.schools && se6.lvl !== "col" && !s.other) s.other = newColSeason(se6.world, se6.year);
+  if (se6 && se6.schools && se6.lvl !== "col" && !s.other) s.other = newColSeason(se6.world, se6.year, null, 1);
   // Version 13: five years of eligibility for every college player, and no redshirts. A player who
   // had used his redshirt year moves up a class, and the classes on paper are a fifth of a roster.
   [s.season, s.other].forEach(w => {

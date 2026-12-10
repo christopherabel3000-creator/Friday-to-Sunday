@@ -198,7 +198,7 @@ const gameLevel = () => SEASON && (SEASON.lvl === "col" || SEASON.lvl === "pro")
 const PRESEASON_WEEKS = 3;
 const thisYear = () => new Date().getFullYear();
 // (a career in one of your worlds gives its seed, and a district picked at random: Milestone 9)
-function newSeason(seed, year, homeD) {
+function newSeason(seed, year, homeD, lay) {
   seed = seed == null ? newSeed() : seed;
   year = year || thisYear();
   const g = dice(seed ^ 0x5eed), d0 = g.i(1, DISTRICTS), district = homeD >= 1 && homeD <= DISTRICTS ? homeD : d0;
@@ -211,7 +211,7 @@ function newSeason(seed, year, homeD) {
   setExpectations();
   // The college world, from the same seed (cworld.js), the pro league (pworld.js), and the names
   // you've chosen (names.js)
-  OTHER = newColSeason(seed, year);
+  OTHER = newColSeason(seed, year, null, lay || NEW_LAYOUT);
   THIRD = newProSeason(seed, year);
   nameWorld(SEASON);
   return SEASON;

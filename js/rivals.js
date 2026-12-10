@@ -7,20 +7,20 @@
 /* ---------- The shape of each world ---------- */
 // The same in every career: college ids in order of level and conference (cworld.js genColWorld), high
 // school ids by class, district and school (season.js), pro teams four to a division (pworld.js)
-let COL_BASE = null;
-function colBase() {
-  if (COL_BASE) return COL_BASE;
+const COL_BASE = {};
+function colBase(lay) {
+  lay = COL_LAYOUTS[lay] ? lay : 1;
+  if (COL_BASE[lay]) return COL_BASE[lay];
   const conf = {}, cls = {}, confs = [], indep = {};
   let n = 0, ci = 0;
   COL_ORDER.forEach(c => {
-    const L = COL_LEVELS[c];
-    L.confs.concat(L.indep ? [-L.indep] : []).forEach(size => {
+    colSizes(c, lay).forEach(size => {
       const k = size < 0 ? null : { id: `k${ci++}`, cls: c, ids: [] };
       if (k) confs.push(k);
       for (let j = 0; j < Math.abs(size); j++) { const id = `c${n++}`; conf[id] = k ? k.id : ""; cls[id] = c; if (k) k.ids.push(id); else (indep[c] = indep[c] || []).push(id); }
     });
   });
-  return (COL_BASE = { conf, cls, confs, indep });
+  return (COL_BASE[lay] = { conf, cls, confs, indep });
 }
 // A high school's class, district and place from its id: "4Ad3s5" is 4A, District 3, school 5
 function hsParts(id) { const m = /^(\dA)?d(\d+)s(\d+)$/.exec(String(id)); return m ? { cls: m[1] || "1A", d: +m[2], k: +m[3] } : null; }
@@ -44,7 +44,7 @@ const RV_MAX = 2;
 // pair up across conferences at their level. Pros: two pairs in each division. [{ a, b, nm }]
 const RV_GEN = new Map();
 function rvGenerated(lv, seed) {
-  const key = `${lv}:${seed}`;
+  const lay = lv === "col" ? colLayFor(seed) : 0, key = `${lv}:${seed}:${lay}`;
   if (RV_GEN.has(key)) return RV_GEN.get(key);
   const out = [], pair = (a, b) => out.push({ a, b });
   if (lv === "hs") {
@@ -55,7 +55,7 @@ function rvGenerated(lv, seed) {
       A.forEach((id, k) => pair(id, sh[k]));
     }));
   } else if (lv === "col") {
-    const base = colBase(), pool = {};
+    const base = colBase(lay), pool = {};
     base.confs.forEach(c => {
       const sh = dice(hashSeed(`${seed}:${c.id}:rivals`)).shuffle(c.ids);
       for (let k = 0; k + 1 < sh.length; k += 2) pair(sh[k], sh[k + 1]);

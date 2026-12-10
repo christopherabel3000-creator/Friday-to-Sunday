@@ -87,12 +87,12 @@ function makeCoachNow() {
   // The world: one of yours, or a brand-new one saved as a world of its own. Its names are the ones in
   // play, and the career starts in a district picked at random.
   if (!worldsRead) readWorlds();
-  const W = (d.world && d.world !== "new" && worldById(d.world)) || addWorld({ name: nextWorldName(), seed: newSeed(), names: {} });
+  const W = (d.world && d.world !== "new" && worldById(d.world)) || addWorld({ name: nextWorldName(), seed: newSeed(), names: {}, lay: NEW_LAYOUT });
   CAREER.world = W.id;
   NAMES = normNames(W.names);
   try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch (e) { /* best-effort */ }
   APP.coachDraft = null;
-  newSeason(W.seed, null, 1 + Math.floor(Math.random() * DISTRICTS));
+  newSeason(W.seed, null, 1 + Math.floor(Math.random() * DISTRICTS), W.lay || 1);
   nameAll();
   CAREER.coach.born = SEASON.year - age;
   return true;

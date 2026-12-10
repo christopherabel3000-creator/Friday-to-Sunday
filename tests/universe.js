@@ -19,9 +19,9 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
   const t = g(`namesTemplate("all")`), lines = t.split("\n");
   ok(lines.length > 1700 && /^# Friday to Sunday names template/.test(lines[0]), `the whole template: every slot in the world (${lines.length} lines)`);
   ok(/school c0: .+ \/ .+ \/ [A-Z0-9&]+ \/ prestige \d+ \/ color \w/.test(t) && /school d1s1: /.test(t) && /school 6Ad8s8: /.test(t) && /school p31: /.test(t), "every school: name, mascot, abbreviation, prestige and color, high school, college and pro");
-  ok(/# Power conference 1: .+ \(k0\), 18 programs/.test(t) && /# Class 3A, District 2/.test(t) && /division pd7: /.test(t) && /league bowl: Sunday Bowl/.test(t) && /bowl Lone Pine Bowl: /.test(t), "notes say what each block is, and the conferences, divisions, bowls and the league are in it");
-  ok((t.match(/^rivalry /gm) || []).length === 544 && /rivalry \w+ \w+: the \w+ [\w ]+ {2}# /.test(t), "every rivalry, with the two schools' names in a note");
-  ok(g(`namesTemplate("hs")`).split("\n").filter(l => l.startsWith("school")).length === 384 && g(`namesTemplate("col")`).split("\n").filter(l => l.startsWith("school")).length === 672 && g(`namesTemplate("pro")`).split("\n").filter(l => l.startsWith("school")).length === 32, "by part: 384 high schools, 672 colleges, 32 pro teams");
+  ok(/# Power conference 1: .+ \(k0\), 17 programs/.test(t) && /# Class 3A, District 2/.test(t) && /division pd7: /.test(t) && /league bowl: Sunday Bowl/.test(t) && /bowl Lone Pine Bowl: /.test(t), "notes say what each block is, and the conferences, divisions, bowls and the league are in it");
+  ok((t.match(/^rivalry /gm) || []).length === 543 && /rivalry \w+ \w+: the \w+ [\w ]+ {2}# /.test(t), "every rivalry, with the two schools' names in a note");
+  ok(g(`namesTemplate("hs")`).split("\n").filter(l => l.startsWith("school")).length === 384 && g(`namesTemplate("col")`).split("\n").filter(l => l.startsWith("school")).length === 670 && g(`namesTemplate("pro")`).split("\n").filter(l => l.startsWith("school")).length === 32, "by part: 384 high schools, 670 colleges, 32 pro teams");
   const r0 = g(`namesLoad(${JSON.stringify(t)})`);
   ok(r0.n > 1700 && r0.bad.length === 0 && g("namesCount()") === 0, "loading the template back unchanged reads every line and changes nothing");
   const trad0 = g("OTHER.schools.c0.trad"), lvl0 = g("OTHER.schools.c0.level"), off0 = g("OTHER.schools.c0.rating.off"), abbr1 = g("OTHER.schools.c1.abbr");
@@ -83,7 +83,7 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
 {
   const { g } = fresh();
   startHS(g, 777);
-  ok(g(`rvList("hs", SEASON.world).pairs.length`) === 192 && g(`rvList("col", SEASON.world).pairs.length`) === 336 && g(`rvList("pro", SEASON.world).pairs.length`) === 16, "rivalries from the seed: every high school, college pairs in and across conferences, two pairs in each pro division");
+  ok(g(`rvList("hs", SEASON.world).pairs.length`) === 192 && g(`rvList("col", SEASON.world).pairs.length`) === 335 && g(`rvList("pro", SEASON.world).pairs.length`) === 16, "rivalries from the seed: every high school, college pairs in and across conferences, two pairs in each pro division");
   ok(g(`SEASON.weeks[0].games.every(gm => rvPairIn(SEASON, gm.h, gm.a))`), "high school rivals meet in week 1");
   ok(g(`paperSchedule("4A")[0].games.every(gm => rvPairIn(SEASON, gm.h, gm.a))`), "in every class");
   const confLast = g(`(() => { const W = OTHER; const bad = []; rvList("col", W.world).pairs.forEach(r => { const a = W.schools[r.a], b = W.schools[r.b]; if (!a.conf || a.conf !== b.conf) return; const n = W.confs.find(c => c.id === a.conf).ids.length; const wk = W.weeks.find(w => w.games.some(gm => (gm.h === r.a && gm.a === r.b) || (gm.h === r.b && gm.a === r.a))); if (!wk || wk.n !== 12) bad.push(r.a); }); return bad.length; })()`);
@@ -100,7 +100,7 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
   ok(g("SEASON.phase") === "over", "the season is played out");
   g(`act("offseason")`);
   ok(!g("SEASON.histErr") && !g("OTHER.histErr") && !g("THIRD.histErr"), `the season goes in every world's history without an error (${g("SEASON.histErr") || g("OTHER.histErr") || g("THIRD.histErr") || ""})`);
-  ok(g("Object.keys(SEASON.hist.p).length") === 384 && g("Object.keys(OTHER.hist.p).length") === 672 && g("Object.keys(THIRD.hist.p).length") === 32, "every program's season is in the books");
+  ok(g("Object.keys(SEASON.hist.p).length") === 384 && g("Object.keys(OTHER.hist.p).length") === 670 && g("Object.keys(THIRD.hist.p).length") === 32, "every program's season is in the books");
   const me = g("SEASON.myId"), P = g(`SEASON.hist.p["${me}"]`), r = g(`SEASON.results["${me}"]`);
   ok(P.w === r.w && P.l === r.l && P.s.length === 1 && P.s[0][0] === 2026 && P.co.length === 1 && P.co[0][0] === "Pat Ruiz" && P.co[0][6] === 1, "your program: its record, the season's line, and you as its coach");
   const champ = g("SEASON.champs['1A']");
@@ -118,8 +118,8 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
   g(`(() => { const M = SEASON.market; if (M && !M.done) { M.done = true; M.stage = "done"; } })()`); g(`act("nextyear")`);
   ok(g("SEASON.year") === 2027 && g("OTHER.year") === 2027, "the next season");
   ok(g("OTHER.schools.c3.conf") === c140conf && g("OTHER.schools.c140.conf") === c3conf && g("OTHER.schools.c3.cls") === "FCS" && g("OTHER.schools.c140.cls") === "P4", "the swap took effect: conference and level");
-  ok(g("OTHER.confs.every(c => c.ids.every(id => OTHER.schools[id].conf === c.id))") && g("OTHER.confs[0].ids.length") === 18 && g(`OTHER.confs[0].ids.includes("c140") && !OTHER.confs[0].ids.includes("c3")`), "every conference keeps its size");
-  ok(g(`SEASON.hist.p["${me}"].s.length`) === 1 && g("OTHER.hist === OTHER.hist && Object.keys(OTHER.hist.p).length") === 672, "the history carries into the new season");
+  ok(g("OTHER.confs.every(c => c.ids.every(id => OTHER.schools[id].conf === c.id))") && g("OTHER.confs[0].ids.length") === 17 && g(`OTHER.confs[0].ids.includes("c140") && !OTHER.confs[0].ids.includes("c3")`), "every conference keeps its size");
+  ok(g(`SEASON.hist.p["${me}"].s.length`) === 1 && g("OTHER.hist === OTHER.hist && Object.keys(OTHER.hist.p).length") === 670, "the history carries into the new season");
   const lv = g(`rosterAt(OTHER.schools.c3, OTHER.year).players.length`);
   ok(lv > 60, `a program that moved down keeps the roster it had (${lv} players)`);
   g(`undoSwap(0)`);

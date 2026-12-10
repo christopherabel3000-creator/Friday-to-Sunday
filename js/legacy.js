@@ -33,7 +33,7 @@ function readWorlds() {
   try { ls = localStorage.getItem(WORLDS_KEY); } catch (e) { /* none */ }
   try {
     const d = JSON.parse(newerSave(ls, idbLoaded.worlds) || "null");
-    WORLDS = d && Array.isArray(d.list) ? d.list.filter(w => w && w.id && typeof w.seed === "number").map(w => ({ id: String(w.id), name: cleanWorldName(w.name) || "World", seed: w.seed >>> 0, names: normNames(w.names), at: w.at || 0 })) : [];
+    WORLDS = d && Array.isArray(d.list) ? d.list.filter(w => w && w.id && typeof w.seed === "number").map(w => ({ id: String(w.id), name: cleanWorldName(w.name) || "World", seed: w.seed >>> 0, names: normNames(w.names), at: w.at || 0, lay: w.lay === 2 ? 2 : 1 })) : [];
   } catch (e) { WORLDS = []; }
   worldsRead = true;
 }
@@ -41,7 +41,8 @@ function storeWorlds() {
   try { storeText(WORLDS_KEY, JSON.stringify({ at: Date.now(), list: WORLDS })); } catch (e) { /* best-effort */ }
 }
 function addWorld(w) {
-  const W = { id: w.id && !worldById(w.id) ? w.id : newWorldId(), name: uniqueWorldName(cleanWorldName(w.name) || nextWorldName()), seed: w.seed >>> 0, names: normNames(w.names), at: Date.now() };
+  // (its college layout: 1 unless it says otherwise, cworld.js COL_LAYOUTS)
+  const W = { id: w.id && !worldById(w.id) ? w.id : newWorldId(), name: uniqueWorldName(cleanWorldName(w.name) || nextWorldName()), seed: w.seed >>> 0, names: normNames(w.names), at: Date.now(), lay: w.lay === 2 ? 2 : 1 };
   WORLDS.push(W);
   storeWorlds();
   return W;
@@ -50,7 +51,7 @@ function addWorld(w) {
 const careerSeed = () => { const w = [SEASON, OTHER, THIRD].find(x => x && x.world != null); return w ? w.world : null; };
 const curWorld = () => (CAREER && CAREER.world ? worldById(CAREER.world) : null);
 // What a save carries of its world, so a save code brings it along
-const worldInfo = () => { const W = curWorld(); return W ? { id: W.id, name: W.name, seed: W.seed } : null; };
+const worldInfo = () => { const W = curWorld(); return W ? { id: W.id, name: W.name, seed: W.seed, lay: W.lay || 1 } : null; };
 // Two names lists in one: the first one's names win, and the second fills in what it doesn't have
 // (rivalry names go together the same way; swaps come from the first list, or the second if it has none)
 function mergeNames(a, b) {
@@ -72,10 +73,10 @@ function settleWorld(saveNames, saveWorld) {
     return;
   }
   let W = CAREER.world ? worldById(CAREER.world) : null;
-  if (!W && saveWorld && saveWorld.id) W = worldById(saveWorld.id) || addWorld({ id: saveWorld.id, name: saveWorld.name, seed: saveWorld.seed, names: saveNames });
+  if (!W && saveWorld && saveWorld.id) W = worldById(saveWorld.id) || addWorld({ id: saveWorld.id, name: saveWorld.name, seed: saveWorld.seed, names: saveNames, lay: saveWorld.lay || colLayFor(saveWorld.seed) });
   if (!W) {
     const seed = careerSeed();
-    W = (seed != null && WORLDS.find(w => w.seed === seed)) || addWorld({ name: WORLDS.length ? nextWorldName() : "My world", seed: seed != null ? seed : newSeed(), names: mergeNames(NAMES, saveNames) });
+    W = (seed != null && WORLDS.find(w => w.seed === seed)) || addWorld({ name: WORLDS.length ? nextWorldName() : "My world", seed: seed != null ? seed : newSeed(), names: mergeNames(NAMES, saveNames), lay: seed != null ? colLayFor(seed) : 1 });
   }
   CAREER.world = W.id;
   NAMES = mergeNames(W.names, saveNames);
@@ -115,7 +116,7 @@ function deleteWorld(id) {
 }
 // A world as a code: FTW1Z. and the world gzipped, in base64 (FTW1. without compression), like a save code
 const WORLD_HEAD = "FTW1.", WORLD_HEAD_Z = "FTW1Z.";
-const worldData = W => ({ fts: "world", v: 1, id: W.id, name: W.name, seed: W.seed, names: W.names });
+const worldData = W => ({ fts: "world", v: 1, id: W.id, name: W.name, seed: W.seed, names: W.names, lay: W.lay || 1 });
 async function encodeWorld(W) {
   const bytes = new TextEncoder().encode(JSON.stringify(worldData(W)));
   if (typeof CompressionStream === "function") {
@@ -140,7 +141,7 @@ async function decodeWorld(text) {
 }
 function checkWorld(d) {
   if (!d || d.fts !== "world" || d.v !== 1 || typeof d.seed !== "number") return { err: "That isn't a Friday to Sunday world." };
-  return { world: { id: typeof d.id === "string" && /^[a-z0-9]{2,20}$/.test(d.id) ? d.id : null, name: cleanWorldName(d.name) || "Shared world", seed: d.seed >>> 0, names: normNames(d.names) } };
+  return { world: { id: typeof d.id === "string" && /^[a-z0-9]{2,20}$/.test(d.id) ? d.id : null, name: cleanWorldName(d.name) || "Shared world", seed: d.seed >>> 0, names: normNames(d.names), lay: d.lay === 2 ? 2 : 1 } };
 }
 // Loads a world: a new one is added; one you have already (the same world, by its id) takes the
 // loaded names, keeping any of yours it doesn't have. Returns { msg, id }.

@@ -6,15 +6,40 @@
 "use strict";
 
 /* ---------- The levels ---------- */
-// Sized like real college football in 2026. Conference sizes add up to each level's programs; the
-// power conferences have one independent and the rest of FBS two.
 const COL_LEVELS = {
-  P4: { name: "Power conferences", short: "power conference", div: "FBS", confs: [18, 17, 16, 16], indep: 1, tier: 1, title: true },
-  G5: { name: "The rest of FBS", short: "FBS", div: "FBS", confs: [14, 13, 12, 11, 9, 7], indep: 2, tier: 2, title: true },
-  FCS: { name: "FCS", short: "FCS", div: "FCS", confs: [12, 11, 11, 10, 10, 10, 10, 10, 9, 9, 9, 9, 8], indep: 0, tier: 2, title: false },
-  D2: { name: "Division II", short: "Division II", div: "D2", confs: [14, 13, 13, 12, 12, 12, 12, 12, 11, 11, 11, 11, 10, 10], indep: 0, tier: 3, title: false },
-  D3: { name: "Division III", short: "Division III", div: "D3", confs: [11, 11, 11, 11, 10, 10, 10, 10, 10, 10, 10, 10, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8], indep: 0, tier: 3, title: false }
+  P4: { name: "Power conferences", short: "power conference", div: "FBS", tier: 1, title: true },
+  G5: { name: "The rest of FBS", short: "FBS", div: "FBS", tier: 2, title: true },
+  FCS: { name: "FCS", short: "FCS", div: "FCS", tier: 2, title: false },
+  D2: { name: "Division II", short: "Division II", div: "D2", tier: 3, title: false },
+  D3: { name: "Division III", short: "Division III", div: "D3", tier: 3, title: false }
 };
+// Each level's conference sizes, in order, and its independents. Layout 1 is every world made before
+// December 10, 2026, sized like 2026 college football but not conference by conference; it stays as it
+// is forever, so those careers, saved worlds and names lists keep working. Layout 2, for every new world,
+// is the real 2026 alignment conference by conference (ACC, Big Ten, Big 12, SEC and Notre Dame; the
+// American, Conference USA, the MAC, the Mountain West, the Pac-12, the Sun Belt and UConn; and so on
+// down to Division III), so a names list of the real schools fits it slot for slot. A world's layout
+// is W.lay on its college season and its saved world (1 when missing).
+const COL_LAYOUTS = {
+  1: { P4: [[18, 17, 16, 16], 1], G5: [[14, 13, 12, 11, 9, 7], 2], FCS: [[12, 11, 11, 10, 10, 10, 10, 10, 9, 9, 9, 9, 8], 0],
+    D2: [[14, 13, 13, 12, 12, 12, 12, 12, 11, 11, 11, 11, 10, 10], 0], D3: [[11, 11, 11, 11, 10, 10, 10, 10, 10, 10, 10, 10, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8], 0] },
+  2: { P4: [[17, 18, 16, 16], 1], G5: [[14, 10, 13, 10, 8, 14], 1], FCS: [[13, 13, 8, 6, 9, 8, 8, 10, 11, 10, 10, 12, 8], 2],
+    D2: [[15, 14, 13, 12, 11, 10, 10, 10, 10, 10, 9, 9, 8, 8, 7, 3], 1], D3: [[12, 11, 10, 10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 6, 6, 6], 1] }
+};
+const NEW_LAYOUT = 2;
+// Conferences that don't play in their division's playoff, by layout, level and place: the Ivy League
+const NO_PLAYOFF = { 2: { FCS: [2] } };
+const colSizes = (cls, lay) => { const x = (COL_LAYOUTS[lay] || COL_LAYOUTS[1])[cls]; return x[0].concat(x[1] ? [-x[1]] : []); };
+// The layout of the college world being built (BUILD_LAY, while newColSeason runs), or of the world
+// with this seed: the one in play, else your saved world; a brand-new one gets the new layout
+let BUILD_LAY = 0;
+function colLayFor(seed) {
+  if (BUILD_LAY) return BUILD_LAY;
+  const W = [SEASON, OTHER, THIRD].find(x => x && x.lvl === "col" && x.world === seed);
+  if (W) return W.lay || 1;
+  const R = typeof WORLDS !== "undefined" && Array.isArray(WORLDS) ? WORLDS.find(w => w.seed === seed) : null;
+  return R ? R.lay || 1 : NEW_LAYOUT;
+}
 const COL_ORDER = ["P4", "G5", "FCS", "D2", "D3"];
 // The divisions that crown a champion: FBS (the power conferences and the rest), the FCS, Division II
 // and Division III, each with its own playoff
@@ -41,6 +66,9 @@ const CONF_A = ["Heartland", "Tallgrass", "Bluestem", "Ironwood", "Riverbend", "
   "North Woods", "Saltwater", "Cedar Valley", "Oak Savanna", "Upper Delta", "Bitterroot", "Sagebrush", "Thunder Basin", "Chisholm Trail", "Lone Star Plains",
   "Bluewater", "Maple Valley", "Big Bend", "Palmetto Coast", "Orchard Valley", "Copper Country", "Hill Country", "Mesa", "Cascade Valley", "Sand Hills",
   "Smoky Valley", "Gold Coast", "Wheatland"];
+// More for the 2026 layout's 64 conferences below the power four (layout 1 keeps the list above alone,
+// so its worlds keep their names)
+const CONF_A2 = ["Driftless", "Flint Hills", "Shoreline", "Black Hills", "Piedmont", "Sawtooth", "Riverlands", "Pocono"];
 const CONF_B = ["Conference", "Athletic Conference", "League", "Athletic Association", "Football Conference", "Intercollegiate Conference"];
 const POWER_CONFS = ["Continental Conference", "Union Athletic Conference", "Frontier Conference", "Coast-to-Coast Conference"];
 const BOWLS = ["Lone Pine", "Riverboat", "Ironhorse", "Harvest Moon", "Copper Canyon", "Lighthouse", "Prairie Wind", "Timberline", "Bluewater", "Sandstone", "Redbud",
@@ -54,16 +82,18 @@ const CFP_SITES = ["Lighthouse Bowl", "Harvest Moon Bowl", "Copper Canyon Bowl",
 // conf (conference id, or "" for an independent), trad, seed, level (the ability of a typical junior
 // there), coach, rating { off, def, c }, bon { o, d } (how far its starters stand above its classes),
 // classes { year: { n, lv } }, enroll, bst and fac (money.js)
-function genColWorld(seed, year) {
+function genColWorld(seed, year, lay) {
   const g = dice(hashSeed(`${seed}:college`)), towns = new Set(), names = new Set(), schools = {}, confs = [];
   let n = 0, ci = 0;
-  const confNames = g.shuffle(CONF_A);
+  const confNames = g.shuffle(lay >= 2 ? CONF_A.concat(CONF_A2) : CONF_A);
+  // (in the 2026 layout, a name too long for the names list takes a shorter ending)
+  const confName = (a, b) => lay >= 2 && (a + " " + b).length > NAME_LEN ? `${a} ${b.split(" ").pop()}` : `${a} ${b}`;
   COL_ORDER.forEach(cls => {
-    const L = COL_LEVELS[cls], forms = COL_FORMS[cls];
-    const sizes = L.confs.concat(L.indep ? [-L.indep] : []);
+    const forms = COL_FORMS[cls], sizes = colSizes(cls, lay), nop = ((NO_PLAYOFF[lay] || {})[cls]) || [];
     sizes.forEach((size, k) => {
       const indep = size < 0, count = Math.abs(size);
-      const conf = indep ? null : { id: `k${ci}`, name: cls === "P4" ? POWER_CONFS[k] : `${confNames[ci % confNames.length]} ${g.pick(CONF_B)}`, cls, ids: [] };
+      const conf = indep ? null : { id: `k${ci}`, name: cls === "P4" ? POWER_CONFS[k] : confName(confNames[ci % confNames.length], g.pick(CONF_B)), cls, ids: [] };
+      if (conf && nop.includes(k)) conf.nopo = 1;
       if (conf) { confs.push(conf); ci++; }
       const used = new Set();
       for (let j = 0; j < count; j++) {
@@ -147,13 +177,17 @@ function makeColSchedule(se, g, fixed) {
   // program left over may host an FCS program.
   for (let w = 1; w <= COL_REG; w++) {
     const free = id => !busy[w].has(id);
+    // A program hosting an FCS program still free; FBS independents get first call, since in conference
+    // weeks they have nobody else to play (an FBS program hosts)
+    const buy = ids => { const fcs = g.shuffle(Object.keys(se.schools).filter(id => se.schools[id].cls === "FCS" && free(id)));
+      ids.forEach(id => { const o = fcs.find(x => free(x) && !met.has(key(id, x))); if (o) { add(w, id, o, false); const gm = weeks[w - 1].games[weeks[w - 1].games.length - 1]; if (gm.h !== id) { gm.a = gm.h; gm.h = id; } } }); };
     DIV_IDS.forEach(dv => {
       const pool = g.shuffle(Object.keys(se.schools).filter(id => divOf(se.schools[id]) === dv && free(id)));
       pairUp(pool, (a, b) => se.schools[a].conf && se.schools[a].conf === se.schools[b].conf || met.has(key(a, b)), (a, b) => add(w, a, b, false));
+      if (dv === "FBS") buy(Object.keys(se.schools).filter(id => divOf(se.schools[id]) === "FBS" && !se.schools[id].conf && free(id)));
     });
     // Buy games: power programs still free this week host FCS programs still free
-    const p4 = Object.keys(se.schools).filter(id => se.schools[id].cls === "P4" && free(id)), fcs = g.shuffle(Object.keys(se.schools).filter(id => se.schools[id].cls === "FCS" && free(id)));
-    p4.forEach(id => { const o = fcs.find(x => free(x) && !met.has(key(id, x))); if (o) { add(w, id, o, false); const gm = weeks[w - 1].games[weeks[w - 1].games.length - 1]; if (gm.h !== id) { gm.a = gm.h; gm.h = id; } } });
+    buy(Object.keys(se.schools).filter(id => se.schools[id].cls === "P4" && free(id)));
   }
   return weeks;
 }
@@ -316,8 +350,10 @@ function colPostseason() {
   const champs = {};
   SEASON.confs.forEach(c => { champs[c.id] = confChamp(c.id); });
   DIV_IDS.forEach(dv => {
-    const D = DIVS[dv], all = byRank(Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === dv));
-    const cc = SEASON.confs.filter(c => D.levels.includes(c.cls));
+    // (a conference that sits out the playoff, like the Ivy League, sends nobody)
+    const out = new Set(SEASON.confs.filter(c => c.nopo).flatMap(c => c.ids));
+    const D = DIVS[dv], all = byRank(Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === dv && !out.has(id)));
+    const cc = SEASON.confs.filter(c => D.levels.includes(c.cls) && !c.nopo);
     let auto;
     // The 2026 format (Milestone 10): the four power conference champions, the best-ranked team from
     // the other FBS conferences (a conference title no longer needed), and a power independent in the top 12
@@ -376,9 +412,15 @@ function colSeasonOnPaper() {
 }
 
 /* ---------- A college season ---------- */
-function newColSeason(seed, year, prev) {
-  const w = prev ? { schools: prev.schools, confs: prev.confs } : genColWorld(seed, year), g = dice(hashSeed(`${seed}:${year}:colsched`));
-  const se = { v: 1, lvl: "col", seed: hashSeed(`${seed}:${year}:col`), world: seed, year, year0: prev ? prev.year0 : year, myId: prev ? prev.myId : null,
+function newColSeason(seed, year, prev, lay) {
+  lay = prev ? prev.lay || 1 : lay || NEW_LAYOUT;
+  const keep = BUILD_LAY;
+  BUILD_LAY = lay;
+  try { return newColSeasonIn(seed, year, prev, lay); } finally { BUILD_LAY = keep; }
+}
+function newColSeasonIn(seed, year, prev, lay) {
+  const w = prev ? { schools: prev.schools, confs: prev.confs } : genColWorld(seed, year, lay), g = dice(hashSeed(`${seed}:${year}:colsched`));
+  const se = { v: 1, lvl: "col", lay, seed: hashSeed(`${seed}:${year}:col`), world: seed, year, year0: prev ? prev.year0 : year, myId: prev ? prev.myId : null,
     schools: w.schools, confs: w.confs, weeks: null, week: 1, phase: "regular", camp: 0, pre: PRESEASON_WEEKS, post: null, champion: null,
     rot: "normal", depthMode: "always", nextDepth: null, stats: {}, news: {}, plan: newPlan(), practice: null, cpuWeek: -PRESEASON_WEEKS, film: null, injLog: {},
     history: prev ? prev.history : [], hist: prev ? prev.hist : undefined, summer: newSummer(), halls: null, cls: null, fiveYears: true,

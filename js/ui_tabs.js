@@ -177,7 +177,8 @@ function hsPicture() {
 function colPicture() {
   const s = mySchool(), me = s.id, dv = APP.topDiv && DIVS[APP.topDiv] ? APP.topDiv : divOf(s), D = DIVS[dv], upTo = Math.min(weeksDone(), COL_REG);
   const ranks = colRanks(upTo), byRank = ids => ids.slice().sort((a, b) => ranks[a] - ranks[b]), list = arr => `<ol class="hlist">${arr.map(x => `<li>${x}</li>`).join("")}</ol>`;
-  const all = byRank(Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === dv)), confs = SEASON.confs.filter(c => D.levels.includes(c.cls));
+  const out = new Set(SEASON.confs.filter(c => c.nopo).flatMap(c => c.ids));
+  const all = byRank(Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === dv && !out.has(id))), confs = SEASON.confs.filter(c => D.levels.includes(c.cls) && !c.nopo);
   const champ = c => upTo ? confStandings(c.id, upTo)[0].id : byRank(c.ids)[0];
   let auto;
   if (dv === "FBS") {
@@ -192,7 +193,7 @@ function colPicture() {
   for (let k = 0; k < slots.length; k += 2) { const a = slots[k], b = slots[k + 1]; if (a && b) { const hi = seedOf(a) < seedOf(b) ? a : b; games.push(`${team(hi === a ? b : a)} at ${team(hi)}`); } else byes.push(team(a || b)); }
   const names = ["First round"].concat(P >= 32 ? ["Second round"] : [], P >= 16 ? ["Quarterfinals"] : [], ["Semifinals", "Final"]);
   const i = slots.indexOf(me), rec = colRecord(me, upTo);
-  const you = dv !== divOf(s) ? [] : i < 0 ? [`You'd be out: No. ${ranks[me]} in the ${D.name} rankings.${dv === "FBS" ? ` Six wins make a team bowl eligible; you have ${rec.w}.` : ""}`]
+  const you = dv !== divOf(s) ? [] : out.has(me) ? ["Your conference doesn't play in the playoffs."] : i < 0 ? [`You'd be out: No. ${ranks[me]} in the ${D.name} rankings.${dv === "FBS" ? ` Six wins make a team bowl eligible; you have ${rec.w}.` : ""}`]
     : [`You'd be the No. ${seedOf(me)} seed${seeds.indexOf(me) < auto.length && auto.includes(me) ? ", in on a conference title" : ""}.`].concat(pathLines(slots, i, names, names, team));
   return `${pictureHead(`${SEASON.year} · ${upTo ? `Through ${weekName(upTo).toLowerCase()}` : "Preseason"}`, `If the ${D.name} field were picked today: ${D.field} teams${dv === "FBS" ? ", the four power conference champions, the best-ranked team from the other FBS conferences, and the best-ranked teams left" : ", the conference champions and the best-ranked teams left"}. A conference leader stands in for its champion.`)}
     <div style="display:grid;gap:6px" role="group" aria-label="Division"><span class="eyebrow" aria-hidden="true">Division</span><div class="seg">
