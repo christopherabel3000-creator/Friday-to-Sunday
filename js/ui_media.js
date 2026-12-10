@@ -5,12 +5,16 @@
 const mList = (arr, ol) => `<${ol ? "ol" : "ul"} class="hlist">${arr.map(x => `<li>${esc(x)}</li>`).join("")}</${ol ? "ol" : "ul"}>`;
 
 /* ---------- Home: the press conference, the week's events, the scrimmage ---------- */
+// What you just said, shown in the panel (not only read out), so an answer visibly does something.
+// After the last question it stays up as the wrap-up until your next tap anywhere else (act, ui.js).
+let pcLast = null;
 function pressPanel() {
-  const P = pressNow(), q = P && P.qs.find(x => !x.a);
-  if (!q) return "";
-  const k = pcKind(P.kind);
+  const P = pressNow(), q = P && P.qs.find(x => !x.a), said = pcLast ? `<p id="pcsaid" tabindex="-1">${esc(`You: ${pcLast}`)}</p>` : "";
+  if (!q) return pcLast ? `<section class="panel"><h3>Press conference</h3>${said}</section>` : "";
+  const k = pcKind(P.kind), i = P.qs.indexOf(q);
   return `<section class="panel"><h3>${P.kind === "intro" ? "Your introductory press conference" : "Press conference"}</h3>
-    <p id="pcq">${esc(`${reporter()} asks: ${q.q}`)}</p>
+    ${said}<p class="muted">${esc(`Question ${i + 1} of ${P.qs.length}`)}</p>
+    <p id="pcq" tabindex="-1">${esc(`${reporter()} asks: ${q.q}`)}</p>
     ${PC_TONES.map(([t, nm]) => `<button class="btn ghost" data-a="pcans" data-v="${t}">${esc(`${nm}: ${PC_SAY[t][k]}`)}</button>`).join("")}
     <div class="choices"><button class="btn ghost" data-a="pcskip">Skip it</button><button class="btn ghost" data-a="presstoggle">Turn off press conferences</button></div></section>`;
 }
@@ -116,7 +120,7 @@ const playerAwardsHtml = p => (p.aw || []).length ? `<section class="panel"><h3>
 function mediaAct(a, ds) {
   switch (a) {
     case "polls": case "awards": case "news": if (SEASON && SEASON.myId) { APP.screen = a; scrollTop(); } return true;
-    case "pcans": { const t = answerPress(ds.v); if (t) { announce(t); focusNext = SEASON.press ? { id: "pcq" } : null; } return true; }
+    case "pcans": { const t = answerPress(ds.v); if (t) { pcLast = t; announce(t); focusNext = { id: SEASON.press ? "pcq" : "pcsaid" }; } return true; }
     case "pcskip": if (SEASON) { SEASON.press = null; announce("You skipped the press conference."); } return true;
     case "presstoggle": if (CAREER) { CAREER.noPress = !CAREER.noPress; if (CAREER.noPress && SEASON) SEASON.press = null; announce(CAREER.noPress ? "Press conferences are off. Turn them back on from the Career tab." : "Press conferences are on."); } return true;
     case "senstart": if (hsSeason()) { SEASON.senStart = senStartOn() ? null : SEASON.year; announce(senStartOn() ? "Your seniors will start on senior night." : "The usual lineup on senior night."); } return true;

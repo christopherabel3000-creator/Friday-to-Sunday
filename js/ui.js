@@ -757,6 +757,7 @@ function actFailed(a, e) {
 function act(a, ds) {
   ds = ds || {};
   const pre = preSnap(a);
+  if (a !== "pcans") pcLast = null;
   if (a === "mute") { Sound.toggle(); render(); return; }
   // The help screen sits on top of whatever is going on; it never touches the game itself
   if (a === "help") { helpOpen = !helpOpen; render(); scrollTop(); return; }

@@ -1345,6 +1345,7 @@ Built overnight December 9, 2026. Christopher asked for 13, 14 and 15 to be fini
 - After each of your games, and when you take a new job: two or three questions, three answers each (confident, humble, or deflecting).
 - What answers do: small and short-lived. Your players' Motivation for the next game, booster enthusiasm, recruits' interest, and job security when you're on the hot seat. A bold promise that comes true helps; one that doesn't, hurts.
 - Skip it and nothing happens. A setting turns them off.
+- The panel numbers its questions (Question 1 of 2) and shows what you just said and what it did, so every answer visibly lands; after the last one your reply stays up as the wrap-up until your next tap.
 
 ## Milestone 14: recruits and the draft pipeline
 

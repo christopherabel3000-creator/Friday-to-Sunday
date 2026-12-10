@@ -748,6 +748,20 @@ function checkScreen(page, label) {
   ok(cloudData["fridayToSundaySaves/" + key].gone === true && ev6("APP.cloud") === null && !btn(d6, "clouddelete") && focused(d6) === d6.getElementById("savemsg"), "then deletes it, reads that out, and the button goes");
   ok(p6.errors.length === 0 && p7.errors.length === 0, "no script errors with saves: " + p6.errors.concat(p7.errors).slice(0, 2).join(" | "));
 
+  // ---- The press conference: every answer shows what you said, and the last leaves a wrap-up ----
+  {
+    const pp = await openPage(), dp = pp.d, evp = x => pp.w.eval(x), pc = () => (dp.getElementById("pcq") || {}).textContent || "";
+    evp(`newCareer("Kim", "Lee", "qb", "bal", "bal"); newSeason(611, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[1]); APP.screen = "season"; render();`);
+    ok(/Question 1 of 2/.test(dp.body.textContent) && /What do you bring/.test(pc()), "the introductory press conference opens on its first question");
+    tap(pp, "pcans", "humble");
+    ok(/Question 2 of 2/.test(dp.body.textContent) && /What should the fans expect/.test(pc()) && /You: "I'm here to work/.test(dp.getElementById("pcsaid").textContent) && focused(dp) === dp.getElementById("pcq"), "the first answer shows your reply and moves on to the second question");
+    tap(pp, "pcans", "deflect");
+    ok(!btn(dp, "pcans") && /We'll see in the fall\..*That's the press conference/.test(dp.getElementById("pcsaid").textContent) && focused(dp) === dp.getElementById("pcsaid"), "the last answer leaves your reply on screen, with focus on it");
+    tap(pp, "news");
+    ok(!dp.getElementById("pcsaid"), "the wrap-up goes away on the next tap");
+    ok(pp.errors.length === 0, "no script errors in the press conference: " + pp.errors.slice(0, 2).join(" | "));
+  }
+
   // ---- Key moments ----
   const p8 = await openPage(), d8 = p8.d, w8 = p8.w, ev8 = x => w8.eval(x);
   ev8(`newCareer("Kim", "Lee", "qb", "bal", "bal"); newSeason(611, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[1]); simCamp(); APP.screen = "season"; render();`);
