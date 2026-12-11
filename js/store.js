@@ -117,6 +117,32 @@ if (typeof document !== "undefined" && document.addEventListener) {
   });
 }
 
+/* ---------- Saving a file for the player (Dec 2026) ---------- */
+// A save file, a world or a names template, as a text file the player keeps. In a browser it downloads.
+// In the iPhone app a download link does nothing, so the file is written to the app's cache folder and
+// handed to iOS's share sheet, where Save to Files picks where it goes (or it can be sent in a message
+// or email). Resolves to "shared" (the sheet was used), "canceled" (closed without saving), "download"
+// (a browser download started) or "failed".
+function nativeShare() {
+  try { const C = typeof window !== "undefined" && window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Share || null; } catch (e) { return null; }
+}
+const isNativeApp = () => !!(nativeFiles() && nativeShare());
+function saveTextFile(name, text) {
+  const fs = nativeFiles(), sh = nativeShare();
+  if (fs && sh) {
+    return fs.writeFile({ path: name, data: text, directory: "CACHE", encoding: "utf8" })
+      .then(r => sh.share({ title: name, url: r.uri }))
+      .then(() => "shared", e => /cancel/i.test(String((e && e.message) || e)) ? "canceled" : "failed");
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" })), a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 20000);
+    return Promise.resolve("download");
+  } catch (e) { return Promise.resolve("failed"); }
+}
+
 // At startup: what IndexedDB holds, read before the game starts (or nothing, after a short wait)
 const idbLoaded = { save: null, backup: null, worlds: null, slots: null };
 function idbLoadAll() {

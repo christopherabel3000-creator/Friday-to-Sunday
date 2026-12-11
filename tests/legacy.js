@@ -34,7 +34,7 @@ function makeCoach(g, F, first, last, age, world) {
     ok(g("CAREER.world") === wid && g("SEASON.world") === g("WORLDS[0].seed") && g("WORLDS.length") === 1, "career 2 starts in the same world");
     ok(g(`colWorld().schools.c0.town`) === "Lakeshore State" && g(`colWorld().schools.c0.town0`) === town, "with the same schools and the world's names");
     ok(/Career 1/.test(g("vCareers()")) && /Coach Pat Ruiz, 41/.test(g("vCareers()")) && /playing now/.test(g("vCareers()")), "the Careers screen lists both");
-    ok(/Careers 1 and 2/.test(g("vWorlds()")) && !/data-a="lgwdel"/.test(g("vWorlds()")), "a world in use says which careers, and can't be deleted");
+    ok(/Careers 1 and 2/.test(g("vCareers()")) && !/data-a="lgwdel"/.test(g("vCareers()")), "a world in use says which careers, and can't be deleted");
     // Switching back to career 1
     let msg = await new Promise(res => g(`switchSlot`)(1, res));
     ok(g("APP.slot") === 1 && g("CAREER.coach.last") === "Ruiz" && /Playing career 1/.test(msg), "switching to career 1 brings it back");

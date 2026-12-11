@@ -79,6 +79,21 @@ const SAVE_KEY = "friday-to-sunday-v1", BACKUP_KEY = "friday-to-sunday-before-lo
     await wait(50);
     ok(g("saveTrouble()"), "when no save works, the game knows (and warns on every screen)");
   }
+  // ---- Saving a file in the iPhone app: written to the cache, then the share sheet (Save to Files) ----
+  {
+    const calls = [];
+    let cancel = false;
+    const Filesystem = { writeFile: o => { calls.push(["write", o.path, o.directory, o.data]); return Promise.resolve({ uri: "file:///cache/" + o.path }); } };
+    const Share = { share: o => { calls.push(["share", o.url]); return cancel ? Promise.reject(new Error("Share canceled")) : Promise.resolve({}); } };
+    const window = { Capacitor: { isNativePlatform: () => true, Plugins: { Filesystem, Share } } };
+    const sb = load({ globals: { window } }), g = sb.__get;
+    const r = await g(`saveTextFile("friday-to-sunday-2026-12-11.txt", "FTS1.abc")`);
+    ok(r === "shared" && calls[0][0] === "write" && calls[0][2] === "CACHE" && calls[0][3] === "FTS1.abc" && calls[1][0] === "share" && calls[1][1] === "file:///cache/friday-to-sunday-2026-12-11.txt", "in the app, a file goes to the share sheet (Save to Files)");
+    cancel = true;
+    ok(await g(`saveTextFile("x.txt", "y")`) === "canceled", "closing the share sheet saves nothing, and says so");
+    const sb2 = load(), g2 = sb2.__get;
+    ok(await g2(`saveTextFile("x.txt", "y")`) === "failed", "with no page to download into (this test), it says it couldn't");
+  }
   console.log(fails ? `${checks - fails}/${checks} checks passed` : `${checks}/${checks} checks passed`);
   process.exit(fails ? 1 : 0);
 })();

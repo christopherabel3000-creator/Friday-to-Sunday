@@ -661,8 +661,8 @@ function vGTeam() {
     <tbody>${rows.map(([l, k]) => `<tr><th scope="row">${l}</th><td>${cell(t[0].st, k)}</td><td>${cell(t[1].st, k)}</td></tr>`).join("")}</tbody></table></div></section>${gtabDone()}`;
 }
 function vGBox() {
-  const any = statPlayers(0).length + statPlayers(1).length;
-  return `${gtabHead("Box score")}<section class="panel">${any ? `<div class="statwrap">${teamStatsHtml(0)}${teamStatsHtml(1)}</div>` : "<p>No stats yet.</p>"}</section>${gtabDone()}`;
+  const html = `${teamStatsHtml(0)}${teamStatsHtml(1)}`;
+  return `${gtabHead("Box score")}<section class="panel">${/<table/.test(html) ? `<div class="statwrap">${html}</div>` : "<p>No stats yet.</p>"}</section>${gtabDone()}`;
 }
 
 /* ---------- The game's footer ---------- */

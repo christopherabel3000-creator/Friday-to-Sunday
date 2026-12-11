@@ -85,16 +85,16 @@ async function newCoach(p, first, last, age, world) {
   ok(p.w.eval("APP.screen") === "pick", "on to the pick");
   tap(p, "takejob", p.w.eval("SEASON.districts[SEASON.district - 1].ids[0]"));
   tap(p, "gohome");
-  ok(/Pat Ruiz, 44/.test(p.d.body.textContent) && btn(p.d, "careers") && btn(p.d, "worlds") && btn(p.d, "coaches"), "the main menu: his age, and careers, worlds and the coaches page");
+  ok(/Pat Ruiz, 44/.test(p.d.body.textContent) && btn(p.d, "careers") && /Careers and worlds/.test(btn(p.d, "careers").textContent) && !btn(p.d, "worlds") && btn(p.d, "coaches"), "the main menu: his age, one Careers and worlds button, and the coaches page");
   // Careers
   tap(p, "careers");
-  ok(focused(p.d) && /Your careers/.test(focused(p.d).textContent), "the Careers screen: focus on its heading");
-  ok(p.d.querySelectorAll("section.panel h3").length === 5 && /Career 1, playing now/.test(p.d.body.textContent), "five slots, the first playing now");
+  ok(focused(p.d) && /Your careers and worlds/.test(focused(p.d).textContent), "Careers and worlds: focus on its heading");
+  ok(btn(p.d, "lgwsel", p.w.eval("WORLDS[0].id")).getAttribute("aria-pressed") === "true" && /Career 1, playing now/.test(p.d.body.textContent) && btn(p.d, "lgnewin", "new"), "the world you're playing is picked, with career 1 in it, and a new world can be started");
   checkScreen(p, "careers");
-  tap(p, "lgnew", "2");
+  tap(p, "lgnewin", p.w.eval("WORLDS[0].id"));
   ok(p.w.eval("APP.screen") === "newcoach" && p.w.eval("APP.slot") === 2, "a new career in slot 2");
   const wid = p.w.eval("WORLDS[0].id");
-  ok(btn(p.d, "lgworldpick", wid) && /World 1/.test(p.d.body.textContent), "it can start in World 1");
+  ok(btn(p.d, "lgworldpick", wid) && btn(p.d, "lgworldpick", wid).getAttribute("aria-pressed") === "true" && /World 1/.test(p.d.body.textContent), "it starts in World 1, the world it was started from");
   await newCoach(p, "Lee", "Moss", 52, wid);
   tap(p, "takejob", p.w.eval("SEASON.districts[SEASON.district - 1].ids[3]"));
   tap(p, "gohome"); tap(p, "careers");
@@ -110,8 +110,8 @@ async function newCoach(p, first, last, age, world) {
   tap(q, "careers"); tap(q, "lgplay", "2"); await settle(); await settle();
   ok(q.w.eval("CAREER.coach.last") === "Moss" && q.w.eval("coachAge(CAREER.coach)") === 52, "and career 2 comes back after the reload");
   // Worlds
-  tap(q, "worlds");
-  ok(focused(q.d) && /Your worlds/.test(focused(q.d).textContent) && /Careers 1 and 2/.test(q.d.body.textContent), "the Worlds screen: which careers use each world");
+  tap(q, "careers");
+  ok(focused(q.d) && /Your careers and worlds/.test(focused(q.d).textContent) && /Careers 1 and 2/.test(q.d.body.textContent) && /2 careers/.test(btn(q.d, "lgwsel", wid).textContent), "the world says which careers use it");
   checkScreen(q, "worlds");
   type(q, `wn-${wid}`, "Home State");
   ok(q.w.eval("WORLDS[0].name") === "Home State", "a world can be renamed");

@@ -154,7 +154,7 @@ function takeWorld(w) {
     return { id: have.id, msg: `Updated ${have.name} with the names in that world: ${plural(namesCountOf(have.names), "name")} now.` };
   }
   const W = addWorld(w);
-  return { id: W.id, msg: `Added ${W.name}, with ${plural(namesCountOf(W.names), "name")}. Start a career in it from the Careers screen.` };
+  return { id: W.id, msg: `Added ${W.name}, with ${plural(namesCountOf(W.names), "name")}. Start a career in it from Careers and worlds.` };
 }
 const namesCountOf = n => ["s", "c", "b", "l", "r"].reduce((t, k) => t + Object.keys((n && n[k]) || {}).length, 0) + ((n && n.x) || []).length;
 

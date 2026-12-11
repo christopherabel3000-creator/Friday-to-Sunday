@@ -285,7 +285,7 @@ function careerLinks() {
   if (!tabsOn()) return "";
   return `<section class="panel"><h3>More</h3>
     <div class="choices"><button class="btn ghost" data-a="history">History</button><button class="btn ghost" data-a="coaches">Coaches page</button></div>
-    <div class="choices"><button class="btn ghost" data-a="careers">Your careers</button><button class="btn ghost" data-a="worlds">Your worlds</button></div>
+    <button class="btn ghost" data-a="careers">Careers and worlds</button>
     <button class="btn ghost" data-a="life">Your money and home</button>
     <div class="choices"><button class="btn ghost" data-a="alumni">Your players in the pros</button><button class="btn ghost" data-a="hof">Hall of Fame</button></div>
     <div class="choices"><button class="btn ghost" data-a="names">Names</button><button class="btn ghost" data-a="saves">Saves</button></div>

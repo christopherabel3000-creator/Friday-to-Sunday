@@ -259,7 +259,7 @@ function vHome() {
     <section class="panel">
       <span class="eyebrow">Careers and worlds</span>
       <p class="muted">Keep up to five careers. Save a world, with your names, to start other careers in it or share it.</p>
-      <div class="choices"><button class="btn ghost" data-a="careers">Your careers</button><button class="btn ghost" data-a="worlds">Your worlds</button>${CAREER ? `<button class="btn ghost" data-a="coaches">Coaches page</button>` : ""}</div>
+      <div class="choices"><button class="btn ghost" data-a="careers">Careers and worlds</button>${CAREER ? `<button class="btn ghost" data-a="coaches">Coaches page</button>` : ""}</div>
     </section>
     ${CAREER ? `<section class="panel">
       <span class="eyebrow">History</span>
@@ -596,8 +596,8 @@ function vHelp() {
       "In the pros, Force a trade makes any trade go through, for your team or between two others, whether or not the other team would take it, at any time of year."
     ]))}
     ${sec("Careers, worlds and retiring", ul([
-      "Keep up to five careers, from Your careers on the main menu. Switching puts the one you're playing away first, so nothing is lost.",
-      "A world is every high school, college and pro team, with the names you've given them. Every career in a world starts with the same schools, and renaming a school renames it for the whole world. Download a world, or copy its code, from Your worlds to keep it or share it, and load one there.",
+      "Keep up to five careers, from Careers and worlds on the main menu: choose a world, then a career in it. Switching puts the one you're playing away first, so nothing is lost.",
+      "A world is every high school, college and pro team, with the names you've given them. Every career in a world starts with the same schools, and renaming a school renames it for the whole world. Download a world, or copy its code, from Careers and worlds to keep it or share it, and load one there. In the iPhone app, a download opens the share sheet: choose Save to Files.",
       "Your coach gets a year older every season. His age never changes his ratings or his jobs.",
       "Retire from your coach's page, any time. The season and the offseason finish first. Then he goes on the coaches page, and the next coach starts at a small 1A high school in the same world, with every school where it stands."
     ]))}

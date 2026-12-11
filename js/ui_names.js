@@ -101,7 +101,7 @@ function vNames() {
     <div class="masthead">
       <p class="eyebrow">Names</p>
       <h2 data-focus tabindex="-1">Rename schools and teams</h2>
-      <p class="muted">Any school, conference, bowl or pro team, and the pro league itself, can have a name you choose, and every school a prestige and a color. The game itself comes with made-up names. Names you type belong to this career's world${curWorld() ? `, ${esc(curWorld().name)}` : ""}: every career in it gets them, and the world can be downloaded from Your worlds on the main menu. Clear a box to go back to the game's name.</p>
+      <p class="muted">Any school, conference, bowl or pro team, and the pro league itself, can have a name you choose, and every school a prestige and a color. The game itself comes with made-up names. Names you type belong to this career's world${curWorld() ? `, ${esc(curWorld().name)}` : ""}: every career in it gets them, and the world can be downloaded from Careers and worlds on the main menu. Clear a box to go back to the game's name.</p>
     </div>
     ${nmMsg ? `<p class="banner" id="nmmsg" tabindex="-1">${esc(nmMsg)}</p>` : ""}
     ${nmBad.length ? `<section class="panel"><h3>Lines the game couldn't read</h3><ul class="hlist">${nmBad.slice(0, 12).map(b => `<li>${esc(`Line ${b.line}: ${b.why}. It reads: ${b.text}`)}</li>`).join("")}</ul>${nmBad.length > 12 ? `<p>${esc(`And ${plural(nmBad.length - 12, "more line")}.`)}</p>` : ""}</section>` : ""}
@@ -196,16 +196,6 @@ function clipText(txt, done) {
   try { if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) p = navigator.clipboard.writeText(txt); } catch (e) { p = null; }
   if (p && p.then) p.then(() => done(true), () => done(false)); else done(false);
 }
-// A file to save: the template as text
-function downloadText(name, txt) {
-  try {
-    const url = URL.createObjectURL(new Blob([txt], { type: "text/plain" })), a = document.createElement("a");
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 20000);
-    return true;
-  } catch (e) { return false; }
-}
 // What loading a list says: how many lines it read, and how many it couldn't
 function namesLoaded(r) {
   nmBad = r.bad;
@@ -266,9 +256,11 @@ function namesAct(a, ds) {
     case "nmtmplfile": {
       const txt = namesTemplate("all"), W = curWorld();
       if (!txt) return true;
-      const ok = downloadText(`friday-to-sunday-template${W ? `-${W.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}` : ""}.txt`, txt);
-      nmMsg = ok ? "The template should be downloading as a text file. Open it here when it's filled in." : "This browser couldn't save a file. Copy the template instead.";
-      focusNext = { id: "nmmsg" }; return true;
+      saveTextFile(`friday-to-sunday-template${W ? `-${W.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}` : ""}.txt`, txt).then(r => {
+        nmMsg = r === "shared" ? "The template is saved as a text file. Open it here when it's filled in." : r === "canceled" ? "No file was saved." : r === "download" ? "The template should be downloading as a text file. Open it here when it's filled in." : "The template file couldn't be made. Copy the template instead.";
+        focusNext = { id: "nmmsg" }; render();
+      });
+      return true;
     }
     case "nmload": { const r = namesLoad(nmImport); namesLoaded(r); if (r.n) { nmImport = ""; save(); } return true; }
     case "nmreset": if (!confirmed("nmreset")) return true; resetNames(); save(); nmMsg = "Back to the game's own names."; nmBad = []; focusNext = { id: "nmmsg" }; return true;

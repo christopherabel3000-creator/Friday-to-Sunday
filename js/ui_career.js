@@ -350,13 +350,12 @@ function copyCode() {
 }
 function saveFile() {
   const put = code => {
-    try {
-      const url = URL.createObjectURL(new Blob([code], { type: "text/plain" })), a = document.createElement("a"), d = new Date();
-      a.href = url; a.download = `friday-to-sunday-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.txt`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 20000);
-      showSaveMsg("Your save file should be downloading. Keep it somewhere safe, and open it here on any device to load your game. If nothing downloads, copy your save code instead.");
-    } catch (e) { showSaveMsg("This browser couldn't save a file. Copy your save code instead."); }
+    const d = new Date(), name = `friday-to-sunday-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.txt`;
+    saveTextFile(name, code).then(r => showSaveMsg(
+      r === "shared" ? "Your save file is saved. Open it here on any device to load your game."
+      : r === "canceled" ? "No file was saved. Tap Save to a file again when you're ready, and choose Save to Files."
+      : r === "download" ? "Your save file should be downloading. Keep it somewhere safe, and open it here on any device to load your game. If nothing downloads, copy your save code instead."
+      : "Your save file couldn't be made. Copy your save code instead."));
   };
   if (codeCache) put(codeCache); else prepCode().then(put, () => showSaveMsg("The save code couldn't be made."));
 }
