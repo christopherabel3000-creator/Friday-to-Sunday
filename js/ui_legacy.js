@@ -119,6 +119,19 @@ function openWorldFile(file) {
   file.text().then(loadWorldText, () => { lgSay("That file couldn't be read."); render(); });
 }
 
+/* ---------- What's new (Dec 2026) ---------- */
+// Every App Store update's notes, newest first (js/changelog.js, made from appstore/listing.md)
+function vChangelog() {
+  return `
+    <div class="masthead">
+      <p class="eyebrow">Updates</p>
+      <h2 data-focus tabindex="-1">What's new</h2>
+      <p class="muted">What each App Store update added, newest first.</p>
+    </div>
+    ${CHANGELOG.map(r => `<section class="panel"><h3>Version ${esc(r.v)}</h3>${r.intro ? `<p>${esc(r.intro)}</p>` : ""}${r.items.length ? `<ul class="hlist">${r.items.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</section>`).join("")}
+    <button class="btn ghost" data-a="back">Back</button>`;
+}
+
 /* ---------- The coaches page ---------- */
 const bgName = k => (BACKGROUNDS[k] ? BACKGROUNDS[k].name : "");
 const titleText = t => `${t.year}, ${t.school}`;
@@ -259,6 +272,7 @@ function legacyAct(a, ds) {
     case "pacf": APP.pa.cf = ds.v; focusNext = { id: "pahead" }; return true;
     case "padv": APP.pa.dv = ds.v; focusNext = { id: "pahead" }; return true;
     case "takeany": if (startAt(ds.v)) { APP.pa = null; APP.screen = "season"; scrollTop(); } return true;
+    case "changelog": if (APP.screen !== "changelog") APP.clBack = APP.screen; APP.screen = "changelog"; scrollTop(); return true;
     case "careers": case "worlds": if (!["careers", "worlds"].includes(APP.screen)) APP.lgBack = APP.screen; readSlots(); if (!worldsRead) readWorlds(); APP.screen = "careers"; APP.lgw = null; lgMsg = ""; worldShown = null; prepWorldCodes(); scrollTop(); return true;
     case "lgwsel": if (worldById(ds.v)) { APP.lgw = ds.v; worldShown = null; focusNext = { id: "lgwhead" }; } return true;
     case "lgnewin": {

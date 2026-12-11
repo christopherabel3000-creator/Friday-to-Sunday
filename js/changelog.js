@@ -1,0 +1,88 @@
+// Friday to Sunday: What's new in each App Store update. Made by scripts/changelog.js from
+// appstore/listing.md; change the notes there and run it again, not this file.
+"use strict";
+const CHANGELOG = [
+ {
+  "v": "1.6",
+  "intro": "A new look, from player feedback, and a fix: the screen no longer gets stuck zoomed in.",
+  "items": [
+   "Five tabs along the bottom of the screen: Home, Schedule, Roster, Building and Career. Each tab remembers where you were.",
+   "A yellow Sim This Week button right under your team's name on Home, with anything that needs you and last week's news below it.",
+   "Your school's colors throughout, kept easy to read.",
+   "The playoff picture all season long: who would be in if the season ended today, and your path to the title. Then the full bracket.",
+   "A cleaner roster: one short line per player, by position, with his spot first and a key stat. The depth chart can set any one position automatically.",
+   "The season around the games: spring practice and a preseason scrimmage in high school, homecoming, senior night and rivalry week, polls, all-star teams and a national player trophy, a news feed, and press conferences after your games.",
+   "Fuller recruits: hometown, size, rankings, potential, personality and academics. Ask your best juniors to stay in school, follow the combine and pro days, read mock drafts, track your former players in the pros, and watch the Hall of Fame.",
+   "A skill tree in place of perks, with seven branches to build your own coaching style. If you had perks, you get all that XP back to spend.",
+   "Negotiate your contracts: salary, years, buyout and incentives.",
+   "Your life off the field: your money, homes from an apartment to a mansion, cars, team dinners and booster parties.",
+   "New college worlds line up with real college football in 2026: every conference the size of the real one, 670 programs in 68 conferences, and the Ivy League sits out the FCS playoffs. Your careers and saved worlds keep the conferences they have.",
+   "College coaches can pitch new facilities and stadium upgrades to the athletic director, funded by donors.",
+   "Game day has its own tabs along the bottom: Game, Play-by-play, Team stats, Box score, and Lineups and subs.",
+   "Your careers and worlds are on one screen: choose a world, then a career in it.",
+   "Save to a file works on iPhone: it opens the share sheet, where Save to Files picks where your save goes. Downloading a world or the names template works the same way.",
+   "The service academies (Army, Navy, Air Force, Coast Guard and Merchant Marine) don't take transfers, as in real life, and only their freshmen and sophomores can leave.",
+   "42 bowl games, as in the real 2026 season, and every bowl is filled each year, with 5-win teams taking the spots 6-win teams leave.",
+   "What's new: this list, for every App Store update, from the main menu and the Career tab."
+  ]
+ },
+ {
+  "v": "1.5",
+  "intro": "Bug fixes.",
+  "items": [
+   "Fixed a crash when opening the game after winning the pro championship: your season summary now opens and celebrates the title.",
+   "If a screen ever can't open when the game starts, the game now opens on your season instead of stopping, so you can keep playing."
+  ]
+ },
+ {
+  "v": "1.4",
+  "intro": "Bug fixes.",
+  "items": [
+   "Fixed a crash when opening the game if it was last closed on the college Top 25 screen and your coach is now in high school or the pros.",
+   "Tapping twice quickly no longer zooms the screen in. Pinch to zoom still works.",
+   "If the game ever can't start, its message now says exactly where the problem is, so reports to the developer can be fixed faster."
+  ]
+ },
+ {
+  "v": "1.3",
+  "intro": "Ideas from players on the Discord, built in.",
+  "items": [
+   "Build your own football universe: on the names screen, Share copies a fill-in template of every school, conference, bowl and rivalry in your world. Fill it in yourself or with an AI chatbot, then paste it back or open it as a file. The game lists any line it couldn't read, and why.",
+   "Prestige and colors for every school. Prestige sets a program's talent, boosters and facilities.",
+   "Rivalries: every school has a rival with its own trophy, and rivals play every year. Name, start or end rivalries.",
+   "Realignment: two college programs can swap conferences, from the next season.",
+   "History: every champion, awards every season, every program's record, titles, coaches and rivalry series, and record books for the programs you coach.",
+   "College coaches pick their own non-conference opponents for next season.",
+   "Start anywhere: begin a career at any high school, college program or pro team, or take the full climb from a 1A school.",
+   "The college playoff follows the 2026 rules.",
+   "God mode, off unless you turn it on: set any player's ratings, any team's prestige and any coach's ratings, sim your game to a win or a loss, pick who wins other games, and force pro trades. For players who like full control; nothing needs it."
+  ]
+ },
+ {
+  "v": "1.2",
+  "intro": "Ideas from players, built in.",
+  "items": [
+   "Your worlds: every career in a world gets the same high schools, colleges and pro teams, with the names you've given them. Download a world or copy its code to keep it or share it with other players.",
+   "Up to five careers at once, from Your careers on the main menu. Switching puts the one you're playing away first.",
+   "Coaches have an age that goes up every season.",
+   "Retire your coach from his page. The next coach starts at a small high school in the same world, and every coach you've had is on the new coaches page.",
+   "Join the Friday to Sunday Discord from the main menu to talk with other players."
+  ]
+ },
+ {
+  "v": "1.1",
+  "intro": "Calling plays is faster and easier to follow.",
+  "items": [
+   "Filters on the call sheet: on offense, All, Game plan, Run or Pass; on defense, All, Game plan, Front, Coverage or Pressure. Your filter stays put from snap to snap.",
+   "A Play descriptions switch shortens each play button to its name, tag and mastery. The setting is remembered on your device.",
+   "The call sheet, audible and game plan sections are now real headings, so VoiceOver users can jump straight to them."
+  ]
+ },
+ {
+  "v": "1.0",
+  "intro": "The first release on the App Store.",
+  "items": [
+   "Coach from a small high school to the pros, calling every play or simming your games."
+  ]
+ }
+];

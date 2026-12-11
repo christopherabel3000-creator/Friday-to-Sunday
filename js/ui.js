@@ -255,6 +255,7 @@ function vHome() {
       <span class="eyebrow">Players</span>
       <p class="muted">Talk about the game with other players, share worlds, and suggest what comes next.</p>
       <div class="choices"><a class="btn ghost" href="${DISCORD_URL}" target="_blank" rel="noopener">Join the Discord</a><a class="btn ghost" href="${CONTACT_URL}" target="_blank" rel="noopener">Send feedback</a></div>
+      <button class="btn ghost" data-a="changelog">What's new in version ${esc(CHANGELOG[0].v)}</button>
     </section>
     <section class="panel">
       <span class="eyebrow">Careers and worlds</span>
@@ -628,7 +629,7 @@ const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
-  careers: vCareers, worlds: vWorlds, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus };
+  careers: vCareers, worlds: vWorlds, changelog: vChangelog, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus };
 // Standings, the top 25, the playoff picture and the bracket (APP.subBack: where they were opened from)
 const SUB_SCREENS = ["standings", "top25", "picture", "bracket", "polls", "awards"];
 // The program's screens: the head coach's, so a coordinator never lands on one
@@ -971,6 +972,7 @@ function act(a, ds) {
       else if (APP.screen === "god") APP.screen = SCREENS[APP.godBack] && !["god", "godres", "roster", "player"].includes(APP.godBack) ? APP.godBack : "home";
       else if (APP.screen === "godres") APP.screen = SCREENS[APP.godResBack] && APP.godResBack !== "godres" ? APP.godResBack : "god";
       else if (APP.screen === "ncsched") APP.screen = SCREENS[APP.ncBack] && APP.ncBack !== "ncsched" ? APP.ncBack : seasonScreen();
+      else if (APP.screen === "changelog") APP.screen = SCREENS[APP.clBack] && APP.clBack !== "changelog" ? APP.clBack : "home";
       else if (APP.screen === "careers" || APP.screen === "worlds") APP.screen = SCREENS[APP.lgBack] && !["careers", "worlds"].includes(APP.lgBack) ? APP.lgBack : "home";
       else if (APP.screen === "coachrec") APP.screen = "coaches";
       else if (APP.screen === "coaches") APP.screen = SCREENS[APP.coachesBack] && !["coaches", "coachrec"].includes(APP.coachesBack) ? APP.coachesBack : "home";
@@ -1071,7 +1073,7 @@ function startScreen() {
   if (sc === "pick") return SEASON && SEASON.phase === "pick" && CAREER && !CAREER.wait ? sc : "home";
   if (sc === "newcoach") return APP.coachDraft ? sc : "home";
   if (sc === "coach") return CAREER && !CAREER.wait ? sc : "home";
-  if (sc === "careers" || sc === "worlds") return sc;
+  if (sc === "careers" || sc === "worlds" || sc === "changelog") return sc;
   if (sc === "history") return CAREER && SEASON ? sc : "home";
   if (sc === "program" || sc === "rbook") return APP.prog && findNamed(APP.prog) ? sc : CAREER && SEASON ? "history" : "home";
   if (sc === "ncsched") return ncOpen() ? sc : season ? seasonScreen() : "home";

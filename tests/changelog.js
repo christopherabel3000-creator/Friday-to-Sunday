@@ -1,0 +1,21 @@
+// What's new: the in-game list of App Store updates matches the store listing's notes, and shows.
+const fs = require("fs"), path = require("path");
+const { load, ROOT } = require("./load.js");
+const { changelogJs } = require("../scripts/changelog.js");
+let checks = 0, fails = 0;
+const ok = (c, msg) => { checks++; if (!c) { fails++; console.log("FAIL: " + msg); } else if (process.env.VERBOSE) console.log("ok: " + msg); };
+const listing = fs.readFileSync(path.join(ROOT, "appstore", "listing.md"), "utf8");
+ok(fs.readFileSync(path.join(ROOT, "js", "changelog.js"), "utf8") === changelogJs(listing), "js/changelog.js matches appstore/listing.md (run node scripts/changelog.js)");
+const pbx = fs.readFileSync(path.join(ROOT, "ios", "App", "App.xcodeproj", "project.pbxproj"), "utf8"), ver = (pbx.match(/MARKETING_VERSION = ([\d.]+);/) || [])[1];
+const sb = load(), g = sb.__get;
+ok(g("CHANGELOG[0].v") === ver && g("CHANGELOG.every((r, i) => !i || CHANGELOG[i - 1].v.localeCompare(r.v, undefined, { numeric: true }) > 0)"), `newest first, starting with the app's version (${ver})`);
+ok(g("CHANGELOG[0].items.length") >= 10 && g("CHANGELOG.some(r => r.v === '1.0')"), "every App Store release, back to 1.0");
+g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition();`);
+ok(/data-a="changelog"/.test(g("vHome()")), "the main menu has What's new");
+g(`act("changelog")`);
+const v = g("vChangelog()");
+ok(g("APP.screen") === "changelog" && /<h2[^>]*>What's new<\/h2>/.test(v.replace(/&#39;/g, "'")) && /<h3>Version 1\.6<\/h3>/.test(v) && /service academies/i.test(v), "What's new lists each version under its own heading");
+g(`act("back")`);
+ok(g("APP.screen") === "home", "and Back goes where it came from");
+console.log(`${checks - fails}/${checks} checks passed`);
+process.exit(fails ? 1 : 0);

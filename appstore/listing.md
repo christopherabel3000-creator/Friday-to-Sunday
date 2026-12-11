@@ -134,6 +134,12 @@ A new look, from player feedback, and a fix: the screen no longer gets stuck zoo
 - Your life off the field: your money, homes from an apartment to a mansion, cars, team dinners and booster parties.
 - New college worlds line up with real college football in 2026: every conference the size of the real one, 670 programs in 68 conferences, and the Ivy League sits out the FCS playoffs. Your careers and saved worlds keep the conferences they have.
 - College coaches can pitch new facilities and stadium upgrades to the athletic director, funded by donors.
+- Game day has its own tabs along the bottom: Game, Play-by-play, Team stats, Box score, and Lineups and subs.
+- Your careers and worlds are on one screen: choose a world, then a career in it.
+- Save to a file works on iPhone: it opens the share sheet, where Save to Files picks where your save goes. Downloading a world or the names template works the same way.
+- The service academies (Army, Navy, Air Force, Coast Guard and Merchant Marine) don't take transfers, as in real life, and only their freshmen and sophomores can leave.
+- 42 bowl games, as in the real 2026 season, and every bowl is filled each year, with 5-win teams taking the spots 6-win teams leave.
+- What's new: this list, for every App Store update, from the main menu and the Career tab.
 
 ## Version 1.5: What's New (4,000 characters)
 
@@ -176,3 +182,8 @@ Calling plays is faster and easier to follow.
 - Filters on the call sheet: on offense, All, Game plan, Run or Pass; on defense, All, Game plan, Front, Coverage or Pressure. Your filter stays put from snap to snap.
 - A Play descriptions switch shortens each play button to its name, tag and mastery. The setting is remembered on your device.
 - The call sheet, audible and game plan sections are now real headings, so VoiceOver users can jump straight to them.
+
+## Version 1.0: What's New (4,000 characters)
+
+The first release on the App Store.
+- Coach from a small high school to the pros, calling every play or simming your games.

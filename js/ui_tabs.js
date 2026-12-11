@@ -18,7 +18,7 @@ const TAB_OF = {
 // The screens a tab can come back to; anything else (one prospect, a trade in the making) opens the
 // tab's first screen instead
 const TAB_KEEP = new Set(["life", "campus", "alumni", "hof", "polls", "awards", "news", "season", "week", "preport", "scout", "schedule", "standings", "bracket", "top25", "picture", "ncsched", "roster", "player", "practice", "install", "schemes", "gameplan",
-  "build", "fund", "halls", "recruits", "board", "portal", "cap", "gm", "dboard", "falist", "coach", "history", "coaches", "names", "careers", "worlds"]);
+  "build", "fund", "halls", "recruits", "board", "portal", "cap", "gm", "dboard", "falist", "coach", "history", "coaches", "names", "careers", "worlds", "changelog"]);
 const TAB_ACCENT = { schedule: "#22407D", build: "#A8501A", career: "#5A3990" };
 // The tab bar shows in a career with a school (or a coordinator's job), on every screen but game day,
 // the sims and the screens before the job
@@ -285,7 +285,7 @@ function careerLinks() {
   if (!tabsOn()) return "";
   return `<section class="panel"><h3>More</h3>
     <div class="choices"><button class="btn ghost" data-a="history">History</button><button class="btn ghost" data-a="coaches">Coaches page</button></div>
-    <button class="btn ghost" data-a="careers">Careers and worlds</button>
+    <div class="choices"><button class="btn ghost" data-a="careers">Careers and worlds</button><button class="btn ghost" data-a="changelog">What's new</button></div>
     <button class="btn ghost" data-a="life">Your money and home</button>
     <div class="choices"><button class="btn ghost" data-a="alumni">Your players in the pros</button><button class="btn ghost" data-a="hof">Hall of Fame</button></div>
     <div class="choices"><button class="btn ghost" data-a="names">Names</button><button class="btn ghost" data-a="saves">Saves</button></div>
