@@ -219,8 +219,10 @@ function plain(g, extra) {
   ok(post.titles === post.titleConfs && post.titles >= 8, `FBS conferences play title games in week 13 (${post.titles})`);
   ok(post.bowls.length >= 20 && post.bowls.every(gm => gm.neutral && /Bowl$/.test(gm.bowl)), `bowls for the rest of FBS (${post.bowls.length})`);
   ok(post.finals.every(x => x === 1), "one national championship game in each division");
-  const bowlWins = g(`SEASON.weeks[14].games.filter(gm => gm.bowl && !gm.post).every(gm => [gm.h, gm.a].every(id => colRecord(id, 13).w >= 6))`);
-  ok(bowlWins, "bowl teams have 6 or more wins");
+  const bowlWins = g(`(() => { const bs = SEASON.weeks[14].games.filter(gm => gm.bowl && !gm.post), ids = bs.flatMap(gm => [gm.h, gm.a]), six = Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === "FBS" && !SEASON.post.FBS.seeds.includes(id) && colRecord(id, 13).w >= 6);
+    return ids.every(id => colRecord(id, 13).w >= 5) && (six.length >= 68 || six.every(id => ids.includes(id))); })()`);
+  ok(bowlWins, "bowl teams have 6 or more wins, and 5-win teams fill only spots the 6-win teams leave");
+  ok(post.bowls.length === 34, `every one of the 34 bowls is filled (${post.bowls.length})`);
   const pts = g(`(() => { let p = 0, k = 0; SEASON.weeks.forEach(w => w.games.forEach(gm => { if (played(gm)) { p += gm.hs + gm.as; k++; } })); return p / k / 2; })()`);
   ok(pts > 21 && pts < 29, `quick sims score like the college engine, about 24 points a team (${pts.toFixed(1)})`);
   const rk = g(`(() => { const t = colTop25("FBS", 13); return [colRecord(t[0], 13).l, colRecord(t[24], 13).l]; })()`);
@@ -474,6 +476,27 @@ function plain(g, extra) {
   ok(!R.xout.length || /Left in the transfer portal/.test(g("vNewYear()")), "the new year's report lists who left in the portal and who came");
   // Division III: no money for players
   ok(g(`(() => { const s = Object.values(SEASON.schools).find(x => x.cls === "D3"); return payBudget(s) === 0 && valueOf({ pos: "QB", r: { acc: 99, arm: 99, awr: 99, spd: 99, str: 99 } }, "D3") === 0; })()`), "Division III can't pay players");
+}
+
+// ---- Step 6b: service academies don't take transfers ----
+{
+  const sb = load(), g = sb.__get;
+  g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); newCareer("Pat", "Reyes", "qb", "bal", "bal"); newSeason(78, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[1]);
+    (() => { const W = OTHER, ids = Object.keys(W.schools).filter(id => W.schools[id].cls === "G5"); CAREER.crep = 50; const H = SEASON; SEASON = W; OTHER = H; colTakeOver(ids[2]); startColJob(ids[2]); CAREER.job.sec = 99; APP.screen = "season"; })();`);
+  const me = g("SEASON.myId"), other = g(`Object.keys(SEASON.schools).find(id => SEASON.schools[id].cls === "G5" && id !== SEASON.myId)`);
+  ok(!g("isAcademy(mySchool())"), "a made-up school isn't a service academy");
+  ok(g(`loadNamesText("school ${me}: Navy / Midshipmen / NAVY\\nschool ${other}: Lakeshore State / Herons / LSU / academy")`) === 2 && g("isAcademy(mySchool())") && g(`isAcademy(SEASON.schools["${other}"])`), "Navy is an academy by its name, and any school can be marked one in a names list");
+  ok(/school \w+: Lakeshore State \/ Herons \/ LSU \/ academy/.test(g("namesText()")), "the mark is kept in the list to copy out");
+  ok(["Army", "Air Force", "Coast Guard", "Merchant Marine", "Army West Point", "U.S. Naval Academy"].every(t => g(`isAcademy({ id: "zz", cls: "FBS", town: ${JSON.stringify("x")} }) === false && isAcademy({ id: "zz", cls: "G5", town: ${JSON.stringify(t)} })`)) && !g(`isAcademy({ id: "zz", cls: "G5", town: "Navy Pier State" })`), "the real academies' names, and not names that just contain one");
+  g(`renameSchool("${me}", "v", "no")`);
+  ok(!g("isAcademy(mySchool())") && /not academy/.test(g("namesText()")), "the names screen can say a school isn't one");
+  g(`renameSchool("${me}", "v", "auto")`);
+  ok(g("isAcademy(mySchool())") && /Service academy/.test(g(`(() => { APP.nm = { tab: "col", lvl: mySchool().cls, conf: mySchool().conf || "ind", dist: 1, cls: "1A", rlv: "col" }; return vNames(); })()`)), "and goes back to going by the name; the names screen has the choice");
+  g(`APP.screen = "season"; simSeason(); act("offseason"); SEASON.review.fired = false; act("carousel"); act("market"); act("stay")`);
+  const P = g(`(() => { const P = colPortal(); return { pool: P.pool.length, out: P.out.map(x => mySchool().players.find(p => p.id === x.id).yr) }; })()`);
+  ok(P.pool === 0 && P.out.every(y => y <= 10), `coaching an academy, nobody from other programs, and only freshmen and sophomores can leave (${P.out.length} entered)`);
+  ok(/take transfers/.test(g("vCOffseason()")) && (g(`act("portal"), true`) && /take transfers/.test(g("vPortal()")) && !/From other programs/.test(g("vPortal()"))), "the portal screens say so");
+  ok(g(`(() => { const ids = levelIds("G5"); return Array.from({ length: 40 }, (_, k) => { const p = Object.assign(clone(mySchool().players[0]), { id: "zz" + k }); const s = { id: "nobody" }; transferAway(p, s); return p.xferTo; }).every(id => !id || !isAcademy(SEASON.schools[id])); })()`), "players leaving other programs never land at an academy");
 }
 
 // ---- Step 7: names you choose ----

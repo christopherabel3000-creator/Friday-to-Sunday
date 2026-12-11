@@ -173,14 +173,15 @@ function portalPanel() {
   if (CAREER.next || (SEASON.market && SEASON.market.took) || (SEASON.review && SEASON.review.fired)) return "";
   const P = colPortal();
   if (!P) return "";
-  const s = mySchool(), mine = P.out.length, keep = P.out.filter(x => x.keep).length, after = P.pool.filter(q => q.offer != null).length;
-  return `<section class="panel"><h3>The transfer portal</h3><p>${esc(`${mine ? `${mine} of your players ${mine === 1 ? "has" : "have"} entered the portal${keep ? `, and you're keeping ${keep}` : ""}.` : "None of your players entered the portal."} ${plural(P.pool.length, "player")} from other programs are in it${after ? `, and you're after ${after}` : ""}. The window closes when the next season starts.`)}</p><button class="btn ghost" data-a="portal">The transfer portal</button></section>`;
+  const s = mySchool(), mine = P.out.length, keep = P.out.filter(x => x.keep).length, after = P.pool.filter(q => q.offer != null).length, acad = isAcademy(s);
+  return `<section class="panel"><h3>The transfer portal</h3><p>${esc(`${mine ? `${mine} of your players ${mine === 1 ? "has" : "have"} entered the portal${keep ? `, and you're keeping ${keep}` : ""}.` : "None of your players entered the portal."} ${acad ? ACADEMY_PORTAL : `${plural(P.pool.length, "player")} from other programs are in it${after ? `, and you're after ${after}` : ""}.`} The window closes when the next season starts.`)}</p><button class="btn ghost" data-a="portal">The transfer portal</button></section>`;
 }
 const PORTAL_POS = FIND_POS;
+const ACADEMY_PORTAL = "As a service academy, you can't take transfers: everyone starts here as a freshman. Only your freshmen and sophomores can leave, before their service commitment starts.";
 function vPortal() {
   const P = colPortal(), s = mySchool();
   if (!P) return `<div class="masthead"><h2 data-focus tabindex="-1">The transfer portal</h2><p class="muted">The portal is closed.</p></div><button class="btn" data-a="back">Back</button>`;
-  const money = !noNil(), left = portalMoney(P), spots = portalSpots(P), pos = APP.portalPos || "all";
+  const money = !noNil(), left = portalMoney(P), spots = portalSpots(P), pos = APP.portalPos || "all", acad = isAcademy(s);
   const seg = `<div style="display:grid;gap:6px" role="group" aria-label="Position"><span class="eyebrow" aria-hidden="true">Position</span><div class="seg">${PORTAL_POS.map(x => `<button data-a="ptpos" data-v="${x}" aria-pressed="${pos === x}">${x === "all" ? "All" : x}</button>`).join("")}</div></div>`;
   const mineRows = P.out.map(x => {
     const tag = x.why === "pay" ? (x.keep ? "Let him go" : `Keep him: ${moneyText(x.ask)}`) : (x.keep ? "Let him go" : "Ask him to stay");
@@ -193,11 +194,12 @@ function vPortal() {
     <div class="masthead" style="--team:${s.color}">
       <p class="eyebrow">${esc(`${nameOf(s.id)} · ${SEASON.year} offseason`)}</p>
       <h2 data-focus tabindex="-1">The transfer portal</h2>
-      <p class="muted" id="ptmoney">${esc(`${money ? `${moneyText(Math.max(0, left))} left for next season's players, of ${moneyText(payBudget(s) + nilGift(s))}${nilGift(s) ? `, with your ${moneyText(nilGift(s))} gift` : ""}. ` : "Division III can't pay players. "}${plural(Math.max(0, spots), "roster spot")} open. The window closes when the next season starts: then the players you're after decide.`)}</p>
+      <p class="muted" id="ptmoney">${esc(acad ? `${ACADEMY_PORTAL}${money ? ` ${moneyText(Math.max(0, left))} left for next season's players.` : ""} The window closes when the next season starts.`
+        : `${money ? `${moneyText(Math.max(0, left))} left for next season's players, of ${moneyText(payBudget(s) + nilGift(s))}${nilGift(s) ? `, with your ${moneyText(nilGift(s))} gift` : ""}. ` : "Division III can't pay players. "}${plural(Math.max(0, spots), "roster spot")} open. The window closes when the next season starts: then the players you're after decide.`)}</p>
     </div>
     <section class="panel"><h3>Your players in the portal</h3>${P.out.length ? `<ul class="hlist">${mineRows}</ul>` : "<p>None of your players entered.</p>"}
       ${P.out.some(x => x.why !== "pay") ? `<p class="muted">Asking a player to stay works about half the time.</p>` : ""}</section>
-    <section class="panel"><h3 id="pthead" tabindex="-1">From other programs</h3>${seg}<ul class="hlist">${rows || "<li>Nobody at that position.</li>"}</ul></section>
+    ${acad ? "" : `<section class="panel"><h3 id="pthead" tabindex="-1">From other programs</h3>${seg}<ul class="hlist">${rows || "<li>Nobody at that position.</li>"}</ul></section>`}
     <button class="btn ghost" data-a="back">Back</button>`;
 }
 function portalAct(a, ds) {

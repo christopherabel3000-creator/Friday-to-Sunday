@@ -51,8 +51,8 @@ function normNames(n) {
   const out = newNames();
   if (!n || typeof n !== "object") return out;
   for (const id in n.s || {}) {
-    const x = n.s[id] || {}, t = cleanNameText(x.t), m = cleanNameText(x.m), a = cleanAbbr(x.a), p = cleanPrestige(x.p), k = colorByName(x.k);
-    if (t || m || a || p != null || k) out.s[id] = Object.assign(t ? { t } : {}, m ? { m } : {}, a ? { a } : {}, p != null ? { p } : {}, k ? { k: k[1] } : {});
+    const x = n.s[id] || {}, t = cleanNameText(x.t), m = cleanNameText(x.m), a = cleanAbbr(x.a), p = cleanPrestige(x.p), k = colorByName(x.k), v = x.v === 1 || x.v === 0 ? x.v : null;
+    if (t || m || a || p != null || k || v != null) out.s[id] = Object.assign(t ? { t } : {}, m ? { m } : {}, a ? { a } : {}, p != null ? { p } : {}, k ? { k: k[1] } : {}, v != null ? { v } : {});
   }
   for (const id in n.c || {}) { const t = cleanNameText(n.c[id]); if (t) out.c[id] = t; }
   for (const id in n.b || {}) { const t = cleanNameText(n.b[id]); if (t) out.b[id] = t; }
@@ -189,9 +189,11 @@ function refreshExpect() {
 function renameSchool(id, part, v) {
   if (part === "p") return setPrestige(id, v);
   const hit = findNamed(id), s = hit && hit[1];
-  if (!s || !["t", "m", "a", "k"].includes(part)) return false;
+  if (!s || !["t", "m", "a", "k", "v"].includes(part)) return false;
   const x = Object.assign({}, NAMES.s[id]);
-  if (part === "k") {
+  // (a service academy: "yes", "no", or "auto" to go by its name)
+  if (part === "v") { if (v === "yes") x.v = 1; else if (v === "no") x.v = 0; else delete x.v; }
+  else if (part === "k") {
     const c = colorByName(v), own = s.colorName0 != null ? s.colorName0 : s.colorName;
     if (!c || c[1] === own) delete x.k; else x.k = c[1];
   } else {
@@ -282,7 +284,7 @@ function namesText() {
   const out = [];
   for (const id in NAMES.s) {
     const x = NAMES.s[id];
-    out.push(`school ${id}: ${x.t || ""} / ${x.m || ""}${x.a ? ` / ${x.a}` : ""}${x.p != null ? ` / prestige ${x.p}` : ""}${x.k ? ` / color ${x.k}` : ""}`);
+    out.push(`school ${id}: ${x.t || ""} / ${x.m || ""}${x.a ? ` / ${x.a}` : ""}${x.p != null ? ` / prestige ${x.p}` : ""}${x.k ? ` / color ${x.k}` : ""}${x.v === 1 ? " / academy" : x.v === 0 ? " / not academy" : ""}`);
   }
   for (const id in NAMES.c) out.push(`conference ${id}: ${NAMES.c[id]}`);
   for (const b in NAMES.b) out.push(`bowl ${b}: ${NAMES.b[b]}`);
@@ -317,20 +319,23 @@ function namesLoad(text) {
       const id = m[1], hit = findNamed(id), s = hit && hit[1];
       if (check && !s) { say(i, raw, `there's no school ${id} in this world`); return; }
       const parts = m[2].split("/").map(x => x.trim()), t = cleanNameText(parts[0]), ms = cleanNameText(parts[1]), cur = Object.assign({}, n.s[id]);
-      let a = "", p = null, col = null;
+      let a = "", p = null, col = null, v = null;
       parts.slice(2).forEach(x => {
         let q;
-        if ((q = x.match(/^prestige\s*[:=]?\s*(.*)$/i))) { p = cleanPrestige(q[1]); if (p == null) say(i, raw, "prestige must be a whole number from 1 to 99"); }
+        if (/^(?:service\s+)?academy$/i.test(x)) v = 1;
+        else if (/^not\s+(?:a\s+)?(?:service\s+)?academy$/i.test(x)) v = 0;
+        else if ((q = x.match(/^prestige\s*[:=]?\s*(.*)$/i))) { p = cleanPrestige(q[1]); if (p == null) say(i, raw, "prestige must be a whole number from 1 to 99"); }
         else if ((q = x.match(/^colou?rs?\s*[:=]?\s*(.+)$/i))) { col = colorByName(q[1]); if (!col) say(i, raw, `${q[1].trim()} isn't one of the game's colors: ${SCHOOL_COLORS.map(c => c[1]).join(", ")}`); }
         else if (x && !a) a = cleanAbbr(x);
       });
-      if (!t && !ms && !a && p == null && !col) { say(i, raw, "it has no name, mascot or anything else to change"); return; }
+      if (!t && !ms && !a && p == null && !col && v == null) { say(i, raw, "it has no name, mascot or anything else to change"); return; }
       const own = (k1, k0) => (s ? (s[k0] != null ? s[k0] : s[k1]) : null);
       if (t) { if (s && t === own("town", "town0")) delete cur.t; else if (!s || t !== s.town) cur.t = t; }
       if (ms) { if (s && ms === own("mascot", "mascot0")) delete cur.m; else if (!s || ms !== s.mascot) cur.m = ms; }
       if (a) { if (s && t && t !== s.town && a === s.abbr) delete cur.a; else if (!s || a !== s.abbr) cur.a = a; }
       if (p != null && (!s || p !== Math.round(s.trad))) { cur.p = p; force.push(id); }
       if (col && (!s || col[1] !== s.colorName)) cur.k = col[1];
+      if (v != null) cur.v = v;
       if (Object.keys(cur).length) n.s[id] = cur; else delete n.s[id];
       k++; return;
     }
@@ -397,6 +402,8 @@ const TEMPLATE_HELP = [
   "#     It sets talent, boosters and facilities for a new career, and moves them in one under way.",
   "#   Color: one of Crimson, Navy, Orange, Purple, Teal, Gold, Green, Black, Maroon, Royal blue, Scarlet,",
   "#     Columbia blue, Brown, Forest green, Cardinal, Steel gray.",
+  "#   Add / academy to make a college a service academy (no transfers in; only freshmen and sophomores can",
+  "#     transfer out), or / not academy to say it isn't. Army, Navy, Air Force, Coast Guard and Merchant Marine are by their names.",
   "# conference ID: Name (a college conference)    division ID: Name (a pro division)",
   "# bowl Its own name: Your name for it    league league, bowl, A or P: the pro league, its championship and its conferences",
   "# rivalry ID ID: The game's name (or none, to end a rivalry). A school can have two rivals.",
@@ -410,7 +417,7 @@ function namesTemplate(part) {
   if (!H && !C && !P) return "";
   out.push(`# Friday to Sunday names template${W ? `: ${W.name}` : ""}${part === "all" ? "" : part === "col" ? ", college" : part === "hs" ? ", high school" : part === "pro" ? ", pros" : ", rivalries"}`);
   out.push(...TEMPLATE_HELP);
-  const sLine = s => `school ${s.id}: ${s.town} / ${s.mascot} / ${s.abbr} / prestige ${Math.round(s.trad == null ? 50 : s.trad)} / color ${s.colorName}`;
+  const sLine = s => `school ${s.id}: ${s.town} / ${s.mascot} / ${s.abbr} / prestige ${Math.round(s.trad == null ? 50 : s.trad)} / color ${s.colorName}${isAcademy(s) ? " / academy" : ""}`;
   if ((part === "all" || part === "col") && C) {
     out.push("# ========== College ==========", "# Each conference's line names it, and its programs follow. Programs with no conference are independents.");
     COL_ORDER.forEach(cls => {

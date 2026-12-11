@@ -365,10 +365,14 @@ function colPostseason() {
     all.forEach(id => { if (field.size < D.field) field.add(id); });
     startPlayoff(dv, byRank([...field]), dv === "FBS" ? 2 : 99);
   });
-  // Bowls: FBS teams with 6 or more wins that aren't in the playoff, paired by ranking, in week 15
+  // Bowls: FBS teams with 6 or more wins that aren't in the playoff, paired by ranking, in week 15.
+  // As in real life every bowl is filled: when there aren't enough 6-win teams, the best-ranked
+  // 5-win teams take the spots left (34 bowls beside the 6 playoff bowls, as in 2026).
   const inCfp = new Set(SEASON.post.FBS.seeds), wk = SEASON.weeks[COL_POST];
-  const eligible = byRank(Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === "FBS" && !inCfp.has(id) && colRecord(id, COL_TITLE_WEEK).w >= 6));
   const g = dice(hashSeed(`${SEASON.seed}:bowls`)), names = g.shuffle(BOWLS.filter(b => !CFP_SITES.includes(b + " Bowl")));
+  const fbsLeft = Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === "FBS" && !inCfp.has(id));
+  const eligible = byRank(fbsLeft.filter(id => colRecord(id, COL_TITLE_WEEK).w >= 6));
+  if (eligible.length < names.length * 2) eligible.push(...byRank(fbsLeft.filter(id => colRecord(id, COL_TITLE_WEEK).w === 5)).slice(0, names.length * 2 - eligible.length));
   for (let k = 0; k + 1 < eligible.length && k / 2 < names.length; k += 2) {
     let a = eligible[k], b = eligible[k + 1];
     // Teams from the same conference don't meet in a bowl: swap with the next pair if they can

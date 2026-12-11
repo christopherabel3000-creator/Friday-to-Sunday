@@ -50,6 +50,21 @@ function giveToCollective(amt) {
   return `You gave ${moneyText(amt)} to the collective, ${moneyText(CAREER.nil.amt)} in all for next season's players. ${moneyText(myCash())} of your own money left.`;
 }
 
+/* ---------- Service academies ---------- */
+// The service academies (Army, Navy, Air Force, Coast Guard, Merchant Marine) don't take transfers:
+// every cadet or midshipman starts as a freshman. Their own players may leave as freshmen or
+// sophomores, but not once they reach their junior year, when the service commitment starts.
+// A school is one when the names list marks it ("/ academy", or "/ not academy" to say it isn't),
+// or by its name: a school renamed Army, Navy, Air Force and so on is one.
+const ACADEMY_NAME = /^(?:(?:the\s+)?(?:u\.?\s?s\.?|united states)\s+)?(?:army(?:\s+west\s+point)?|navy|naval\s+academy|military\s+academy|west\s+point|air\s+force(?:\s+academy)?|coast\s+guard(?:\s+academy)?|merchant\s+marine(?:\s+academy)?)$/i;
+function isAcademy(s) {
+  if (!s || !isCollege(s.cls)) return false;
+  const x = typeof NAMES !== "undefined" && NAMES.s ? NAMES.s[s.id] : null;
+  if (x && x.v != null) return !!x.v;
+  return ACADEMY_NAME.test(String(s.town || "").trim());
+}
+const academyById = id => isAcademy(SEASON && SEASON.schools && SEASON.schools[id]);
+
 /* ---------- The portal ---------- */
 // SEASON.portal: { year, out: [{ id, why, ask, keep }] (your players who entered), pool [portal
 // players], spent }. A portal player: id, first, last, pos, yr (next season's), o, st (stars), from
@@ -62,7 +77,8 @@ function colPortal() {
   if (se.portal && se.portal.year === se.year) return se.portal;
   const s = mySchool();
   payInit(s);
-  se.portal = { year: se.year, out: portalEntries(s), pool: portalPool(s), spent: 0 };
+  se.portal = { year: se.year, out: portalEntries(s), pool: isAcademy(s) ? [] : portalPool(s), spent: 0 };
+  if (isAcademy(s)) se.portal.acad = 1;
   // Your staff suggests keeping the starters who entered for pay, if the money's there
   const P = se.portal;
   P.out.filter(x => x.why === "pay" && x.start).sort((a, b) => b.ask - a.ask).forEach(x => { if (x.ask - payOf(x.id) <= portalMoney(P)) x.keep = true; });
@@ -80,8 +96,11 @@ function startersOf(s) {
 // don't. Each player's choice is rolled once for the year.
 function portalEntries(s) {
   const st = startersOf(s), out = [], d3 = !REC_LV[s.cls], k = payScale(s);
+  const acad = isAcademy(s);
   s.players.forEach(p => {
     if (lastYearNow(p)) return;
+    // (at a service academy, juniors and seniors have started their service commitment)
+    if (acad && p.yr >= 11) return;
     const g = seededRandom(hashSeed(`${p.id}:${SEASON.year}:portal`)), v = fairPay(p, s, k), o = ovr(p, p.pos), start = st.has(p.id);
     const best = Math.max(...s.players.filter(q => q.pos === p.pos && st.has(q.id)).map(q => ovr(q, q.pos)), 0);
     let why = "", ch = .02;
@@ -120,7 +139,10 @@ function portalPool(s) {
   const arch = { lineman: 8, speed: 4, runner: 3, bigath: 3, backer: 3, dback: 4, passer: 1.5, kicker: .4 };
   for (let k = 0; k < PORTAL_N; k++) {
     const fl = clamp(L + g.w({ "-1": 2, 0: 5, 1: 2 }) * 1, 0, 4), from = changed.length && g.f() < .35 ? g.pick(changed) : g.pick(levelIds(REC_LV_ORDER[fl]));
-    const yr = +g.w({ 10: 3, 11: 3, 12: 3, 13: 2 }), lv = Math.round(LEVEL_MEDIAN[REC_LV[SEASON.schools[from].cls]] + 2 + g.n(0, 3));
+    let yr = +g.w({ 10: 3, 11: 3, 12: 3, 13: 2 });
+    // (a player leaving a service academy goes before his junior year: a junior at most next season)
+    if (academyById(from)) yr = Math.min(yr, 11);
+    const lv = Math.round(LEVEL_MEDIAN[REC_LV[SEASON.schools[from].cls]] + 2 + g.n(0, 3));
     const q = { id: `pt${SEASON.year}${s.id}n${k}`, arch: g.w(arch), yr, lv, last: g.pick(LAST_NAMES), seed: hashSeed(`${SEASON.world}:${SEASON.year}:${s.id}:pt:${k}`), from };
     const p = portalPlayer(q);
     Object.assign(q, { first: p.first, pos: p.pos, o: ovr(p, p.pos), offer: null });
@@ -176,7 +198,7 @@ function portalKeep(P, id, on) {
 // Go after a portal player (with his asking price, or nothing where there's no money), or pull out
 function portalOffer(P, id, amt) {
   const q = P.pool.find(y => y.id === id);
-  if (!q) return false;
+  if (!q || isAcademy(mySchool())) return false;
   if (amt == null) { q.offer = null; return true; }
   amt = REC_LV[mySchool().cls] ? roundMoney(amt) : 0;
   if (q.offer == null && portalSpots(P) <= 0) return false;
@@ -213,7 +235,7 @@ function portalClose(s) {
 // One of your players who left lands at a program that fits him, on paper (it adds him when it's rebuilt)
 function transferAway(p, s) {
   const o = ovr(p, p.pos), L = clamp(REC_LV_ORDER.findIndex((c, i) => i === 4 || o < LEVEL_MEDIAN[i + 1] + 10), 0, 4);
-  const ids = levelIds(REC_LV_ORDER[L]).filter(id => id !== s.id), cid = ids[hashSeed(`${p.id}:xfer`) % ids.length], c = SEASON.schools[cid];
+  const ids = levelIds(REC_LV_ORDER[L]).filter(id => id !== s.id && !academyById(id)), cid = ids[hashSeed(`${p.id}:xfer`) % ids.length], c = SEASON.schools[cid];
   if (!c) return;
   const q = Object.assign(clone(p), { id: `${p.id}t`, from: SEASON.year + 1, inj: null, pay: undefined });
   delete q.cs; delete q.en; delete q.rest; delete q.num;
