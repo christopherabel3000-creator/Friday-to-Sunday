@@ -9,7 +9,7 @@
 const TABS = [["home", "Home"], ["schedule", "Schedule"], ["roster", "Roster"], ["build", "Building"], ["career", "Career"]];
 const TAB_OF = {
   season: "home", preport: "home", scout: "home", summary: "home", offseason: "home", review: "home", carousel: "home", market: "home", joblook: "home", newyear: "home", signing: "home",
-  schedule: "schedule", standings: "schedule", bracket: "schedule", top25: "schedule", picture: "schedule", ncsched: "schedule", polls: "schedule", awards: "schedule", news: "home",
+  schedule: "schedule", standings: "schedule", bracket: "schedule", top25: "schedule", picture: "schedule", ncsched: "schedule", polls: "schedule", awards: "schedule", leaders: "schedule", news: "home",
   practice: "roster", install: "roster", schemes: "roster", gameplan: "roster",
   build: "build", fund: "build", halls: "build", recruits: "build", board: "build", prospect: "build", rfind: "build", portal: "build", cap: "build", gm: "build", trade: "build",
   dboard: "build", dprospect: "build", dfind: "build", draftroom: "build", falist: "build", faplayer: "build",
@@ -160,7 +160,7 @@ function needsPanel() {
 function schedLinks() {
   if (!tabsOn()) return "";
   const col = SEASON.lvl === "col", post = !!(SEASON.bracket || SEASON.post);
-  return `<div class="choices"><button class="btn ghost" data-a="standings">Standings</button><button class="btn ghost" data-a="picture">${post ? (col ? "The postseason" : "The playoff bracket") : "Playoff picture"}</button>${col ? `<button class="btn ghost" data-a="top25">Top 25</button>` : ""}<button class="btn ghost" data-a="polls">${inPros() ? "Power rankings" : "Polls"}</button><button class="btn ghost" data-a="awards">Awards</button></div>
+  return `<div class="choices"><button class="btn ghost" data-a="standings">Standings</button><button class="btn ghost" data-a="picture">${post ? (col ? "The postseason" : "The playoff bracket") : "Playoff picture"}</button>${col ? `<button class="btn ghost" data-a="top25">Top 25</button>` : ""}<button class="btn ghost" data-a="polls">${inPros() ? "Power rankings" : "Polls"}</button><button class="btn ghost" data-a="awards">Awards</button><button class="btn ghost" data-a="leaders">Stat leaders</button></div>
     ${col && typeof ncPanel === "function" ? ncPanel() : ""}`;
 }
 // The playoff picture: the bracket once there is one, and before that who'd be in if the season ended today

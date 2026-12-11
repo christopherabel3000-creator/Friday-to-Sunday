@@ -448,6 +448,19 @@ From a list of every real conference and its members for 2026, the college world
 - Layout 2 has 71 conference names below the power four (8 added) so none repeats, and a name longer than the names list's 40 characters takes a shorter ending.
 - The real names: a names list made from the same file (scripts/realnames.py) loads onto a layout 2 world and gives every program its real school and nickname, every conference its real name, the FBS programs their abbreviation, prestige and main color, and up to two real rivalries a school. It isn't shipped in the game, since real names are trademarks; a player can load it for his own play.
 
+## Box scores and stats for every team (December 2026, version 1.7)
+
+Christopher's request: stats and histories shouldn't stop at your own team. Every team has a full roster and a coach with styles, so every game can have a real box score, the award winners real stat lines, award races with nominees, and fuller brackets. His decisions: all three levels at once, and every player's line in any game's box score. TestFlight first.
+
+- boxgen.js works out any game's box score from its final score, both teams' ratings (offense against defense) and both coaches' styles, on each team's full roster as it stood at the start of the season (a team on paper is rebuilt from its seed, so every team is fully built whenever it's needed, with nothing stored). The dice are seeded by the world, the season, the week, the two teams and the score, so a box score is the same every time it's opened, on any device.
+- How: snaps first (about 68 a game, 61 in the pros, a few more for a team that scores more), split between runs and passes by the offensive style (Air Raid throws most, the option least) and the score (behind, a team throws). Yards a play from the matchup and the points. Points are broken into touchdowns, field goals, safeties and tries that add up to the score. Then to players by the depth chart and rating: the starting quarterback (his backup in a blowout), the backs, the quarterback in the option, the receivers, tight ends and backs for catches, the defense's tackles, sacks, tackles for loss, interceptions (as many as the quarterback threw) and passes broken up, the kicker and punter, and the returners. Every team total is the sum of its players'.
+- Your own games keep the stats the engine played (SEASON.boxes, with each player's name, for the season), so your box scores and season stats always agree.
+- High school: the other classes' seasons are played when yours is over; their scores are kept for the season (SEASON.paper) so their games have box scores and their brackets can be shown.
+- Season totals add up the box scores (kept in memory while the page is open). Stat leaders, from the Schedule tab: top 10 in eleven categories for your district or class, conference or division, or your division and the whole pro league.
+- Award races (media.js awardRace): from week 5, a watch list of ten, then four finalists once the regular season is over, each with his season line. High school: your class's Player of the Year; college: your division's (the Founders Trophy in the FBS); the pros: MVP. Awards and all-star teams add 0.6 times a stat score (about the same scale as a few points of rating) to rating and team success, and keep each winner's season line.
+- Brackets: every played playoff and bowl game is a link to its box score and names each side's top player; high school shows every class's bracket once the state is done.
+- Speed, measured here: a game's box score in a few milliseconds; the whole FBS's leaders, every roster built, in under a second.
+
 ## Saves
 
 - An older save gets boosters, facilities and the colleges from the seed, and no offers until the next window. Its fund starts from what its last coach saved.

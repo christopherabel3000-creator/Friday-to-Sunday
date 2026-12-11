@@ -122,11 +122,11 @@ function pollOf(kind, upTo) {
 /* ---------- All-star teams, the national player trophy, coach of the year ---------- */
 const TROPHY = "the Founders Trophy";
 const AT_SLOTS = [["QB", 1], ["RB", 1], ["WR", 2], ["TE", 1], ["OL", 5], ["DL", 4], ["LB", 3], ["CB", 2], ["S", 2], ["K", 1], ["P", 1]];
-function pickTeam(cands) {
-  const out = [], used = new Set();
+function pickTeam(cands, W) {
+  const out = [], used = new Set(), st = c => (W ? AW_STAT * statScore(c[1].pos, playerSeason(W, c[0].id, c[1].id)) : 0);
   AT_SLOTS.forEach(([pos, n]) => {
-    cands.filter(c => c[1].pos === pos && !used.has(c[1].id)).map(c => [c, ovr(c[1], pos) + AW_TEAM * teamScoreOf(c[2] || {})]).sort((a, b) => b[1] - a[1]).slice(0, n)
-      .forEach(([c]) => { used.add(c[1].id); out.push([pos, fullName(c[1]), c[0].id, c[1].id]); });
+    cands.filter(c => c[1].pos === pos && !used.has(c[1].id)).map(c => [c, ovr(c[1], pos) + AW_TEAM * teamScoreOf(c[2] || {}) + st(c)]).sort((a, b) => b[1] - a[1]).slice(0, n)
+      .forEach(([c]) => { used.add(c[1].id); const line = W ? seasonLine(playerSeason(W, c[0].id, c[1].id)) : ""; out.push(line ? [pos, fullName(c[1]), c[0].id, c[1].id, line] : [pos, fullName(c[1]), c[0].id, c[1].id]); });
   });
   return out;
 }
@@ -140,13 +140,13 @@ function allStarTeams(W, lv, res) {
   const me = W.schools[W.myId], teams = [];
   if (lv === "hs") {
     const d = W.districts && W.districts[W.district - 1];
-    if (d) teams.push([`All-District ${W.district}`, pickTeam(cands(d.ids))]);
-    teams.push([`All-State, Class ${W.cls}`, pickTeam(cands(byTeam(Object.keys(res).filter(id => W.schools[id] && W.schools[id].cls === W.cls)).slice(0, 16)))]);
+    if (d) teams.push([`All-District ${W.district}`, pickTeam(cands(d.ids), W)]);
+    teams.push([`All-State, Class ${W.cls}`, pickTeam(cands(byTeam(Object.keys(res).filter(id => W.schools[id] && W.schools[id].cls === W.cls)).slice(0, 16)), W)]);
   } else if (lv === "col") {
-    if (me.conf) { const c = W.confs.find(x => x.id === me.conf); if (c) teams.push([`All-${c.name}`, pickTeam(cands(c.ids))]); }
+    if (me.conf) { const c = W.confs.find(x => x.id === me.conf); if (c) teams.push([`All-${c.name}`, pickTeam(cands(c.ids), W)]); }
     const ranks = colRanks(COL_LAST), dv = divOf(me), top = Object.keys(W.schools).filter(id => divOf(W.schools[id]) === dv).sort((a, b) => ranks[a] - ranks[b]).slice(0, 25);
-    teams.push([`${DIVS[dv].name} All-Americans`, pickTeam(cands(top))]);
-  } else if (lv === "pro") teams.push(["All-Pro", pickTeam(cands(Object.keys(res)))]);
+    teams.push([`${DIVS[dv].name} All-Americans`, pickTeam(cands(top), W)]);
+  } else if (lv === "pro") teams.push(["All-Pro", pickTeam(cands(Object.keys(res)), W)]);
   histOf(W).as = { y: W.year, teams };
   if (!isFull(me)) return;
   const mine = new Map(me.players.map(p => [p.id, p]));
@@ -169,21 +169,46 @@ function bumpRep(d) {
   else if (SEASON && SEASON.lvl === "col") CAREER.crep = clamp((CAREER.crep || 0) + d, 0, 100);
   else CAREER.rep = clamp((CAREER.rep || 0) + d, 0, 100);
 }
-// The national player trophy (college): a watch list from week 7, and four finalists after the
-// conference title games. The winner is the division's Player of the Year (hist.js).
-const WATCH_FROM = 7, WATCH_CACHE = new Map();
-function trophyList(n) {
-  if (SEASON.lvl !== "col") return [];
-  const key = `${SEASON.seed}:${SEASON.year}:${n}`;
+// The award races (Dec 2026, from the national player trophy of Milestone 13): a watch list of ten
+// from week 5, with each player's season so far, and the finalists once the regular season is over.
+// High school: your class's Player of the Year; college: your division's (the Founders Trophy in the
+// FBS); the pros: Most Valuable Player. Each one goes to the season's winner (hist.js histAwards).
+const WATCH_FROM = 5, WATCH_CACHE = new Map();
+// The race's name, the weeks it covers, and its candidate teams so far: [[team id, record]]
+function raceInfo(n) {
+  const W = SEASON, me = W.schools[W.myId];
+  if (W.lvl === "col") {
+    const dv = divOf(me), ranks = colRanks(n), ids = Object.keys(W.schools).filter(id => divOf(W.schools[id]) === dv).sort((a, b) => ranks[a] - ranks[b]).slice(0, 8);
+    return { name: dv === "FBS" ? capFirst(TROPHY) : `${DIVS[dv].name} Player of the Year`, note: `The best player in the ${DIVS[dv].name}, named after the postseason.`, end: COL_TITLE_WEEK, teams: ids.map(id => [id, colRecord(id, n)]) };
+  }
+  if (W.lvl === "pro") {
+    const ids = Object.keys(W.schools).map(id => [id, proRecord(id, n)]).sort((a, b) => teamScoreOf(b[1]) - teamScoreOf(a[1])).slice(0, 10);
+    return { name: "Most Valuable Player", note: `The most valuable player in ${PRO_LEAGUE}, named after the season.`, end: PRO_REG, teams: ids };
+  }
+  const ids = W.districts.flatMap(d => d.ids).map(id => [id, recordOf(id, n)]).sort((a, b) => teamScoreOf(b[1]) - teamScoreOf(a[1])).slice(0, 8);
+  return { name: `Class ${W.cls} Player of the Year`, note: `The best player in Class ${W.cls}, named after the state championship.`, end: REGULAR_WEEKS, teams: ids };
+}
+// The race through week n: [[team id, name, position, season line]], best first
+function awardRace(n) {
+  const key = `${SEASON.seed}:${SEASON.year}:${n}:${Object.keys(SEASON.boxes || {}).length}`;
   if (WATCH_CACHE.has(key)) return WATCH_CACHE.get(key);
-  const dv = divOf(mySchool()), ranks = colRanks(n), top = Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === dv).sort((a, b) => ranks[a] - ranks[b]).slice(0, 8);
-  const list = [];
-  top.forEach(id => { const s = seasonSchool(id), r = colRecord(id, n); s.players.forEach(p => { if (AW_POS[p.pos] && p.pos !== "K" && p.pos !== "P" && p.pos !== "OL") list.push([id, fullName(p), p.pos, ovr(p, p.pos) * AW_POS[p.pos] + AW_TEAM * teamScoreOf(r)]); }); });
+  const R = raceInfo(n), list = [];
+  R.teams.forEach(([id, r]) => {
+    const s = seasonSchool(id), tot = teamSeason(SEASON, id);
+    s.players.forEach(p => {
+      if (!AW_POS[p.pos] || ["K", "P", "OL"].includes(p.pos)) return;
+      const st = tot[p.id];
+      list.push([id, fullName(p), p.pos, ovr(p, p.pos) * AW_POS[p.pos] + AW_TEAM * teamScoreOf(r) + AW_STAT * statScore(p.pos, st), seasonLine(st)]);
+    });
+  });
   // (no more than three at a position, so it isn't all running backs)
-  const per = {}, l = list.sort((a, b) => b[3] - a[3]).filter(x => (per[x[2]] = (per[x[2]] || 0) + 1) <= 3).slice(0, 10).map(x => x.slice(0, 3));
+  const per = {}, l = list.sort((a, b) => b[3] - a[3]).filter(x => (per[x[2]] = (per[x[2]] || 0) + 1) <= 3).slice(0, 10).map(x => [x[0], x[1], x[2], x[4]]);
+  if (WATCH_CACHE.size > 40) WATCH_CACHE.clear();
   WATCH_CACHE.set(key, l);
   return l;
 }
+// (the college trophy's list, as before)
+const trophyList = n => (SEASON.lvl === "col" ? awardRace(n) : []);
 
 /* ---------- The news feed ---------- */
 // SEASON.feed: [{ w, t }], your own stories (week 0 is the preseason). The rest of the week's news is

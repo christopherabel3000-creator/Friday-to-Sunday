@@ -464,8 +464,11 @@ function playClassOnPaper(cls) {
     SEASON.weeks.forEach(w => w.games.forEach(quickGame));
     makeBracket();
     for (let guard = 0; guard < 8 && SEASON.phase !== "over"; guard++) { SEASON.bracket.rounds[SEASON.bracket.rounds.length - 1].forEach(gm => { if (!played(gm)) quickGame(gm); }); nextRound(); }
-    // The class's rivalry games go in the series (rivals.js): this schedule isn't kept
+    // The class's rivalry games go in the series (rivals.js); the scores are kept for this season, for
+    // its box scores, stats and bracket (boxgen.js), as [home, away, home score, away score, overtimes]
     SEASON.rvPaper = (SEASON.rvPaper || []).concat(rvKeepPaper(SEASON));
+    const sc = gm => [gm.h, gm.a, gm.hs, gm.as, gm.ot || 0];
+    (SEASON.paper = SEASON.paper || {})[cls] = { w: SEASON.weeks.map(w => w.games.filter(played).map(sc)), b: SEASON.bracket.rounds.map(r => r.filter(played).map(sc)), champ: SEASON.champion };
     return { results: classResults(ds), champion: SEASON.champion };
   } finally { Object.assign(SEASON, keep); }
 }
@@ -759,6 +762,8 @@ function recordMyGame() {
     for (const k in st) tot[k] = LONG_STATS.has(k) ? Math.max(tot[k] || 0, st[k]) : (tot[k] || 0) + st[k];
   });
   gameXP(gm, me);
+  // The box score as played, for this season (boxgen.js)
+  keepMyBox(gm, SEASON.week);
   // Your program's record book (hist.js)
   rbGame(SEASON, mySchool(), S.ps, opponentIn(gm, SEASON.myId));
   // The recap, homecoming, the rivalry and the press conference (Milestone 13: media.js)

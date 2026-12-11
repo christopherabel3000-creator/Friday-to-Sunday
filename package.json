@@ -3,7 +3,7 @@
   "private": true,
   "description": "Friday to Sunday. The game itself is plain files with no build step; the packages here are for the tests and for the iPhone app (Capacitor).",
   "scripts": {
-    "test": "node tests/lint.js && node tests/rules.js && node tests/changelog.js && node tests/practice.js && node tests/season.js && node tests/career.js && node tests/years.js && node tests/state.js && node tests/jobs.js && node tests/program.js && node tests/money.js && node tests/college.js && node tests/pros.js && node tests/coordinator.js && node tests/store.js && node tests/legacy.js && node tests/schemes.js && node tests/gameplan.js && node tests/universe.js && node tests/god.js && node tests/dom.js && node tests/legacy_dom.js && node tests/universe_dom.js && node tests/god_dom.js && node tests/life.js && node tests/balance.js 200",
+    "test": "node tests/lint.js && node tests/rules.js && node tests/changelog.js && node tests/practice.js && node tests/season.js && node tests/career.js && node tests/years.js && node tests/state.js && node tests/jobs.js && node tests/program.js && node tests/money.js && node tests/college.js && node tests/box.js && node tests/pros.js && node tests/coordinator.js && node tests/store.js && node tests/legacy.js && node tests/schemes.js && node tests/gameplan.js && node tests/universe.js && node tests/god.js && node tests/dom.js && node tests/legacy_dom.js && node tests/universe_dom.js && node tests/god_dom.js && node tests/life.js && node tests/balance.js 200",
     "www": "node scripts/build-www.js",
     "ios": "node scripts/build-www.js && npx cap sync ios"
   },

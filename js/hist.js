@@ -101,6 +101,8 @@ function histSeasonText(lv, x) {
 // (a team's season counts, but a little: the best players on good teams win, not every player on the
 // best team)
 const AW_POS = { QB: 1.12, RB: 1.06, WR: 1.04, TE: .98, OL: .86, DL: .97, LB: .98, CB: .96, S: .95, K: .7, P: .65 }, AW_TEAM = .35;
+// How much a season's stats count toward an award (boxgen.js statScore), beside rating and team success
+const AW_STAT = .6;
 const AW_OFF = new Set(["QB", "RB", "WR", "TE"]), AW_DEF = new Set(["DL", "LB", "CB", "S"]);
 const teamScoreOf = r => (r.w || 0) - (r.l || 0) + 3 * Math.floor(r.pw || 0) + 6 * (r.ch || 0) + 2 * (r.dt || 0);
 const AWARD_NAMES = { mvp: "Most Valuable Player", opoy: "Offensive Player of the Year", dpoy: "Defensive Player of the Year", roy: "Rookie of the Year", coach: "Coach of the Year" };
@@ -116,11 +118,13 @@ function histAwards(W, lv, res) {
   const recLine = (s, r) => `${schoolName(s)} (${r.w}-${r.l}${r.t ? `-${r.t}` : ""})`;
   // A team's players: its own, or rebuilt as it stands
   const roster = s => (isFull(s) ? s.players : isPro(s.cls) ? proRoster(s).players : rosterAt(s, W.year).players);
+  // (each candidate's season counts, from the box scores: boxgen.js)
+  const stOf = (s, p) => playerSeason(W, s.id, p.id) || (s.id === W.myId && W.stats ? W.stats[p.id] : null);
   const player = (k, list, score) => {
     let best = null;
-    list.forEach(([s, p, r]) => { const v = score(p, r); if (v != null && (!best || v > best[3])) best = [s, p, r, v]; });
+    list.forEach(([s, p, r]) => { let v = score(p, r); if (v == null) return; v += AW_STAT * statScore(p.pos, stOf(s, p)); if (!best || v > best[3]) best = [s, p, r, v]; });
     if (!best) return;
-    const [s, p, r] = best, st = s.id === W.myId && W.stats ? W.stats[p.id] : null, line = st ? careerStatLine(st) : "";
+    const [s, p, r] = best, st = stOf(s, p), line = st ? seasonLine(st) || careerStatLine(st) : "";
     out.push([k, s.id, fullName(p), p.pos, `${posName(p.pos)}, ${recLine(s, r)}${line ? `. ${line}` : ""}`, s.id === W.myId ? 1 : 0]);
   };
   const coach = (k, list) => {

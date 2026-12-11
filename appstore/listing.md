@@ -119,6 +119,16 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.7: What's New (4,000 characters)
+
+Stats for every team, at every level.
+- Every game has a box score: team stats and every player's line, for high school, college and the pros. Tap any score in a week's results or a bracket to open it.
+- Your own games keep their box scores as played, all season.
+- Stat leaders, from the Schedule tab: the top 10 in passing, rushing, receiving, tackles, sacks, interceptions and more, for your district or class, conference or division, or the whole pro league.
+- Award races with real numbers: a watch list of ten from week 5, then four finalists, each with his season so far. In high school it's your class's Player of the Year, in college your division's (the Founders Trophy in the FBS), and in the pros the MVP.
+- Awards and all-star teams now weigh each player's stats, and every winner's season line is kept in history.
+- Fuller brackets: every playoff and bowl game names its top players, and once your season is over you can follow every other class's state playoffs too.
+
 ## Version 1.6: What's New (4,000 characters)
 
 A new look, from player feedback, and a fix: the screen no longer gets stuck zoomed in.

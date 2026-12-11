@@ -141,8 +141,8 @@ function vCPost() {
         ${DIV_IDS.map(d => `<button data-a="topdiv" data-v="${d}" aria-pressed="${d === dv}">${DIVS[d].name}</button>`).join("")}</div></div>
     </div>
     <section class="panel"><h3>The field</h3><ol class="hlist">${B.seeds.map((id, k) => `<li${id === me ? ' class="me"' : ""}>${esc(`${k + 1}. ${nameOf(id)}, ${recText(colRecord(id, COL_TITLE_WEEK))}`)}</li>`).join("")}</ol></section>
-    ${rounds.map(r => `<section class="panel"><h3>${esc(r[0] ? capFirst(postName(r[0]).replace(/^.*playoff, /, "").replace(/ at the .*$/, "")) : "")}</h3><ul class="hlist">${r.map(gm => `<li${gameHas(gm, me) ? ' class="me"' : ""}>${esc(line(gm))}</li>`).join("")}</ul></section>`).join("")}
-    ${bowls.length ? `<section class="panel"><h3>Bowls</h3><ul class="hlist">${bowls.map(gm => `<li${gameHas(gm, me) ? ' class="me"' : ""}>${esc(played(gm) ? colScoreText(gm, ranks) : `${gm.bowl}: ${colTeamText(gm.a, ranks)} vs. ${colTeamText(gm.h, ranks)}`)}</li>`).join("")}</ul></section>` : ""}
+    ${rounds.map(r => `<section class="panel"><h3>${esc(r[0] ? capFirst(postName(r[0]).replace(/^.*playoff, /, "").replace(/ at the .*$/, "")) : "")}</h3>${gameList(r.map(gm => [gm, withStars(gm, line(gm))]), me)}</section>`).join("")}
+    ${bowls.length ? `<section class="panel"><h3>Bowls</h3>${gameList(bowls.map(gm => [gm, played(gm) ? withStars(gm, colScoreText(gm, ranks)) : `${gm.bowl}: ${colTeamText(gm.a, ranks)} vs. ${colTeamText(gm.h, ranks)}`]), me)}</section>` : ""}
     <button class="btn ghost" data-a="back">Back</button>`;
 }
 
@@ -161,14 +161,14 @@ function vCWeek() {
       <h2 data-focus tabindex="-1">${mine ? esc(resultText(gm, me)) : `${weekName(n)} results`}</h2>
       <p class="muted">${esc(colStatus())}</p>
     </div>
-    ${box ? `<button class="btn ghost" data-a="boxscore">Box score and play-by-play</button>` : ""}
+    ${box ? `<button class="btn ghost" data-a="boxscore">Box score and play-by-play</button>` : mine ? `<button class="btn ghost" data-a="gbox" data-v="${n}|${gm.h}|${gm.a}">Box score</button>` : ""}
     ${xpLine(n) ? `<p class="banner">${esc(xpLine(n))}</p>` : ""}
     ${news.length ? `<section class="panel"><h3>News</h3>${list(news)}</section>` : ""}
     ${recWeekPanel(n)}
     ${injuryPanel(n)}
-    ${confGames.length ? `<section class="panel"><h3>${esc(confName(me))}</h3>${list(confGames.map(g2 => colScoreText(g2, ranks)))}</section>` : ""}
-    ${ranked.length ? `<section class="panel"><h3>Ranked teams</h3>${list(ranked.map(g2 => colScoreText(g2, ranks)))}</section>` : ""}
-    ${post.length ? `<details><summary>The rest of the postseason</summary>${list(post.map(g2 => colScoreText(g2, ranks)))}</details>` : ""}
+    ${confGames.length ? `<section class="panel"><h3>${esc(confName(me))}</h3>${gameList(confGames.map(g2 => [g2, colScoreText(g2, ranks), n]), me)}</section>` : ""}
+    ${ranked.length ? `<section class="panel"><h3>Ranked teams</h3>${gameList(ranked.map(g2 => [g2, colScoreText(g2, ranks), n]))}</section>` : ""}
+    ${post.length ? `<details><summary>The rest of the postseason</summary>${gameList(post.map(g2 => [g2, colScoreText(g2, ranks), n]))}</details>` : ""}
     ${APP.weekFrom === "schedule" ? `<button class="btn ghost" data-a="back">Back to the schedule</button>` : `<button class="btn" data-a="season">Continue</button>`}`;
 }
 

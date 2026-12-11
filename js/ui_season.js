@@ -243,8 +243,8 @@ function vWeek() {
   const nearby = playoffs ? games : games.filter(local), others = games.filter(g2 => !nearby.includes(g2));
   // Everyone else: by district once district play starts
   const around = !others.length ? "" : n >= DISTRICT_START
-    ? SEASON.districts.filter(x => x.n !== SEASON.district).map(x => `<h3 class="stathead">District ${x.n}</h3>${list(others.filter(g2 => districtOf(g2.h) === x.n).map(scoreText))}`).join("")
-    : list(others.map(scoreText));
+    ? SEASON.districts.filter(x => x.n !== SEASON.district).map(x => `<h3 class="stathead">District ${x.n}</h3>${gameList(others.filter(g2 => districtOf(g2.h) === x.n).map(g2 => [g2, scoreText(g2), n]))}`).join("")
+    : gameList(others.map(g2 => [g2, scoreText(g2), n]));
   const status = playoffs ? (mine ? `You're ${recText(fullRecord(me))}.` : "") : `You're ${recLine(me, n)}.`;
   return `
     <div class="masthead" style="--team:${mySchool().color}">
@@ -252,12 +252,12 @@ function vWeek() {
       <h2 data-focus tabindex="-1">${mine ? esc(resultText(gm, me)) : `${weekName(n)} results`}</h2>
       ${status ? `<p class="muted">${esc(status)}</p>` : ""}
     </div>
-    ${box ? `<button class="btn ghost" data-a="boxscore">Box score and play-by-play</button>` : ""}
+    ${box ? `<button class="btn ghost" data-a="boxscore">Box score and play-by-play</button>` : mine ? `<button class="btn ghost" data-a="gbox" data-v="${n}|${gm.h}|${gm.a}">Box score</button>` : ""}
     ${xpLine(n) ? `<p class="banner">${esc(xpLine(n))}</p>` : ""}
     ${news.length ? `<section class="panel"><h3>News</h3>${list(news)}</section>` : ""}
     ${((SEASON.offerNews || {})[n] || []).length ? `<section class="panel"><h3>College offers</h3>${list(SEASON.offerNews[n])}</section>` : ""}
     ${injuryPanel(n)}
-    <section class="panel"><h3>${playoffs ? weekName(n) : `District ${SEASON.district}`}</h3>${list(nearby.map(scoreText))}</section>
+    <section class="panel"><h3>${playoffs ? weekName(n) : `District ${SEASON.district}`}</h3>${gameList(nearby.map(g2 => [g2, scoreText(g2), n]), me)}</section>
     ${!playoffs && n >= DISTRICT_START ? `<section class="panel"><h3>Standings</h3>${standingsTable(SEASON.district, n, true)}</section>` : ""}
     ${around ? `<details><summary>Scores around the state</summary><div class="statwrap">${around}</div></details>` : ""}
     ${APP.weekFrom === "schedule" ? `<button class="btn ghost" data-a="back">Back to the schedule</button>`
@@ -330,12 +330,25 @@ function vBracket() {
       <h2 data-focus tabindex="-1">Playoff bracket</h2>
       <p class="muted">District champions host the first round. After that the better record hosts, and the state championship is at a neutral site.${SEASON.champion ? ` Champions: the ${esc(nameOf(SEASON.champion))}.` : ""}</p>
     </div>
-    ${b.rounds.map((round, r) => `<section class="panel"><h3>${PLAYOFF_ROUNDS[r]}</h3><ul class="hlist">${round.map(gm => `<li${gameHas(gm, me) ? ' class="me"' : ""}>${esc(line(gm))}</li>`).join("")}</ul></section>`).join("")}
+    ${b.rounds.map((round, r) => `<section class="panel"><h3>${PLAYOFF_ROUNDS[r]}</h3>${gameList(round.map(gm => [gm, withStars(gm, line(gm), REGULAR_WEEKS + r + 1), REGULAR_WEEKS + r + 1]), me)}</section>`).join("")}
+    ${otherBracketsHtml()}
     ${SEASON.champs ? `<section class="panel"><h3>${SEASON.year} champions in every class</h3><ul class="hlist">${CLASSES.filter(c => SEASON.champs[c]).map(c => `<li>${c}: ${esc(nameOf(SEASON.champs[c]))}</li>`).join("")}</ul></section>` : ""}
     ${pastChamps().length ? `<section class="panel"><h3>Past ${SEASON.cls} champions</h3><ul class="hlist">${pastChamps().slice().reverse().map(x => `<li>${x.year}: ${esc(x.name)}</li>`).join("")}</ul></section>` : ""}
     <button class="btn ghost" data-a="back">Back</button>`;
 }
 
+// The other classes' brackets, once they've played (their seasons are played when yours is over)
+function otherBracketsHtml() {
+  const P = SEASON.paper || {}, cls = CLASSES.filter(c => c !== SEASON.cls && P[c]);
+  if (!cls.length) return "";
+  return `<h3 class="sechead">Every other class</h3>${cls.map(c => {
+    const games = hsPaperGames(SEASON, c).filter(([gm]) => gm.po);
+    return `<details><summary>${esc(`Class ${c}: champions, the ${nameOf(P[c].champ)}`)}</summary>${PLAYOFF_ROUNDS.map((nm, r) => {
+      const rows = games.filter(([gm]) => gm.po === r + 1);
+      return rows.length ? `<h4>${esc(nm)}</h4>${gameList(rows.map(([gm, wk]) => [gm, withStars(gm, scoreText(gm), wk), wk]))}` : "";
+    }).join("")}</details>`;
+  }).join("")}`;
+}
 // Past state champions in your class (entries from before there were classes are 1A's)
 const pastChamps = () => (SEASON.history || []).filter(x => (x.cls || "1A") === SEASON.cls);
 

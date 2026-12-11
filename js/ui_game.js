@@ -561,10 +561,12 @@ function statTable(caption, rows, cols) {
     <thead><tr><th scope="col">Player</th>${cols.map(([h]) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(([p, s]) => `<tr><th scope="row">${esc(p.first[0])}. ${esc(p.last)}</th>${cols.map(([, f]) => `<td>${f(s, p)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
-function teamStatsHtml(t) {
-  const list = statPlayers(t), by = (k, min) => list.filter(([, s]) => (s[k] || 0) >= (min || 1)).sort((a, b) => (b[1][k] || 0) - (a[1][k] || 0));
+function teamStatsHtml(t) { return playerTablesHtml(`${S.teams[t].school} ${S.teams[t].name}`, S.teams[t].color, statPlayers(t)); }
+// One team's player stat tables: list is [[player, stats], ...]
+function playerTablesHtml(title, color, list) {
+  const by = (k, min) => list.filter(([, s]) => (s[k] || 0) >= (min || 1)).sort((a, b) => (b[1][k] || 0) - (a[1][k] || 0));
   const n = (s, k) => s[k] || 0;
-  return `<h3 class="stathead" style="--team:${S.teams[t].color}">${esc(S.teams[t].school)} ${esc(S.teams[t].name)}</h3>` +
+  return `<h3 class="stathead" style="--team:${color}">${esc(title)}</h3>` +
     statTable("Passing", by("pa"), [["C/A", s => `${n(s, "pc")}/${n(s, "pa")}`], ["Yds", s => n(s, "py")], ["TD", s => n(s, "ptd")], ["Int", s => n(s, "pi")]]) +
     statTable("Rushing", by("ru"), [["Car", s => n(s, "ru")], ["Yds", s => n(s, "ry")], ["TD", s => n(s, "rtd")], ["Long", s => n(s, "rl")]]) +
     statTable("Receiving", by("rec"), [["Rec", s => n(s, "rec")], ["Yds", s => n(s, "rcy")], ["TD", s => n(s, "rctd")], ["Long", s => n(s, "rcl")]]) +

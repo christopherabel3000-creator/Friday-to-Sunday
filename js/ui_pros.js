@@ -128,7 +128,7 @@ function vPPost() {
       <p class="muted">${esc(`Seven teams from each conference. The top seed has a bye, and the best seed left hosts the worst one left each round. The ${PRO_BOWL} is at a neutral site.${P.champ ? ` Champions: the ${nameOf(P.champ)}.` : ""}`)}</p>
     </div>
     ${PRO_CONF_IDS.map(cf => `<section class="panel"><h3>${esc(PRO_CONF_NAMES[cf])}</h3><ol class="hlist">${P[cf].seeds.map((id, k) => `<li${id === me ? ' class="me"' : ""}>${esc(`${k + 1}. ${nameOf(id)}, ${proRecText(proRecord(id, PRO_REG))}${k === 0 ? ", bye" : ""}`)}</li>`).join("")}</ol></section>`).join("")}
-    ${rounds.map((r, k) => `<section class="panel"><h3>${esc(PRO_ROUND_NAMES[k + 1])}</h3><ul class="hlist">${r.map(gm => `<li${gameHas(gm, me) ? ' class="me"' : ""}>${esc(line(gm))}</li>`).join("")}</ul></section>`).join("")}
+    ${rounds.map((r, k) => `<section class="panel"><h3>${esc(PRO_ROUND_NAMES[k + 1])}</h3>${gameList(r.map(gm => [gm, withStars(gm, line(gm))]), me)}</section>`).join("")}
     <button class="btn ghost" data-a="back">Back</button>`;
 }
 
@@ -146,12 +146,12 @@ function vPWeek() {
       <h2 data-focus tabindex="-1">${mine ? esc(resultText(gm, me)) : `${weekName(n)} results`}</h2>
       <p class="muted">${esc(proStatus())}</p>
     </div>
-    ${box ? `<button class="btn ghost" data-a="boxscore">Box score and play-by-play</button>` : ""}
+    ${box ? `<button class="btn ghost" data-a="boxscore">Box score and play-by-play</button>` : mine ? `<button class="btn ghost" data-a="gbox" data-v="${n}|${gm.h}|${gm.a}">Box score</button>` : ""}
     ${xpLine(n) ? `<p class="banner">${esc(xpLine(n))}</p>` : ""}
     ${news.length ? `<section class="panel"><h3>News</h3>${list(news)}</section>` : ""}
     ${injuryPanel(n)}
-    ${divGames.length ? `<section class="panel"><h3>${esc(proDivName(me))}</h3>${list(divGames.map(proScoreText))}</section>` : ""}
-    ${rest.length ? `<details><summary>Around the league</summary>${list(rest.map(proScoreText))}</details>` : ""}
+    ${divGames.length ? `<section class="panel"><h3>${esc(proDivName(me))}</h3>${gameList(divGames.map(g2 => [g2, proScoreText(g2), n]), me)}</section>` : ""}
+    ${rest.length ? `<details><summary>Around the league</summary>${gameList(rest.map(g2 => [g2, proScoreText(g2), n]))}</details>` : ""}
     ${APP.weekFrom === "schedule" ? `<button class="btn ghost" data-a="back">Back to the schedule</button>` : `<button class="btn" data-a="season">Continue</button>`}`;
 }
 

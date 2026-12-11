@@ -96,11 +96,11 @@ function vPolls() {
 function vAwards() {
   const H = histOf(SEASON), last = (H.aw || []).slice(-1)[0], as = H.as, n = weeksDone();
   let trophy = "";
-  if (SEASON.lvl === "col" && ["regular", "playoffs"].includes(SEASON.phase) && n >= WATCH_FROM) {
-    const fin = n >= COL_TITLE_WEEK, l = trophyList(Math.min(n, COL_TITLE_WEEK)).slice(0, fin ? 4 : 10);
-    trophy = `<section class="panel"><h3>${esc(`${capFirst(TROPHY)}: ${fin ? "the finalists" : "the watch list"}`)}</h3><p class="muted">${esc(`The best player in the ${DIVS[divOf(mySchool())].name}, named after the postseason.`)}</p>${mList(l.map(([id, nm, pos]) => `${nm}, ${posName(pos)}, ${nameOf(id)}${id === SEASON.myId ? " (yours)" : ""}`))}</section>`;
+  if (["regular", "playoffs", "over"].includes(SEASON.phase) && n >= WATCH_FROM && !(last && last.y === SEASON.year)) {
+    const R = raceInfo(Math.min(n, 1)), fin = n >= R.end, l = awardRace(Math.min(n, R.end)).slice(0, fin ? 4 : 10);
+    trophy = `<section class="panel"><h3>${esc(`${R.name}: ${fin ? "the finalists" : "the watch list"}`)}</h3><p class="muted">${esc(`${R.note} ${fin ? "The four finalists, from the regular season." : `The top ten through ${weekName(n)}, by rating, stats and team success.`}`)}</p>${mList(l.map(([id, nm, pos, line]) => `${nm}, ${posName(pos)}, ${nameOf(id)}${id === SEASON.myId ? " (yours)" : ""}${line ? `: ${line}` : ""}`))}</section>`;
   }
-  const pick = ([pos, nm, id]) => `${pos}: ${nm}, ${nameOf(id)}${id === SEASON.myId ? " (yours)" : ""}`;
+  const pick = ([pos, nm, id, , line]) => `${pos}: ${nm}, ${nameOf(id)}${id === SEASON.myId ? " (yours)" : ""}${line ? `. ${line}` : ""}`;
   return `
     <div class="masthead">
       <p class="eyebrow">${SEASON.year}</p>
