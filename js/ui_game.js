@@ -634,30 +634,50 @@ function shortenPanel() {
   </div>`;
 }
 
-/* ---------- Box score, play-by-play and the footer ---------- */
-function vExtras() {
-  if (!S || !S.teams) return "";
+/* ---------- Game day tabs: play-by-play, team stats, box score (Dec 2026) ---------- */
+// The game screen has its own tab bar (ui_tabs.js: gameTabBar): Game, Play-by-play, Team stats, Box
+// score, and Lineups and subs. Each of the middle three is its own screen, under the scoreboard.
+function gtabHead(title) {
+  return `<div class="masthead"><p class="eyebrow">${esc(`${S.teams[0].abbr} ${S.teams[0].score}, ${S.teams[1].abbr} ${S.teams[1].score}`)} · ${S.phase === "final" ? "Final" : qLabel(S.quarter)}</p><h2 data-focus tabindex="-1">${title}</h2></div>`;
+}
+// (a finished season game leads back to the week from any tab)
+const gtabDone = () => S.phase === "final" && S.season ? `<button class="btn" data-a="weekdone">${weekName(S.season.week)} results</button>` : "";
+function vGPlays() {
   const t = S.teams;
-  const rows = [["Total yards", "yds"], ["Rushing", "rush"], ["Passing", "pass"], ["First downs", "fd"], ["Third downs", "d3"], ["Turnovers", "to"], ["Penalties", "pen"], ["Plays", "plays"]];
-  const cell = (st, k) => k === "pen" ? `${st.pen || 0}-${st.penYds || 0}` : k === "d3" ? `${st.d3c || 0} of ${st.d3 || 0}` : st[k];
-  const box = `<details ${S.phase === "final" ? "open" : ""}><summary>Box score</summary><p class="muted idline">${[0, 1].map(i => `${esc(t[i].abbr)}: ${identityText(i)}`).join("<br>")}</p><div class="tablewrap"><table aria-label="Team stats">
-    <thead><tr><td></td><th scope="col">${esc(t[0].abbr)}</th><th scope="col">${esc(t[1].abbr)}</th></tr></thead>
-    <tbody>${rows.map(([l, k]) => `<tr><th scope="row">${l}</th><td>${cell(t[0].st, k)}</td><td>${cell(t[1].st, k)}</td></tr>`).join("")}</tbody></table></div></details>`;
-  const players = `<details><summary>Player stats</summary><div class="statwrap">${teamStatsHtml(0)}${teamStatsHtml(1)}</div></details>`;
-  const log = S.log.length ? `<details><summary>Play-by-play</summary><ol class="log">${S.log.slice(0, 80).map(e => `
+  const list = S.log.length ? `<ol class="log">${S.log.map(e => `
     <li style="--team:${t[e.team].color}">
       <span class="meta"><span>${qLabel(e.q)}${e.q >= 5 && R().ot.kind === "hs" ? "" : " " + fmtClock(e.clock)}</span><span>${esc(e.sit)}</span><span>${esc(t[0].abbr)} ${e.score.split("-")[0]} · ${esc(t[1].abbr)} ${e.score.split("-")[1]}</span></span>
       <span class="cl"><span class="tm"></span>${esc(e.off)}${e.def ? ` vs ${esc(e.def)}` : ""}</span>
       <span>${esc(e.text)}</span>
-    </li>`).join("")}</ol></details>` : "";
+    </li>`).join("")}</ol>` : "<p>No plays yet.</p>";
+  return `${gtabHead("Play-by-play")}<section class="panel"><p class="muted">Newest play first.</p>${list}</section>${gtabDone()}`;
+}
+function vGTeam() {
+  const t = S.teams;
+  const rows = [["Total yards", "yds"], ["Rushing", "rush"], ["Passing", "pass"], ["First downs", "fd"], ["Third downs", "d3"], ["Turnovers", "to"], ["Penalties", "pen"], ["Plays", "plays"]];
+  const cell = (st, k) => k === "pen" ? `${st.pen || 0}-${st.penYds || 0}` : k === "d3" ? `${st.d3c || 0} of ${st.d3 || 0}` : st[k];
+  return `${gtabHead("Team stats")}<section class="panel"><p class="muted idline">${[0, 1].map(i => `${esc(t[i].abbr)}: ${identityText(i)}`).join("<br>")}</p><div class="tablewrap"><table aria-label="Team stats">
+    <thead><tr><td></td><th scope="col">${esc(t[0].abbr)}</th><th scope="col">${esc(t[1].abbr)}</th></tr></thead>
+    <tbody>${rows.map(([l, k]) => `<tr><th scope="row">${l}</th><td>${cell(t[0].st, k)}</td><td>${cell(t[1].st, k)}</td></tr>`).join("")}</tbody></table></div></section>${gtabDone()}`;
+}
+function vGBox() {
+  const any = statPlayers(0).length + statPlayers(1).length;
+  return `${gtabHead("Box score")}<section class="panel">${any ? `<div class="statwrap">${teamStatsHtml(0)}${teamStatsHtml(1)}</div>` : "<p>No stats yet.</p>"}</section>${gtabDone()}`;
+}
+
+/* ---------- The game's footer ---------- */
+// Under the Game tab: the scouting report, sim to the end, end the game, and the coordinator's and
+// blowout choices
+function vExtras() {
+  if (!S || !S.teams) return "";
+  const t = S.teams;
   const live = S.phase !== "final";
   const foot = `<div class="foot">
-    ${t[0].cpu && t[1].cpu ? `<button class="linkbtn" data-a="roster" data-t="0">Rosters</button>` : `<button class="linkbtn" data-a="lineup">Lineup and subs</button>`}
     ${S.season && SEASON && SEASON.practice && SEASON.practice.film && SEASON.practice.week === S.season.week ? `<button class="linkbtn" data-a="scout">Scouting report</button>` : ""}
     ${live ? `<button class="linkbtn ${confirming === "sim" ? "warn" : ""}" data-a="sim">${confirming === "sim" ? "Tap again to sim to the end" : "Sim to the end"}</button>` : ""}
     ${live && !S.season ? `<button class="linkbtn ${confirming === "end" ? "warn" : ""}" data-a="end">${confirming === "end" ? "Tap again to end this game" : "End game"}</button>` : ""}
     ${live && coordTeam() >= 0 ? `<button class="linkbtn" data-a="everyplay" aria-pressed="${!!S.everyPlay}">Hear every play</button>` : ""}
     ${live && shortenOK() ? `<button class="linkbtn" data-a="shorten" aria-expanded="${!!shortenOpen}">Shorten the game</button>` : ""}
   </div>`;
-  return box + players + log + foot + (live ? shortenPanel() : "");
+  return foot + (live ? shortenPanel() : "");
 }

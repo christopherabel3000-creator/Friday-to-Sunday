@@ -612,7 +612,7 @@ function vHelp() {
     ${sec("Tips", ul([
       "Check the matchup table before kickoff. Attack the other team's weakest unit. \"On paper\" says who the ratings favor, and by about how much.",
       "Read the halftime report. It shows each side's habits by down and distance and what beats them.",
-      "Open the box score, player stats and play-by-play at the bottom of any game screen. Sim to the end finishes the game with your coach calling the plays.",
+      "During a game, the tabs along the bottom are Game, Play-by-play, Team stats, Box score (each player's stats), and Lineups and subs. Sim to the end, on the Game tab, finishes the game with your coach calling the plays.",
       "With VoiceOver, each new screen starts at its heading or the play result. Swipe right to hear the rest."
     ]))}
     <button class="btn" data-a="help">${APP && APP.screen === "game" ? "Back to the game" : "Back"}</button>
@@ -636,7 +636,7 @@ const PROGRAM_SCREENS = new Set(["fund", "halls", "board", "prospect", "rfind", 
 function currentView() {
   if (helpOpen) return vHelp;
   if (PROGRAM_SCREENS.has(APP.screen) && SEASON && SEASON.myId && coordRole()) APP.screen = "season";
-  if (APP.screen === "game" && S && S.teams) return GAME_VIEWS[S.phase] || vHome;
+  if (APP.screen === "game" && S && S.teams) return GTAB_VIEWS[curGTab()] || GAME_VIEWS[S.phase] || vHome;
   return SCREENS[APP.screen] || vHome;
 }
 function render() {
@@ -653,7 +653,8 @@ function render() {
   const top = `<div class="topbar">${homeBtn}<button class="soundbtn" data-a="help" aria-expanded="${helpOpen}">${helpOpen ? "Close How to play" : "How to play"}</button><button class="soundbtn" data-a="mute" aria-pressed="${on}">${icon}Sound ${on ? "on" : "off"}</button></div>`;
   const key = screenKey(view), prev = focusSig(app);
   const warn = saveTrouble() ? `<section class="panel savewarn"><h2 class="h2small">Your game isn't saving</h2><p>This device couldn't save your game, so leaving or reloading the page would lose what you've done since the last save that worked. Make a save code or a cloud save now.</p><button class="btn" data-a="saves">Cloud saves and save codes</button></section>` : "";
-  app.innerHTML = top + warn + (APP.screen === "game" && !helpOpen && S && S.teams ? keyPanel() + drivePanel() : "") + view() + (APP.screen === "game" && !helpOpen ? vExtras() : "") + (tabsOn() ? tabBar() : "");
+  const onGame = APP.screen === "game" && !helpOpen && S && S.teams && curGTab() === "game";
+  app.innerHTML = top + warn + (onGame ? keyPanel() + drivePanel() : "") + view() + (onGame ? vExtras() : "") + (tabsOn() ? tabBar() : gameTabsOn() ? gameTabBar() : "");
   paintAccent();
   // (the iPhone app never stays zoomed in: index.html)
   if (typeof window !== "undefined" && window.__unzoom) window.__unzoom();
@@ -933,7 +934,7 @@ function act(a, ds) {
     // (the cap screen's players open on your roster)
     case "cap": if (inPros() && SEASON.myId) { const from = APP.screen; seasonRoster(SEASON.myId); APP.view.back = from === "roster" ? (APP.view.back || "season") : from; APP.screen = "cap"; scrollTop(); } break;
     case "bracket": if (SEASON && (SEASON.bracket || SEASON.post)) { APP.topDiv = null; APP.screen = a; scrollTop(); } break;
-    case "boxscore": if (S && S.teams) { APP.screen = "game"; scrollTop(); } break;
+    case "boxscore": if (S && S.teams) { APP.screen = "game"; S.gtab = "box"; scrollTop(); } break;
     case "sroster": if (SEASON && SEASON.schools[ds.t]) { seasonRoster(ds.t); scrollTop(); } break;
     // Roster screens
     case "roster": APP.view = { ctx: APP.screen === "game" ? "game" : "ex", team: ds.t != null ? +ds.t || 0 : Math.max(0, myGameTeam()), back: APP.screen }; APP.screen = "roster"; scrollTop(); break;

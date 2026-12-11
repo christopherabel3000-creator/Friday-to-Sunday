@@ -203,8 +203,10 @@ function checkScreen(page, label) {
   ok(Object.keys(puntsSeen).length > 0, `the game sent out the punt team and kicked a punt by tapping (${JSON.stringify(puntsSeen)})`);
   ok(["toss", "call", "result"].every(p => seen.has(p)), "saw the toss, call sheet and results: " + [...seen].join(", "));
   ok(/win|tie/.test(d.querySelector(".final h2").textContent), "the final screen names the winner");
+  tap(page, "gtab", "box");
   ok(d.querySelectorAll(".statwrap table").length >= 4, "player stats tables in the box score");
   ok(d.querySelector(".statwrap caption"), "stat tables have captions");
+  tap(page, "gtab", "game");
   checkScreen(page, "final");
   // Play again, then sim to the end (it takes two taps)
   tap(page, "rematch");
@@ -282,6 +284,21 @@ function checkScreen(page, label) {
     w3.eval(S.phase === "result" ? "cont(); render();" : "S.teams[0].cpu = true; autoStep(); S.teams[0].cpu = false; render();");
   }
   ok(w3.eval("S.phase") === "call" && btn(d3, "lineup"), "the call sheet has a way to change the lineup");
+  // The game's own tab bar: Game, Play-by-play, Team stats, Box score, Lineups and subs
+  const gbar = () => d3.querySelector('nav.gtabs[aria-label="Game"]'), cur = () => (gbar() && gbar().querySelector('[aria-current="page"]') || {}).textContent;
+  ok(gbar() && [...gbar().querySelectorAll("button")].map(b => b.textContent).join("|") === "Game|Play-by-play|Team stats|Box score|Lineups and subs" && cur() === "Game" && d3.body.classList.contains("hasgtabs"), "the game has its own tab bar, Game first");
+  tap(p3, "gtab", "pbp");
+  ok(cur() === "Play-by-play" && focused(d3).tagName === "H2" && /Play-by-play/.test(focused(d3).textContent) && d3.querySelectorAll("ol.log li").length === w3.eval("S.log.length") && !btn(d3, "sim"), "Play-by-play: its own screen, every play, focus on its heading");
+  tap(p3, "gtab", "team");
+  ok(cur() === "Team stats" && /Team stats/.test(focused(d3).textContent) && d3.querySelector('table[aria-label="Team stats"]'), "Team stats");
+  tap(p3, "gtab", "box");
+  ok(cur() === "Box score" && /Box score/.test(focused(d3).textContent) && (d3.querySelector(".statwrap caption") || /No stats yet/.test(d3.body.textContent)), "Box score: the players' stats");
+  tap(p3, "gtab", "game");
+  ok(cur() === "Game" && w3.eval("S.phase") === "call" && btn(d3, "sim"), "and back to the game where it was");
+  tap(p3, "gtab", "lineup");
+  ok(cur() === "Lineups and subs" && /Lineup and substitutions/.test(d3.body.textContent), "Lineups and subs opens the lineup screen");
+  tap(p3, "back");
+  ok(cur() === "Game" && w3.eval("S.phase") === "call", "whose Back goes to the Game tab");
   tap(p3, "lineup");
   ok(/Lineup and substitutions/.test(d3.body.textContent) && /this game only/.test(d3.body.textContent), "the lineup screen says changes last for this game");
   ok(!btn(d3, "dmode"), "no every-game choice in the middle of a game");
@@ -415,7 +432,7 @@ function checkScreen(page, label) {
   ok(btn(d4, "boxscore") && /District \d/.test(d4.body.textContent), "box score link and your district's scores");
   checkScreen(p4, "week 1 results");
   tap(p4, "boxscore");
-  ok(ev("APP.screen") === "game" && btn(d4, "weekdone") && /Week 1 results/.test(btn(d4, "weekdone").textContent) && !btn(d4, "rematch"), "the box score of a season game leads back to the week, not a rematch");
+  ok(ev("APP.screen") === "game" && /Box score/.test(d4.querySelector("h2").textContent) && btn(d4, "weekdone") && /Week 1 results/.test(btn(d4, "weekdone").textContent) && !btn(d4, "rematch"), "the box score of a season game leads back to the week, not a rematch");
   tap(p4, "weekdone");
   ok(ev("APP.screen") === "week" && ev("SEASON.week") === 2, "back to week 1's results, without playing another week");
   tap(p4, "season");

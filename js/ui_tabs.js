@@ -51,6 +51,28 @@ function tabBar() {
   const t = curTab();
   return `<nav class="tabbar" aria-label="Sections">${TABS.map(([k, nm]) => `<button class="tab" data-a="tab" data-v="${k}"${k === t ? ' aria-current="page"' : ""}>${nm}</button>`).join("")}</nav>`;
 }
+/* ---------- Game day tabs (Dec 2026) ---------- */
+// During a game, its own bar: Game, Play-by-play, Team stats, Box score, and Lineups and subs (the
+// lineup screen, and the players and depth charts opened from it). S.gtab: the game screen's tab.
+const GTABS = [["game", "Game"], ["pbp", "Play-by-play"], ["team", "Team stats"], ["box", "Box score"], ["lineup", "Lineups and subs"]];
+const GTAB_VIEWS = { pbp: () => vGPlays(), team: () => vGTeam(), box: () => vGBox() };
+function gameTabsOn() {
+  if ((typeof helpOpen !== "undefined" && helpOpen) || !S || !S.teams || !APP) return false;
+  if (APP.screen === "game") return true;
+  return ["roster", "player", "depth"].includes(APP.screen) && viewCtx() === "game";
+}
+const curGTab = () => APP.screen !== "game" ? "lineup" : GTAB_VIEWS[S.gtab] ? S.gtab : "game";
+function gameTabBar() {
+  const t = curGTab(), both = S.teams[0].cpu && S.teams[1].cpu;
+  return `<nav class="tabbar gtabs" aria-label="Game">${GTABS.map(([k, nm]) => `<button class="tab" data-a="gtab" data-v="${k}"${k === t ? ' aria-current="page"' : ""}>${k === "lineup" && both ? "Rosters" : nm}</button>`).join("")}</nav>`;
+}
+function goGTab(k) {
+  if (!S || !S.teams || !GTABS.some(t => t[0] === k)) return;
+  // (the lineup screen's Back goes to the Game tab)
+  if (k === "lineup") { S.gtab = undefined; APP.view = { ctx: "game", team: Math.max(0, myGameTeam()), back: "game" }; APP.screen = "roster"; return; }
+  S.gtab = k === "game" ? undefined : k;
+  APP.screen = "game";
+}
 // A tab's first screen
 function tabHub(k) {
   const home = seasonScreen();
@@ -75,6 +97,7 @@ function goTab(k) {
 }
 function tabsAct(a, ds) {
   switch (a) {
+    case "gtab": if (gameTabsOn()) { goGTab(ds.v); scrollTop(); } return true;
     case "tab": if (tabsOn() && TABS.some(t => t[0] === ds.v)) { goTab(ds.v); scrollTop(); } return true;
     case "picture": if (SEASON && SEASON.myId) { APP.screen = "picture"; scrollTop(); } return true;
   }
@@ -97,6 +120,7 @@ function paintAccent() {
   if (typeof document === "undefined") return;
   const on = tabsOn(), root = document.documentElement, app = document.getElementById("app");
   document.body.classList.toggle("hastabs", on);
+  document.body.classList.toggle("hasgtabs", !on && gameTabsOn());
   if (!on) { root.style.removeProperty("--accent"); if (app) app.style.removeProperty("--tabcolor"); return; }
   const acc = accentFor(mySchool().color);
   root.style.setProperty("--accent", acc);

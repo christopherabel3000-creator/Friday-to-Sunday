@@ -308,7 +308,9 @@ tr.me th, tr.me td, li.me { font-weight: 700; }
 
 /* The tab bar and your school's colors (Milestone 12, ui_tabs.js). --accent is your school's color,
    darkened until white text on it reads at 4.5 to 1 or better; --tabcolor is each tab's own edge. */
-body.hastabs { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+body.hastabs, body.hasgtabs { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+/* The game's own tab bar: five tabs whose names can take two lines */
+.gtabs .tab { font-size: 12px; line-height: 1.15; letter-spacing: 0; overflow-wrap: anywhere; }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
   padding: 6px max(8px, calc((100% - 560px) / 2)) calc(6px + env(safe-area-inset-bottom, 0px)); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -2px 12px rgba(0,0,0,.08); }
 .tab { appearance: none; border: 0; border-radius: 8px; background: transparent; min-height: 48px; padding: 8px 2px; font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .02em; text-transform: uppercase; color: var(--muted); }
