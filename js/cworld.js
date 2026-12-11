@@ -74,7 +74,8 @@ const POWER_CONFS = ["Continental Conference", "Union Athletic Conference", "Fro
 const BOWLS = ["Lone Pine", "Riverboat", "Ironhorse", "Harvest Moon", "Copper Canyon", "Lighthouse", "Prairie Wind", "Timberline", "Bluewater", "Sandstone", "Redbud",
   "Golden Plains", "Cypress", "Thunder Basin", "Evergreen", "Pinecone", "Wildflower", "Stockyards", "Lakefront", "Cornerstone", "Bayou Lights", "Frontier",
   "Silver Spur", "Old Mill", "Starlight", "Harbor Lights", "Canyon Sun", "Big Sky Ranch", "Peachtree Lane", "Mesa Verde Road", "Iron Bridge", "Gulf Breeze",
-  "Cowtown", "Pinehurst Lane", "Riverwalk", "Northern Lights", "Painted Desert", "Magnolia Lane", "Boardwalk", "Lantern"];
+  "Cowtown", "Pinehurst Lane", "Riverwalk", "Northern Lights", "Painted Desert", "Magnolia Lane", "Boardwalk", "Lantern",
+  "Coral Reef", "Grain Elevator"];
 const CFP_SITES = ["Lighthouse Bowl", "Harvest Moon Bowl", "Copper Canyon Bowl", "Ironhorse Bowl", "Riverboat Bowl", "Lone Pine Bowl"];
 
 /* ---------- The world ---------- */
@@ -367,7 +368,7 @@ function colPostseason() {
   });
   // Bowls: FBS teams with 6 or more wins that aren't in the playoff, paired by ranking, in week 15.
   // As in real life every bowl is filled: when there aren't enough 6-win teams, the best-ranked
-  // 5-win teams take the spots left (34 bowls beside the 6 playoff bowls, as in 2026).
+  // 5-win teams take the spots left (36 bowls beside the 6 playoff bowls, as in the 2026 season).
   const inCfp = new Set(SEASON.post.FBS.seeds), wk = SEASON.weeks[COL_POST];
   const g = dice(hashSeed(`${SEASON.seed}:bowls`)), names = g.shuffle(BOWLS.filter(b => !CFP_SITES.includes(b + " Bowl")));
   const fbsLeft = Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === "FBS" && !inCfp.has(id));

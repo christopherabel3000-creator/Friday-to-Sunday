@@ -220,9 +220,9 @@ function plain(g, extra) {
   ok(post.bowls.length >= 20 && post.bowls.every(gm => gm.neutral && /Bowl$/.test(gm.bowl)), `bowls for the rest of FBS (${post.bowls.length})`);
   ok(post.finals.every(x => x === 1), "one national championship game in each division");
   const bowlWins = g(`(() => { const bs = SEASON.weeks[14].games.filter(gm => gm.bowl && !gm.post), ids = bs.flatMap(gm => [gm.h, gm.a]), six = Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === "FBS" && !SEASON.post.FBS.seeds.includes(id) && colRecord(id, 13).w >= 6);
-    return ids.every(id => colRecord(id, 13).w >= 5) && (six.length >= 68 || six.every(id => ids.includes(id))); })()`);
+    return ids.every(id => colRecord(id, 13).w >= 5) && (six.length >= 72 || six.every(id => ids.includes(id))); })()`);
   ok(bowlWins, "bowl teams have 6 or more wins, and 5-win teams fill only spots the 6-win teams leave");
-  ok(post.bowls.length === 34, `every one of the 34 bowls is filled (${post.bowls.length})`);
+  ok(post.bowls.length === 36, `every one of the 36 bowls is filled (${post.bowls.length})`);
   const pts = g(`(() => { let p = 0, k = 0; SEASON.weeks.forEach(w => w.games.forEach(gm => { if (played(gm)) { p += gm.hs + gm.as; k++; } })); return p / k / 2; })()`);
   ok(pts > 21 && pts < 29, `quick sims score like the college engine, about 24 points a team (${pts.toFixed(1)})`);
   const rk = g(`(() => { const t = colTop25("FBS", 13); return [colRecord(t[0], 13).l, colRecord(t[24], 13).l]; })()`);
