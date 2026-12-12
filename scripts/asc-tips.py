@@ -89,14 +89,20 @@ for t in (tips if SUBMIT else []):
         continue
     vers = call("GET", f"/v2/inAppPurchases/{tid}/inAppPurchaseVersions", ok=(404,))
     vlist = vers.get("data") if isinstance(vers, dict) else None
+    print(f"{pid}: versions {[(v['id'], v['attributes'].get('state')) for v in (vlist or [])]}")
     draft = next((v for v in (vlist or []) if (v["attributes"].get("state") or "") in
                   ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "READY_FOR_REVIEW", "")), None)
     if not draft:
         made = call("POST", "/v1/inAppPurchaseVersions", {"data": {"type": "inAppPurchaseVersions",
                     "relationships": {"inAppPurchase": ref("inAppPurchases", tid)}}}, ok=(409, 404))
         if made.get("_status"):
-            sys.exit(f"::error::{pid}: couldn't find or make its version: {made['_text'][:800]}")
-        draft = made["data"]
+            import re
+            m = re.search(r"inflight version with id '([^']+)'", made["_text"])
+            if not m:
+                sys.exit(f"::error::{pid}: couldn't find or make its version: {made['_text'][:800]}")
+            draft = {"id": m.group(1), "attributes": {}}
+        else:
+            draft = made["data"]
     print(f"{pid}: version {draft['id']} ({draft['attributes'].get('state')})")
     if (draft["attributes"].get("state") or "") == "READY_FOR_REVIEW":
         continue
