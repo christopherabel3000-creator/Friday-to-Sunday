@@ -1,10 +1,10 @@
 """Get the app's tips ready for App Store review, through the App Store Connect API.
 
-Run by .github/workflows/submit.yml just before scripts/asc-submit.py. For each tip (an in-app purchase
-whose product ID has ".tip." in it) it:
-  1. uploads appstore/tips-review.png as the review screenshot, if the tip has none yet,
-  2. sends the tip for review. A first in-app purchase goes in with the next app version, so this marks
-     each tip to be reviewed with the version that asc-submit.py submits next.
+Run twice. First by .github/workflows/submit.yml before scripts/asc-submit.py: for each tip (an in-app
+purchase whose product ID has ".tip." in it) it uploads appstore/tips-review.png as the review screenshot,
+if the tip has none yet. Then by asc-submit.py with "submit", once the version is in the review
+submission but before that is sent: Apple takes an app's first in-app purchases only together with a
+version, so each tip is sent for review at that moment.
 Each step checks what's already done, so running it again is safe. With no tips, it does nothing.
 """
 import hashlib, os, sys, time
@@ -43,8 +43,9 @@ if not tips:
     print("No tips in App Store Connect; nothing to do.")
     sys.exit(0)
 data = open(SHOT, "rb").read()
+SUBMIT = sys.argv[1:] == ["submit"]
 
-for t in tips:
+for t in ([] if SUBMIT else tips):
     tid, pid = t["id"], t["attributes"]["productId"]
     # 1. The review screenshot
     have = call("GET", f"/v2/inAppPurchases/{tid}/appStoreReviewScreenshot", ok=(404,))
@@ -78,8 +79,8 @@ for attempt in range(40):
     print("Waiting for the screenshots to be processed:", states)
     time.sleep(15)
 
-# 2. Send each tip in with the next version
-for t in tips:
+# 2. Send each tip in with the version
+for t in (tips if SUBMIT else []):
     tid, pid = t["id"], t["attributes"]["productId"]
     a = call("GET", f"/v2/inAppPurchases/{tid}")["data"]["attributes"]
     if a["state"] != "READY_TO_SUBMIT":
