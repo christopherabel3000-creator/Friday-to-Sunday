@@ -42,6 +42,11 @@ tips = [t for t in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2", params={"l
 if not tips:
     print("No tips in App Store Connect; nothing to do.")
     sys.exit(0)
+if sys.argv[1:2] == ["status"]:
+    for t in tips:
+        state = call("GET", "/v2/inAppPurchases/" + t["id"])["data"]["attributes"]["state"]
+        print(t["attributes"]["productId"] + ": " + state)
+    sys.exit(0)
 data = open(SHOT, "rb").read()
 SUBMIT = sys.argv[1:2] == ["submit"]
 
