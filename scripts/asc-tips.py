@@ -43,7 +43,7 @@ if not tips:
     print("No tips in App Store Connect; nothing to do.")
     sys.exit(0)
 data = open(SHOT, "rb").read()
-SUBMIT = sys.argv[1:] == ["submit"]
+SUBMIT = sys.argv[1:2] == ["submit"]
 
 for t in ([] if SUBMIT else tips):
     tid, pid = t["id"], t["attributes"]["productId"]
