@@ -257,6 +257,7 @@ function vHome() {
       <div class="choices"><a class="btn ghost" href="${DISCORD_URL}" target="_blank" rel="noopener">Join the Discord</a><a class="btn ghost" href="${CONTACT_URL}" target="_blank" rel="noopener">Send feedback</a></div>
       <button class="btn ghost" data-a="changelog">What's new in version ${esc(CHANGELOG[0].v)}</button>
     </section>
+    ${tipsPanel()}
     <section class="panel">
       <span class="eyebrow">Careers and worlds</span>
       <p class="muted">Keep up to five careers. Save a world, with your names, to start other careers in it or share it.</p>
@@ -629,7 +630,7 @@ const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
-  careers: vCareers, worlds: vWorlds, changelog: vChangelog, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus };
+  careers: vCareers, worlds: vWorlds, changelog: vChangelog, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus, tips: vTips };
 // Standings, the top 25, the playoff picture and the bracket (APP.subBack: where they were opened from)
 const SUB_SCREENS = ["standings", "top25", "picture", "bracket", "polls", "awards"];
 // The program's screens: the head coach's, so a coordinator never lands on one
@@ -974,6 +975,7 @@ function act(a, ds) {
       else if (APP.screen === "ncsched") APP.screen = SCREENS[APP.ncBack] && APP.ncBack !== "ncsched" ? APP.ncBack : seasonScreen();
       else if (APP.screen === "gbox") { const b = APP.gboxBack || {}; APP.screen = SCREENS[b.s] && b.s !== "gbox" ? b.s : seasonScreen(); if (b.v) APP.view = b.v; }
       else if (APP.screen === "leaders") APP.screen = SCREENS[APP.leadBack] && APP.leadBack !== "leaders" ? APP.leadBack : "schedule";
+      else if (APP.screen === "tips") APP.screen = SCREENS[APP.tipsBack] && APP.tipsBack !== "tips" ? APP.tipsBack : "home";
       else if (APP.screen === "changelog") APP.screen = SCREENS[APP.clBack] && APP.clBack !== "changelog" ? APP.clBack : "home";
       else if (APP.screen === "careers" || APP.screen === "worlds") APP.screen = SCREENS[APP.lgBack] && !["careers", "worlds"].includes(APP.lgBack) ? APP.lgBack : "home";
       else if (APP.screen === "coachrec") APP.screen = "coaches";
@@ -1053,7 +1055,7 @@ function act(a, ds) {
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early
     case "end": if (inGame && !S.season && confirmed("end")) { S = null; APP.screen = "exhibition"; scrollTop(); } break;
-    default: if (!tabsAct(a, ds) && !boxAct(a, ds) && !mediaAct(a, ds) && !scoutAct(a, ds) && !lifeAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
+    default: if (!tipsAct(a, ds) && !tabsAct(a, ds) && !boxAct(a, ds) && !mediaAct(a, ds) && !scoutAct(a, ds) && !lifeAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
   }
   // A coordinator's game runs on through the snaps that aren't his to call (ai.js)
   if (S && S.teams && coordRun()) scrollTop();
@@ -1076,6 +1078,7 @@ function startScreen() {
   if (sc === "newcoach") return APP.coachDraft ? sc : "home";
   if (sc === "coach") return CAREER && !CAREER.wait ? sc : "home";
   if (sc === "careers" || sc === "worlds" || sc === "changelog") return sc;
+  if (sc === "tips") return tipsOn() ? sc : "home";
   if (sc === "gbox") return SEASON && APP.gbox && findGame(SEASON, APP.gbox.wk, APP.gbox.h, APP.gbox.a) ? sc : SEASON ? seasonScreen() : "home";
   if (sc === "leaders") return SEASON && SEASON.myId ? sc : "home";
   if (sc === "history") return CAREER && SEASON ? sc : "home";

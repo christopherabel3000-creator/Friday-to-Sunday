@@ -287,6 +287,7 @@ function careerLinks() {
     <div class="choices"><button class="btn ghost" data-a="history">History</button><button class="btn ghost" data-a="coaches">Coaches page</button></div>
     <div class="choices"><button class="btn ghost" data-a="careers">Careers and worlds</button><button class="btn ghost" data-a="changelog">What's new</button></div>
     <button class="btn ghost" data-a="life">Your money and home</button>
+    ${tipsOn() ? `<button class="btn ghost" data-a="tips">Leave a tip</button>` : ""}
     <div class="choices"><button class="btn ghost" data-a="alumni">Your players in the pros</button><button class="btn ghost" data-a="hof">Hall of Fame</button></div>
     <div class="choices"><button class="btn ghost" data-a="names">Names</button><button class="btn ghost" data-a="saves">Saves</button></div>
     <button class="btn ghost" data-a="presstoggle" aria-pressed="${!CAREER.noPress}">Press conferences${CAREER.noPress ? ": off" : ": on"}</button>

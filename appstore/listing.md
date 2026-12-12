@@ -128,6 +128,7 @@ Stats for every team, at every level.
 - Award races with real numbers: a watch list of ten from week 5, then four finalists, each with his season so far. In high school it's your class's Player of the Year, in college your division's (the Founders Trophy in the FBS), and in the pros the MVP.
 - Awards and all-star teams now weigh each player's stats, and every winner's season line is kept in history.
 - Fuller brackets: every playoff and bowl game names its top players, and once your season is over you can follow every other class's state playoffs too.
+- Leave a tip, from the main menu or the Career tab. Friday to Sunday stays free with no ads; tips are optional, unlock nothing, and help pay for new features and sounds.
 
 ## Version 1.6: What's New (4,000 characters)
 
