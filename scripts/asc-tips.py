@@ -79,16 +79,30 @@ for attempt in range(40):
     print("Waiting for the screenshots to be processed:", states)
     time.sleep(15)
 
-# 2. Send each tip in with the version
+# 2. Add each tip to the open review submission (its id is the second argument), next to the version
+SUB = sys.argv[2] if len(sys.argv) > 2 else None
 for t in (tips if SUBMIT else []):
     tid, pid = t["id"], t["attributes"]["productId"]
     a = call("GET", f"/v2/inAppPurchases/{tid}")["data"]["attributes"]
-    if a["state"] != "READY_TO_SUBMIT":
-        print(f"{pid}: {a['state']}; not sending it again.")
+    print(f"{pid}: {a['state']}")
+    if a["state"] in ("WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"):
         continue
-    r = call("POST", "/v1/inAppPurchaseSubmissions", {"data": {
-        "type": "inAppPurchaseSubmissions", "relationships": {"inAppPurchaseV2": ref("inAppPurchases", tid)}}}, ok=(409,))
-    if r.get("_status") == 409:
-        sys.exit(f"::error::{pid}: Apple wouldn't take it for review, so the version wasn't submitted: {r['_text'][:800]}")
-    else:
-        print(f"{pid}: will be reviewed with the next version.")
+    vers = call("GET", f"/v2/inAppPurchases/{tid}/inAppPurchaseVersions", ok=(404,))
+    vlist = vers.get("data") if isinstance(vers, dict) else None
+    draft = next((v for v in (vlist or []) if (v["attributes"].get("state") or "") in
+                  ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "READY_FOR_REVIEW", "")), None)
+    if not draft:
+        made = call("POST", "/v1/inAppPurchaseVersions", {"data": {"type": "inAppPurchaseVersions",
+                    "relationships": {"inAppPurchase": ref("inAppPurchases", tid)}}}, ok=(409, 404))
+        if made.get("_status"):
+            sys.exit(f"::error::{pid}: couldn't find or make its version: {made['_text'][:800]}")
+        draft = made["data"]
+    print(f"{pid}: version {draft['id']} ({draft['attributes'].get('state')})")
+    if (draft["attributes"].get("state") or "") == "READY_FOR_REVIEW":
+        continue
+    r = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+        "reviewSubmission": ref("reviewSubmissions", SUB),
+        "inAppPurchaseVersion": ref("inAppPurchaseVersions", draft["id"])}}}, ok=(409, 422))
+    if r.get("_status"):
+        sys.exit(f"::error::{pid}: Apple wouldn't add it to the submission, so the version wasn't submitted: {r['_text'][:800]}")
+    print(f"{pid}: added to the submission with the version.")
