@@ -3,6 +3,16 @@
 "use strict";
 const CHANGELOG = [
  {
+  "v": "1.8",
+  "intro": "A more realistic pro draft.",
+  "items": [
+   "Fixed: while you coached in college, each draft class held only your own players, so nearly all of them went in the first round. Every class is now a full one, about 400 prospects. A career in progress gets its next class filled in when you open it.",
+   "Level of competition counts: pro teams grade players from smaller programs lower, so a star from Division II or III is usually a later pick, and a first-rounder from there is very rare.",
+   "Juniors and seniors leave early only by where they'd be drafted. First-round picks often go, second- and third-round picks seldom do, and nobody else does.",
+   "Draft projections for your players now match where players like them are really picked."
+  ]
+ },
+ {
   "v": "1.7",
   "intro": "Stats for every team, at every level.",
   "items": [
