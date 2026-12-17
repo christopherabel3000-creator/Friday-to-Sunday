@@ -63,7 +63,7 @@ function colAdvanceMine(s, year, plan) {
   });
   rep.grew = s.players.map(p => [p.id, before[p.id], ovr(p, p.pos)]).filter(x => x[2] > x[1]).sort((a, b) => (b[2] - b[1]) - (a[2] - a[1]));
   // The players who left for good go to the pro draft (pdraft.js)
-  noteFormers(rep.grads.concat(rep.pros), s.town, year);
+  noteFormers(rep.grads.concat(rep.pros), s.town, year, s.cls);
   const used = new Set(s.players.map(p => p.num)), g = dice(hashSeed(`${s.seed}:${year + 1}:numbers`));
   // The class you recruited (crecruit.js), or for a season without a board, one rolled on paper
   const rec = SEASON.rec;

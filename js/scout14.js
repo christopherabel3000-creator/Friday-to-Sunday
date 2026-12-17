@@ -48,9 +48,10 @@ function devApply(c, p) { c.eth = clamp((c.eth || 50) + DEV[devOf(p)][1], 1, 99)
 // Your juniors and seniors who could leave early: a projection, and your pitch to stay. A pitch halves
 // his chance of going (more with a strong Recruiting rating). Three pitches an offseason.
 const STAY_PITCHES = 3;
-function draftProjection(p) {
-  const o = ovr(p, p.pos);
-  return o >= 86 ? "a first-round pick" : o >= 82 ? "a second- or third-round pick" : o >= 78 ? "a mid-round pick" : "a late-round pick or undrafted";
+// (his rating less his level's discount, against where drafted players with that grade really go)
+function draftProjection(p, cls) {
+  const o = ovr(p, p.pos) - (DRAFT_DISC[cls] || 0);
+  return o >= 75 ? "a first-round pick" : o >= 69 ? "a second- or third-round pick" : o >= 64 ? "a mid-round pick" : "a late-round pick or undrafted";
 }
 const stayLeft = () => STAY_PITCHES - ((SEASON.stay && SEASON.stay.y === SEASON.year ? SEASON.stay.ids : []).length);
 function pitchStay(id) {
@@ -79,7 +80,7 @@ const shuttleOf = p => { const g = seededRandom(hashSeed(`${p.id}:shuttle`)); re
 // Two first-round mocks from the national writers: after the season, and after the workouts
 function mockDraft(W, D, k) {
   const C = draftPlayers(D), picks = (D.picks || draftPicksFor(W)).filter(pk => pk.rd === 1);
-  const g = seededRandom(hashSeed(`${D.year}:mock:${k}`)), val = id => { const p = C.by[id]; return ovr(p, p.pos) + (p.pot || 0) + (k === 2 ? cmbzOf(p) * 2 : 0) + (g() - .5) * 8; };
+  const g = seededRandom(hashSeed(`${D.year}:mock:${k}`)), val = id => { const p = C.by[id]; return ovr(p, p.pos) + (p.pot || 0) - 2 * discOf(p) + (k === 2 ? cmbzOf(p) * 2 : 0) + (g() - .5) * 8; };
   const order = C.order.slice(0, 60).map(id => [id, val(id)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   return picks.map((pk, i) => { const p = C.by[order[i]]; return p ? `${pk.n}. ${schoolName(W.schools[pk.team])}: ${fullName(p)}, ${posName(p.pos)}, ${p.col || "college"}${p.you ? " (you coached him)" : ""}` : ""; }).filter(Boolean);
 }

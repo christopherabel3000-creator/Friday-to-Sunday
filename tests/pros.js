@@ -163,7 +163,8 @@ function plain(g, extra) {
     ok(g(`Object.values(SEASON.places).every(p => p >= 1 && p <= 4)`), "drawn from last season's division places");
   }
   const size = g("JSON.stringify(currentSave()).length");
-  ok(size < 1800000, `the save with all three worlds stays small (${(size / 1e6).toFixed(2)} MB)`);
+  // (a full draft class included: about 100 KB, missing after a college job before December 2026)
+  ok(size < 1900000, `the save with all three worlds stays small (${(size / 1e6).toFixed(2)} MB)`);
 }
 
 // ---- Step 2: an old save gets the pro league ----
@@ -171,6 +172,41 @@ function plain(g, extra) {
   const sb = load(), g = sb.__get;
   g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); newCareer("Pat", "Reyes", "qb", "bal", "bal"); newSeason(78, 2026);`);
   ok(g(`(() => { const s = JSON.parse(JSON.stringify(currentSave())); delete s.third; s.build = 13; const u = upgradeSave(s); return !!u.third && u.third.lvl === "pro" && u.third.year === 2026; })()`), "a save from before the pros gets the pro league");
+}
+
+// ---- The draft while you coach in college, and the level of competition (December 2026) ----
+{
+  const sb = load(), g = sb.__get;
+  g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); newCareer("Pat", "Reyes", "qb", "bal", "bal"); newSeason(78, 2026);`);
+  // You coach a Division II program for three years (the college world as SEASON, the state as OTHER)
+  g(`(() => { const hs = SEASON; SEASON = OTHER; OTHER = hs; CAREER.crep = 80; const id = Object.values(SEASON.schools).find(s => s.cls === "D2").id; colTakeOver(id); startColJob(id); colSetExpectations(); })()`);
+  const me = g("SEASON.myId"), rows = [];
+  for (let y = 0; y < 3; y++) {
+    g(`simSeason(); act("offseason"); autoMarket(); CAREER.next = null; nextSeason()`);
+    rows.push(g(`({ lvl: SEASON.lvl, me: SEASON.myId, year: THIRD.draft.year, n: THIRD.draft.pool.length, rookies: Object.values(THIRD.schools).reduce((t, s) => t + s.roster.filter(x => x.startsWith("d" + THIRD.year + "n")).length, 0) })`));
+  }
+  ok(rows.every(r => r.lvl === "col" && r.me === me), "three years coaching the same college program");
+  ok(rows.every(r => r.n >= 350 && r.n <= 480), `a full draft class every year you coach in college (${rows.map(r => r.n).join(", ")})`);
+  ok(rows.every(r => r.rookies > 100), `and the pro teams get their rookies (${rows.map(r => r.rookies).join(", ")})`);
+  ok(g("WORLD_STACK.length") === 0 && g("WORLD_FROM") === null, "every world is put back where it was");
+  // Your player's level goes with him
+  const dl = g(`(() => { const s = mySchool(), p = clone(s.players[0]); for (const a in p.r) p.r[a] = 76; p.id = "lvtest"; noteFormers([p], s.town, THIRD.year, s.cls); inWorld(THIRD, () => draftAddFormers(THIRD.draft)); const q = draftProspect(THIRD.draft, "lvtest"); return [q.dl, discOf(q)]; })()`);
+  ok(dl[0] === "D2" && dl[1] === 9, `a Division II player is graded 9 points lower (${dl.join(", ")})`);
+  ok(g(`["P4", "G5", "FCS", "D2", "D3"].map(c => DRAFT_DISC[c]).join()`) === "0,3,6,9,11", "the discounts: 3 for the rest of FBS, 6 for the FCS, 9 for Division II, 11 for Division III");
+  const gr = g(`(() => { const p = clone(draftProspect(THIRD.draft, "lvtest")), gm = { rt: 60 }; const a = gmGrade(p, gm, null, "x"); delete p.dl; return Math.round(10 * (gmGrade(p, gm, null, "x") - a)) / 10; })()`);
+  ok(gr === 9, `and a GM's grade drops by just that (${gr})`);
+  // A save with the broken class: yours only, no levels, the combine already held
+  const fix = g(`(() => { const sv = JSON.parse(JSON.stringify(currentSave())), D = sv.third.draft, mine = D.pool.filter(x => x.startsWith("lvtest")).map(x => { const p = unpackPlayer(x); delete p.dl; return packPlayer(p); });
+    Object.assign(D, { pool: mine, byId: { lvtest: { i: 0, id: "lvtest" } }, cmb: true }); delete D.lv;
+    const u = upgradeSave(sv), E = u.third.draft, ps = E.pool.map(unpackPlayer), again = JSON.stringify(upgradeSave(JSON.parse(JSON.stringify(u))).third.draft) === JSON.stringify(E);
+    return { n: ps.length, mine: ps.find(p => p.id === "lvtest"), idx: E.pool.every((x, i) => E.byId[x.slice(0, x.indexOf("|"))].i === i), cmb: ps.every(p => p.cmb && p.sc), lv: new Set(ps.map(p => p.dl || "P4")).size, again }; })()`);
+  ok(fix.n >= 350 && fix.idx && fix.cmb && fix.lv >= 4, `a save with a broken class gets a full one on loading (${fix.n})`);
+  ok(fix.mine && fix.mine.dl === "D2" && fix.again, "your player is still in it, at his level, and loading again changes nothing");
+  const old = g(`(() => { const sv = JSON.parse(JSON.stringify(currentSave())), D = sv.third.draft; D.pool = D.pool.slice(0, 3); D.done = true; delete D.lv; return upgradeSave(sv).third.draft.pool.length; })()`);
+  ok(old === 3, "a draft that's been held is left alone");
+  // Over several classes, who goes in round one
+  const r1 = g(`(() => { const t = {}, C = SEASON; for (let y = 0; y < 8; y++) inWorld(THIRD, () => { const D = newProDraft(2050 + y, C); combine(D); D.picks = draftPicks(Object.keys(SEASON.schools)); D.picks.length = 32; runDraft(SEASON, D, false); D.picks.forEach(pk => { const c = draftProspect(D, pk.pid).dl || "P4"; t[c] = (t[c] || 0) + 1; }); }); return t; })()`);
+  ok(r1.P4 >= 8 * 24 && (r1.FCS || 0) <= 8 && (r1.D2 || 0) + (r1.D3 || 0) <= 1, `round one over eight drafts: mostly power conferences (${JSON.stringify(r1)})`);
 }
 
 // ---- Step 3: pro players and the cap ----

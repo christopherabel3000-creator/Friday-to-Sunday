@@ -183,7 +183,8 @@ let OTHER = null;
 // from high school, high school from college, college from the pros (the pros' jobs come from THIRD
 // while you're in college).
 let THIRD = null;
-const allWorlds = () => [SEASON, OTHER, THIRD, typeof WORLD_FROM !== "undefined" ? WORLD_FROM : null].filter(Boolean);
+// (inside inWorld, the worlds it was called from too, the nearest first: cworld.js)
+const allWorlds = () => [SEASON, OTHER, THIRD].concat(typeof WORLD_STACK !== "undefined" ? WORLD_STACK.slice().reverse() : []).filter(Boolean);
 const colWorld = () => allWorlds().find(w => w.lvl === "col") || null;
 const hsWorld = () => allWorlds().find(w => w.schools && w.lvl !== "col" && w.lvl !== "pro") || null;
 const proWorld = () => allWorlds().find(w => w.lvl === "pro") || null;

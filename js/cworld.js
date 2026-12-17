@@ -443,12 +443,14 @@ function newColSeasonIn(seed, year, prev, lay) {
   return se;
 }
 // Runs fn with SEASON set to se (the college world while you coach in high school, or the other way)
-// (the world it was called from is kept in WORLD_FROM, so either world can still be found)
+// (the world it was called from is kept in WORLD_FROM, and every one before it in WORLD_STACK, so any
+// world can still be found however deep the calls go)
 let WORLD_FROM = null;
+const WORLD_STACK = [];
 function inWorld(se, fn) {
   const keep = SEASON, from = WORLD_FROM;
-  SEASON = se; WORLD_FROM = keep;
-  try { return fn(); } finally { SEASON = keep; WORLD_FROM = from; }
+  SEASON = se; WORLD_FROM = keep; WORLD_STACK.push(keep);
+  try { return fn(); } finally { SEASON = keep; WORLD_FROM = from; WORLD_STACK.pop(); }
 }
 
 /* ---------- Your college season, week by week ---------- */

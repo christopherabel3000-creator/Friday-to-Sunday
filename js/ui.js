@@ -193,6 +193,10 @@ function upgradeSave(s) {
   // Version 21: worlds, five careers and a coach's age (Milestone 9). A coach from before ages is 35 in
   // his first season. (A save with no slot is the career in slot 1: startNow.)
   if (s.career && s.career.coach && s.career.coach.born == null) s.career.coach.born = legacyBorn(s.career, s.season);
+  // December 2026: next spring's draft class, if it was made while you coached in college, held only your
+  // own players (pdraft.js). It gets the rest, and every prospect his level.
+  const ws = [s.season, s.other, s.third].filter(Boolean);
+  repairDraft(ws.find(w => w.lvl === "pro"), ws.find(w => w.lvl === "col"), s.career && s.career.job);
   s.build = BUILD;
   return s;
 }

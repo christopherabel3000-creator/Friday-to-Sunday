@@ -9,22 +9,32 @@
 // the players you coached are the real ones. Prospects are kept as short records (pworld.js).
 const DRAFT_ROUNDS = 7, DRAFT_PER = { P4: 3.5, G5: 1.6, FCS: .4, D2: .05, D3: 0 };
 const DRAFT_LEVEL = { P4: 62, G5: 59, FCS: 56, D2: 54, D3: 52 };
+// Level of competition: how many points every draft grade drops for a player from each level (the same
+// rating against weaker opponents is worth less to a pro team). A prospect keeps his level as p.dl,
+// left off for the power conferences.
+const DRAFT_DISC = { P4: 0, G5: 3, FCS: 6, D2: 9, D3: 11 };
+const discOf = p => DRAFT_DISC[p.dl] || 0;
+const setDraftLevel = (p, cls) => { if (cls && cls !== "P4") p.dl = cls; else delete p.dl; };
+// The level of the college with this name, for a player noted without one
+const levelOfCollege = (C, col) => ((C && Object.values(C.schools).find(s => s.town === col)) || {}).cls;
 const DRAFT_ARCHS = ["passer", "dual", "runner", "speed", "speed", "bigath", "lineman", "lineman", "lineman", "backer", "backer", "dback", "dback", "kicker"];
 // What the staff knows to start with: each prospect's overall within about 8 points, and a bias
 // (how far off the first look is) that shrinks with the range
 const SCOUT_W0 = 8, SCOUT_W_MIN = 1.5;
-function draftPool(year) {
-  const C = colWorld(), out = [], seen = new Set();
+// (C: the college world they come from)
+function draftPool(year, C) {
+  C = C || colWorld();
+  const out = [], seen = new Set();
   if (!C) return out;
   const g = dice(hashSeed(`${C.world}:${year}:draftpool`));
   let k = 0;
-  const add = (p, col, extra) => {
+  const add = (p, col, cls, extra) => {
     if (seen.has(p.id)) return;
     seen.add(p.id);
     p.age = p.age || g.i(21, 23); p.exp = 0; p.yr = 13;
     if (p.pos2 && posSide(p.pos2) !== posSide(p.pos)) p.pos2 = null;
     proPotential(p, g);
-    p.col = col;
+    p.col = col; setDraftLevel(p, cls);
     p.sc = { b: Math.round(clamp(g.n(0, 3.5), -8, 8) * 10) / 10, w: SCOUT_W0, pts: 0 };
     Object.assign(p, extra || {});
     delete p.ct; delete p.cs; delete p.inj; delete p.off; delete p.offT; delete p.sign; delete p.joined; delete p.from;
@@ -36,24 +46,24 @@ function draftPool(year) {
     for (let i = 0; i < n; i++) {
       const lv = DRAFT_LEVEL[s.cls] + (s.level - CLASS_LEVEL[s.cls]) * .5;
       const p = genPlayer(g, { id: `d${year}n${k++}`, arch: g.pick(DRAFT_ARCHS), yr: 13, level: lv - 7, last: g.pick(LAST_NAMES) });
-      add(p, s.town, { cid: s.id, early: g.f() < .25 });
+      add(p, s.town, s.cls, { cid: s.id, early: g.f() < .25 });
     }
   });
   // The players you coached: out of college this year, from your own program or the ones your high
   // school players signed with
-  (proWorld() && proWorld().formers || []).filter(x => x.year === year).forEach(x => add(unpackPlayer(x.p), x.col, { you: x.why }));
+  (proWorld() && proWorld().formers || []).filter(x => x.year === year).forEach(x => add(unpackPlayer(x.p), x.col, x.cls || levelOfCollege(C, x.col), { you: x.why }));
   Object.values(C.schools).forEach(s => (s.joined || []).forEach(q => {
     if (!q.you || q.from + 4 !== year - 1 || isFull(s)) return;
     const full = inWorld(C, () => rosterAt(s, year - 1)), p = full.players.find(x => x.id === q.id);
-    if (p && ovr(p, p.pos) >= 55) add(clone(p), s.town, { you: `You coached him in high school, at ${q.hsName || "your high school"}.` });
+    if (p && ovr(p, p.pos) >= 55) add(clone(p), s.town, s.cls, { you: `You coached him in high school, at ${q.hsName || "your high school"}.` });
   }));
   return out;
 }
 // The players leaving your college program go to the next draft (cyear.js calls this)
-function noteFormers(players, col, year) {
+function noteFormers(players, col, year, cls) {
   const P = proWorld();
   if (!P) return;
-  P.formers = (P.formers || []).filter(x => x.year >= year).concat(players.filter(p => ovr(p, p.pos) >= 55).map(p => ({ year: year + 1, col, why: `You coached him at ${col}.`, p: packPlayer(Object.assign(clone(p), { age: 21 + Math.max(0, (p.yr || 12) - 11), exp: 0 })) })));
+  P.formers = (P.formers || []).filter(x => x.year >= year).concat(players.filter(p => ovr(p, p.pos) >= 55).map(p => ({ year: year + 1, col, cls, why: `You coached him at ${col}.`, p: packPlayer(Object.assign(clone(p), { age: 21 + Math.max(0, (p.yr || 12) - 11), exp: 0 })) })));
 }
 
 /* ---------- What you know about a prospect ---------- */
@@ -133,8 +143,8 @@ const draftPicksFor = W => draftPicks(proDraftOrder(W), W.comp || [], W.draft.ye
 // SEASON.draft: { year, pool: [short records], byId: { id: { i } }, board: [ids] (yours, best first),
 // pri: { id: 3 top, 2 high, 1 normal }, picks: [{ n, rd, team, comp, pid }], cur: the next pick,
 // push: { round: id } (your pushes, with a GM), log: [lines], done }
-function newProDraft(year) {
-  const pool = draftPool(year), D = { year, pool: pool.map(packPlayer), byId: {}, board: [], pri: {}, picks: null, cur: 0, push: {}, log: [], done: false, cmb: false };
+function newProDraft(year, C) {
+  const pool = draftPool(year, C), D = { year, pool: pool.map(packPlayer), byId: {}, board: [], pri: {}, picks: null, cur: 0, push: {}, log: [], done: false, cmb: false, lv: 1 };
   pool.forEach((p, i) => { D.byId[p.id] = { i, id: p.id }; });
   return D;
 }
@@ -145,7 +155,9 @@ function draftPlayers(D) {
   if (!c || c.n !== D.pool.length || c.v !== (D.v || 0)) {
     c = { n: D.pool.length, v: D.v || 0, by: {} };
     D.pool.forEach(str => { const p = unpackPlayer(str); c.by[p.id] = p; });
-    c.order = Object.keys(c.by).sort((a, b) => (ovr(c.by[b], c.by[b].pos) + c.by[b].pot) - (ovr(c.by[a], c.by[a].pos) + c.by[a].pot));
+    // (the consensus: rating and potential, less his level's discount on both)
+    const val = id => ovr(c.by[id], c.by[id].pos) + c.by[id].pot - 2 * discOf(c.by[id]);
+    c.order = Object.keys(c.by).sort((a, b) => val(b) - val(a));
     DRAFT_CACHE.set(D, c);
   }
   return c;
@@ -160,19 +172,19 @@ function teamNeeds(s) {
   return Object.keys(ROSTER_MIX).map(pos => [pos, left.filter(p => p.pos === pos).length / ROSTER_MIX[pos]]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(x => x[0]);
 }
 // How a GM sees a prospect: his true overall and potential, through his own scouting (a better GM
-// misses by less), plus his position's worth, plus a team's needs
+// misses by less), less his level's discount, plus his position's worth, plus a team's needs
 function gmGrade(p, gm, needs, seed) {
   const err = (seededRandom(hashSeed(`${seed}:${p.id}:gm`))() - .5) * 2 * (14 - (gm.rt || 60) / 10);
   const pv = { QB: 4, DL: 2, WR: 1.5, OL: 1, CB: 1, LB: 0, S: 0, TE: -.5, RB: -1, K: -10, P: -12 }[p.pos] || 0;
   const k = needs ? needs.indexOf(p.pos) : -1;
-  return ovr(p, p.pos) * .65 + (p.pot || 0) * .35 + err + pv + (k >= 0 ? 3 - k * .7 : 0) + (gm.ph === "draft" ? .5 : 0) + cmbzOf(p) + (p.you && typeof CAREER !== "undefined" && CAREER && coachHas(CAREER.coach, "pro") ? 1.5 : 0);
+  return ovr(p, p.pos) * .65 + (p.pot || 0) * .35 - discOf(p) + err + pv + (k >= 0 ? 3 - k * .7 : 0) + (gm.ph === "draft" ? .5 : 0) + cmbzOf(p) + (p.you && typeof CAREER !== "undefined" && CAREER && coachHas(CAREER.coach, "pro") ? 1.5 : 0);
 }
 // Your staff's pick: the best on your board still there, or the best by its own estimate
 function staffPick(D, avail, needs) {
   const onBoard = D.board.find(id => avail.has(id));
   if (onBoard) return onBoard;
   let best = null, bv = -1e9;
-  avail.forEach(id => { const p = draftProspect(D, id), v = prospectEst(p) * .7 + p.pot * .3 + (needs.includes(p.pos) ? 2 : 0) + ({ K: -10, P: -12 }[p.pos] || 0); if (v > bv) { bv = v; best = id; } });
+  avail.forEach(id => { const p = draftProspect(D, id), v = prospectEst(p) * .7 + p.pot * .3 - discOf(p) + (needs.includes(p.pos) ? 2 : 0) + ({ K: -10, P: -12 }[p.pos] || 0); if (v > bv) { bv = v; best = id; } });
   return best;
 }
 // Who makes this pick, and whom: a computer team's GM, or for your team your choice, your staff, or
@@ -235,7 +247,7 @@ function draftedBy(D) {
     p.id = `${p.id}p`;
     p.ct = makeContract(rookieScale(pk.n), 4, { rk: true, g: pk.n <= 32 ? 1 : pk.n <= 64 ? .5 : .1, o5: pk.n <= 32 });
     p.pick = { year: D.year, n: pk.n, rd: pk.rd };
-    delete p.sc; delete p.cmb; delete p.cid; delete p.early;
+    delete p.sc; delete p.cmb; delete p.cid; delete p.early; delete p.dl;
     (out[pk.team] = out[pk.team] || []).push(p);
   });
   return out;
@@ -243,13 +255,13 @@ function draftedBy(D) {
 // The best of the undrafted, to the teams with the most room, as undrafted free agents: three-year
 // contracts at the minimum (about five a team)
 function undrafted(D, teams) {
-  const taken = draftTaken(D), left = Object.keys(D.byId).filter(id => !taken.has(id)).map(id => draftFresh(D, id)).sort((a, b) => (ovr(b, b.pos) + b.pot) - (ovr(a, a.pos) + a.pot)), out = {};
+  const taken = draftTaken(D), left = Object.keys(D.byId).filter(id => !taken.has(id)).map(id => draftFresh(D, id)).sort((a, b) => (ovr(b, b.pos) + b.pot - 2 * discOf(b)) - (ovr(a, a.pos) + a.pot - 2 * discOf(a))), out = {};
   teams.forEach(t => { out[t] = []; });
   left.slice(0, teams.length * 5).forEach((p, i) => {
     const t = teams[i % teams.length];
     p.id = `${p.id}u`;
     p.ct = makeContract(proMin(0), 3, { g: 0, rk: true });
-    delete p.sc; delete p.cmb; delete p.cid; delete p.early;
+    delete p.sc; delete p.cmb; delete p.cid; delete p.early; delete p.dl;
     out[t].push(p);
   });
   return out;
@@ -266,7 +278,7 @@ function formersDrafted(D, W) {
 const DRAFT_BOARD_MAX = 40;
 function staffBoard(D, needs) {
   const on = new Set(D.board);
-  const cands = Object.keys(D.byId).filter(id => !on.has(id)).map(id => draftProspect(D, id)).sort((a, b) => (prospectEst(b) + b.pot * .3 + (needs.includes(b.pos) ? 2 : 0) - ({ K: 10, P: 12 }[b.pos] || 0)) - (prospectEst(a) + a.pot * .3 + (needs.includes(a.pos) ? 2 : 0) - ({ K: 10, P: 12 }[a.pos] || 0)));
+  const cands = Object.keys(D.byId).filter(id => !on.has(id)).map(id => draftProspect(D, id)).sort((a, b) => (prospectEst(b) + b.pot * .3 - 1.3 * discOf(b) + (needs.includes(b.pos) ? 2 : 0) - ({ K: 10, P: 12 }[b.pos] || 0)) - (prospectEst(a) + a.pot * .3 - 1.3 * discOf(a) + (needs.includes(a.pos) ? 2 : 0) - ({ K: 10, P: 12 }[a.pos] || 0)));
   for (const p of cands) { if (D.board.length >= DRAFT_BOARD_MAX) break; D.board.push(p.id); }
 }
 function boardMove(D, id, how) {
@@ -287,9 +299,32 @@ function draftAddFormers(D) {
     if (have.has(p.id)) return;
     const g = seededRandom(hashSeed(`${p.id}:late`));
     proPotential(p, dice(hashSeed(`${p.id}:pot`)));
+    setDraftLevel(p, x.cls || levelOfCollege(colWorld(), x.col));
     Object.assign(p, { col: x.col, you: x.why, exp: 0, yr: 13, sc: { b: Math.round((g() - .5) * 8 * 10) / 10, w: SCOUT_W0, pts: 0 } });
     D.byId[p.id] = { i: D.pool.length, id: p.id };
     D.pool.push(packPlayer(p));
     D.v = (D.v || 0) + 1;
   });
+}
+
+// A draft class saved before December 16, 2026, put right on loading (ui.js upgradeSave). Classes made
+// while you coached in college couldn't find the college world and held only your own players: those get
+// the rest of their class. And every prospect gets his level, for the discount. Drafts already held
+// stay as they were. job: your job, if it's in the pros (your staff refills its board).
+const DRAFT_POOL_MIN = 200;
+function repairDraft(W, C, job) {
+  const D = W && W.draft;
+  if (!D || D.done || !C || D.lv) return;
+  D.lv = 1;
+  D.pool = D.pool.map(str => { const p = unpackPlayer(str), s = p.cid && C.schools[p.cid]; setDraftLevel(p, s ? s.cls : levelOfCollege(C, p.col)); return packPlayer(p); });
+  if (D.pool.length < DRAFT_POOL_MIN) {
+    const full = inWorld(W, () => newProDraft(D.year, C));
+    full.pool.forEach(str => { const id = str.slice(0, str.indexOf("|")); if (D.byId[id]) return; D.byId[id] = { i: D.pool.length, id }; D.pool.push(str); });
+    D.v = (D.v || 0) + 1;
+    // (after the combine, the new ones have theirs; the others' results come out the same)
+    if (D.cmb) { D.cmb = false; combine(D); }
+    const s = W.myId && W.schools[W.myId];
+    if (s && isFull(s) && job && job.lvl === "pro" && (!job.ctl || (job.staff && job.staff.board))) staffBoard(D, teamNeeds(s));
+  }
+  D.v = (D.v || 0) + 1;
 }
