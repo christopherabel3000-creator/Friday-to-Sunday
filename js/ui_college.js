@@ -204,7 +204,7 @@ function vCOffseason() {
   const s = mySchool(), list = arr => `<ul class="hlist">${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
   const line = p => `${fullName(p)}, ${posName(p.pos)} ${ovr(p, p.pos)}.`;
   const seniors = s.players.filter(lastYearNow).sort((a, b) => ovr(b, b.pos) - ovr(a, a.pos));
-  const early = s.players.filter(p => (p.yr === 11 || p.yr === 12) && ovr(p, p.pos) >= 74).sort((a, b) => ovr(b, b.pos) - ovr(a, a.pos));
+  const early = s.players.filter(p => leaveChance(p, s.cls) > 0).sort((a, b) => ovr(b, b.pos) - ovr(a, a.pos));
   const gone = leavingSchool();
   return `
     <div class="masthead" style="--team:${s.color}">
@@ -214,7 +214,7 @@ function vCOffseason() {
     </div>
     ${gone ? newJobPanel() : ""}
     <section class="panel"><h3>Out of eligibility</h3>${seniors.length ? list(seniors.map(line)) : "<p>No fifth-year seniors are moving on.</p>"}</section>
-    ${early.length ? `<section class="panel"><h3>Could leave early for the pros</h3><p>${esc(`The best juniors and seniors may declare. The higher a player is rated, the likelier he goes. Your pitch to stay makes him much less likely to leave: ${plural(stayLeft(), "pitch", "pitches")} left.`)}</p>
+    ${early.length ? `<section class="panel"><h3>Could leave early for the pros</h3><p>${esc(`These juniors and seniors could declare, by where they'd be drafted. The higher a first-round pick is rated, the likelier he goes. Second- and third-round picks rarely do. Your pitch to stay makes him much less likely to leave: ${plural(stayLeft(), "pitch", "pitches")} left.`)}</p>
       ${early.map(p => `<p>${esc(`${line(p)} Projected as ${draftProjection(p, s.cls)}.`)}</p>${gone ? "" : p.stay === SEASON.year ? `<p class="muted">You made your pitch.</p>` : `<button class="btn ghost slim" data-a="staypitch" data-v="${p.id}"${stayLeft() > 0 ? "" : " disabled"}>Ask ${esc(p.last)} to stay</button>`}`).join("")}</section>` : ""}
     ${portalPanel()}
     ${!gone && SEASON.rec && SEASON.rec.done ? `<section class="panel"><h3>Your new class</h3><p>${esc(recSummary(SEASON.rec))}</p><button class="btn ghost" data-a="board">The class</button></section>` : ""}

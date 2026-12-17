@@ -49,9 +49,11 @@ function devApply(c, p) { c.eth = clamp((c.eth || 50) + DEV[devOf(p)][1], 1, 99)
 // his chance of going (more with a strong Recruiting rating). Three pitches an offseason.
 const STAY_PITCHES = 3;
 // (his rating less his level's discount, against where drafted players with that grade really go)
+const PROJ_R1 = 75, PROJ_R2 = 69, PROJ_MID = 64;
+const draftGradeOf = (p, cls) => ovr(p, p.pos) - (DRAFT_DISC[cls] || 0);
 function draftProjection(p, cls) {
-  const o = ovr(p, p.pos) - (DRAFT_DISC[cls] || 0);
-  return o >= 75 ? "a first-round pick" : o >= 69 ? "a second- or third-round pick" : o >= 64 ? "a mid-round pick" : "a late-round pick or undrafted";
+  const o = draftGradeOf(p, cls);
+  return o >= PROJ_R1 ? "a first-round pick" : o >= PROJ_R2 ? "a second- or third-round pick" : o >= PROJ_MID ? "a mid-round pick" : "a late-round pick or undrafted";
 }
 const stayLeft = () => STAY_PITCHES - ((SEASON.stay && SEASON.stay.y === SEASON.year ? SEASON.stay.ids : []).length);
 function pitchStay(id) {

@@ -5,20 +5,26 @@
 
 /* ---------- Your players' year ---------- */
 // Every college player has five years: freshman, sophomore, junior, senior and fifth-year senior, no
-// redshirts and no exceptions. The best juniors and seniors may leave early for the pros: none under
-// 74 at their position, about half at 80, nearly all from 86.
+// redshirts and no exceptions. Juniors and seniors leave early for the pros by where they'd be
+// drafted: their rating less their level's discount (pdraft.js), the same grade as their projection
+// (scout14.js). A quarter go at 75, where the first round starts, over half at 80 and nearly all from 85;
+// 1 in 20 of those projected in the second or third round; nobody projected later.
 const lastYearNow = p => p.yr >= 13;
-function leavesEarly(p, rng) {
-  if (p.yr !== 11 && p.yr !== 12) return false;
+function leaveChance(p, cls) {
+  if (p.yr !== 11 && p.yr !== 12) return 0;
+  const o = draftGradeOf(p, cls);
+  return o >= PROJ_R1 ? Math.min(.9, .25 + (o - PROJ_R1) * .065) : o >= PROJ_R2 ? .05 : 0;
+}
+function leavesEarly(p, rng, cls) {
   // (your pitch to stay cuts it: scout14.js)
-  const o = ovr(p, p.pos), chance = clamp((o - 74) / 12, 0, .9) * stayMul(p);
+  const chance = leaveChance(p, cls) * stayMul(p);
   return chance > 0 && rng() < chance;
 }
 // One of your players' year, from the end of the season to the next: "grad", "pros", "left" or ""
 function colPlayerYear(s, p, year) {
   const rng = playerRng(s, p, year);
   if (lastYearNow(p)) return "grad";
-  if (leavesEarly(p, rng)) return "pros";
+  if (leavesEarly(p, rng, s.cls)) return "pros";
   if (quitsAfter(p, rng, s)) return "left";
   summerGrow(p, s.coach, rng, coachHas(s.coach, "str") ? 1.2 : 1);
   p.yr++;

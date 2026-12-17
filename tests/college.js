@@ -266,6 +266,9 @@ function plain(g, extra) {
   const early = g(`(() => { const mk = (o, yr, rs) => { const p = genPlayer(dice(5), { id: "z", arch: "runner", yr, level: 60 }); for (const a in p.r) p.r[a] = o; p.rs = rs; return p; }; let n = 0, m = 0, k = 0;
     for (let i = 0; i < 400; i++) { const r = seededRandom(i); if (leavesEarly(mk(95, 11), r)) n++; if (leavesEarly(mk(60, 11), r)) m++; if (leavesEarly(mk(95, 9), r)) k++; } return [n, m, k]; })()`);
   ok(early[0] > 300 && early[1] === 0 && early[2] === 0, `stars leave early for the pros as juniors or seniors (${early[0]} of 400), and nobody rated 60, and no freshmen`);
+  const ch = g(`(() => { const mk = o => { const p = genPlayer(dice(5), { id: "z", arch: "runner", yr: 11, level: 60 }); for (const a in p.r) p.r[a] = o; return p; }; return COL_CLASSES.map(c => [78, 90].map(o => leaveChance(mk(o), c))).concat([[68, 74].map(o => leaveChance(mk(o), "P4"))]); })()`);
+  ok(ch[4][0] > .4 && ch[2][0] === .05 && ch[1][0] === .05 && ch[0][0] === 0, `a 78 may well leave a power program, and hardly ever a smaller one (${ch.map(x => x[0]).join(", ")})`);
+  ok(ch[5][0] === 0 && ch[5][1] === .05 && ch[0][1] > .4, "nobody projected past the third round leaves, few from the second and third, and a first-rounder may from anywhere");
   ok(g(`colClassOnPaper(SEASON.schools.c0, 2027, 1).lv`) > g(`colClassOnPaper(Object.assign({}, SEASON.schools.c0, { trad: 10 }), 2027, 90).lv`), "a proud, top-ranked program recruits better on paper");
   // A whole year at your program
   g(`simSeason(); act("offseason"); act("carousel"); act("market"); act("stay")`);
