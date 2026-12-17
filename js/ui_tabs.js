@@ -85,7 +85,9 @@ function tabHub(k) {
 function goTab(k) {
   const cur = curTab(), mem = (APP.tabs || {})[k];
   APP.reportView = null;
-  if (k !== cur && mem && mem.s && TAB_KEEP.has(mem.s)) {
+  // (in the offseason, Home is always the step you're on, never a screen from the season)
+  const step = k === "home" && SEASON.phase === "offseason";
+  if (k !== cur && !step && mem && mem.s && TAB_KEEP.has(mem.s)) {
     const was = { s: APP.screen, v: APP.view };
     APP.screen = mem.s; APP.view = mem.v ? clone(mem.v) : null;
     // (the screen it was on still has to make sense: the week since played, the offseason over)

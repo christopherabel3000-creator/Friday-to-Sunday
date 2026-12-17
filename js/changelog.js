@@ -3,6 +3,15 @@
 "use strict";
 const CHANGELOG = [
  {
+  "v": "1.8.1",
+  "intro": "Fixes from player reports.",
+  "items": [
+   "Fixed: after the season ended, opening another tab and coming back to Home could show the old season screen, with buttons that did nothing. Home now always opens the offseason step you're on.",
+   "Fixed: the job market could say schools were interested but list none, with the Head coach and Coordinator choices gone. Your Class and Role choices now start at All every offseason, stay on screen while they're on, and come with a Show all jobs button if they hide every job.",
+   "If simming the season ever hits an error, the game goes back to the start of that week and tells you, instead of getting stuck."
+  ]
+ },
+ {
   "v": "1.8",
   "intro": "A more realistic pro draft.",
   "items": [

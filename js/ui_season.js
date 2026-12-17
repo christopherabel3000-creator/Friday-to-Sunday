@@ -355,15 +355,29 @@ const pastChamps = () => (SEASON.history || []).filter(x => (x.cls || "1A") === 
 /* ---------- Simming the season ---------- */
 // A long sim runs a week at a time, so the screen can show how far along it is
 let simJob = null;
+// An error in the middle of a sim used to leave this screen up with every button dead. Now the game goes
+// back to the start of the week that failed (good: the last save before it) and says what went wrong.
+function simFailed(e) {
+  const good = simJob && simJob.good;
+  simJob = null;
+  if (good) applySave(upgradeSave(JSON.parse(good)));
+  APP.screen = seasonScreen();
+  save(); render(); scrollTop();
+  actFailed("simseason", e, good ? "The sim hit an error and stopped. You're back at the start of the week it was on." : "The sim hit an error and stopped.");
+}
 function runSeasonSim(stopAt) {
   simJob = { stopAt, from: SEASON.week };
   APP.screen = "simming";
   const step = () => {
     if (!simJob) return;
+    try { week(); } catch (e) { simFailed(e); }
+  };
+  const week = () => {
+    if (!simJob.good) simJob.good = save();
     if (SEASON.phase === "over" || SEASON.week >= simJob.stopAt) { simJob = null; APP.screen = "season"; save(); render(); scrollTop(); return; }
     simMyGame();
     if (!finishWeek()) { simJob = null; APP.screen = "season"; save(); render(); return; }
-    save(); render();
+    simJob.good = save(); render();
     setTimeout(step, 0);
   };
   setTimeout(step, 30);

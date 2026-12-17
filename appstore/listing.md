@@ -119,6 +119,13 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.8.1: What's New (4,000 characters)
+
+Fixes from player reports.
+- Fixed: after the season ended, opening another tab and coming back to Home could show the old season screen, with buttons that did nothing. Home now always opens the offseason step you're on.
+- Fixed: the job market could say schools were interested but list none, with the Head coach and Coordinator choices gone. Your Class and Role choices now start at All every offseason, stay on screen while they're on, and come with a Show all jobs button if they hide every job.
+- If simming the season ever hits an error, the game goes back to the start of that week and tells you, instead of getting stuck.
+
 ## Version 1.8: What's New (4,000 characters)
 
 A more realistic pro draft.

@@ -3,7 +3,7 @@
 const SAVE_KEY = "friday-to-sunday-v1";
 // Version of the game code. Raise it by 1 with every release (GitHub Pages and itch.io together).
 // Saves record it, so older saves can be upgraded when they load.
-const BUILD = 25;
+const BUILD = 26;
 // The players' Discord server and the contact form (main menu, How to play, support page)
 const DISCORD_URL = "https://discord.gg/AJyaS2CdY";
 const CONTACT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc91eMuUMB3YPctlmEdd_t9hAssYmMKs3LLN4PpvJBwI7OUrg/viewform";
@@ -74,10 +74,12 @@ const liveSeasonGame = () => liveGame() && !!S.season;
 // after v, near the start of the text, where newerSave() looks for it.
 // world: the career's world, so a save code brings it along (Milestone 9)
 const currentSave = () => ({ v: 1, at: Date.now(), build: BUILD, app: APP, game: S, season: SEASON, career: CAREER, other: OTHER, third: THIRD, names: NAMES, world: worldInfo() });
+// (returns the text it saved)
 function save() {
   let text;
-  try { text = JSON.stringify(currentSave()); } catch (e) { return; }
+  try { text = JSON.stringify(currentSave()); } catch (e) { return null; }
   storeText(SAVE_KEY, text, saveFailed);
+  return text;
 }
 // Neither IndexedDB nor localStorage took the save: say so once, and keep a warning on every screen
 // (render) until a save works again
@@ -642,6 +644,8 @@ const PROGRAM_SCREENS = new Set(["fund", "halls", "board", "prospect", "rfind", 
 function currentView() {
   if (helpOpen) return vHelp;
   if (PROGRAM_SCREENS.has(APP.screen) && SEASON && SEASON.myId && coordRole()) APP.screen = "season";
+  // The week ahead is over once the offseason starts: any way back to it goes to the offseason's own step
+  if (APP.screen === "season" && SEASON && SEASON.myId && SEASON.phase === "offseason") APP.screen = offseasonScreen();
   if (APP.screen === "game" && S && S.teams) return GTAB_VIEWS[curGTab()] || GAME_VIEWS[S.phase] || vHome;
   return SCREENS[APP.screen] || vHome;
 }
@@ -747,7 +751,7 @@ const marketClosed = () => !SEASON.market || SEASON.market.done;
 function tapAct(a, ds) {
   try { act(a, ds); } catch (e) { actFailed(a, e); }
 }
-function actFailed(a, e) {
+function actFailed(a, e, lead) {
   if (typeof console !== "undefined") console.error(e);
   const at = String((e && e.stack) || "").split("\n").map(l => (l.match(/js\/([a-z_]+\.js)[^:]*:(\d+)/) || [])).find(m => m[1]);
   const what = `${(e && e.message) || e} (button ${a}${at ? `, ${at[1]} line ${at[2]}` : ""})`;
@@ -757,7 +761,7 @@ function actFailed(a, e) {
   const old = document.getElementById("acterr"); if (old) old.remove();
   const p = document.createElement("p");
   p.id = "acterr"; p.className = "banner"; p.tabIndex = -1;
-  p.textContent = `That button hit an error and couldn't finish. Please send this to the developer: ${what}`;
+  p.textContent = `${lead || "That button hit an error and couldn't finish."} Please send this to the developer: ${what}`;
   app.prepend(p);
   try { p.focus(); } catch (e3) { /* fine */ }
 }
@@ -849,7 +853,7 @@ function act(a, ds) {
     case "offseason":
       if (!SEASON || SEASON.phase !== "over" || !SEASON.myId) break;
       // The athletic director's review, the coaching changes and the job market come first
-      recordCareerSeason(); yearEndReview(); SEASON.phase = "offseason"; marketMsg = ""; APP.screen = offseasonScreen(); scrollTop(); break;
+      recordCareerSeason(); yearEndReview(); SEASON.phase = "offseason"; marketMsg = ""; resetJobFilters(); APP.screen = offseasonScreen(); scrollTop(); break;
     case "nextyear":
       if (!SEASON || SEASON.phase !== "offseason" || !marketClosed()) break;
       if (S && S.season) S = null;
@@ -1107,7 +1111,8 @@ function startScreen() {
   if (sc === "gameplan") return season && SEASON.myId && !inCamp() && SEASON.phase !== "offseason" ? sc : season ? seasonScreen() : "home";
   // (the top 25 is a college screen: a save left on it that's now in high school or the pros goes to the season)
   if (sc === "top25") return season && SEASON.lvl === "col" && SEASON.myId ? sc : season ? seasonScreen() : "home";
-  if (["season", "standings", "schedule", "build", "picture", "polls", "awards", "news", "alumni", "hof", "life", "campus"].includes(sc)) return season ? sc : "home";
+  if (sc === "season") return season ? seasonScreen() : "home";
+  if (["standings", "schedule", "build", "picture", "polls", "awards", "news", "alumni", "hof", "life", "campus"].includes(sc)) return season ? sc : "home";
   return SCREENS[sc] ? sc : "home";
 }
 // The page reads what IndexedDB holds first (store.js), then starts. An error while starting is
