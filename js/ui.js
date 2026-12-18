@@ -383,7 +383,7 @@ function vHelp() {
     ]))}
     ${sec("XP and the skill tree", ul([
       "Your coach earns XP: 10 for a win and 20 for a playoff win, 15 for an upset (beating a team favored by 7 or more), 15 for beating your rival, 15 for making the playoffs, 40 for a district title, 60 for a state title, and 100 for coach of the year.",
-      "When you call the plays yourself, every 4 snaps your calls win are worth a point. Simmed snaps don't count.",
+      "Every 4 snaps your team wins are worth a point, whether you call the plays yourself or sim. A coordinator earns it for his own side of the ball.",
       "At the end of the season, every point your players' overall ratings went up is worth a point too.",
       "Spend XP on your coach's page. Raising a rating a point costs the rating minus 20, so 46 to 47 costs 26.",
       "The skill tree: seven branches (offense, defense, recruiting, player development, motivation and leadership, game management, and program building) of five skills each, learned in order down a branch, for 150, 200, 250, 300 and 400 XP. Each skill says what it does. The branch you build most names your coaching style.",
@@ -427,7 +427,7 @@ function vHelp() {
       "The top two in each district make the 16-team state playoffs. Ties in the standings go to head-to-head, then the overall record, then point differential in district games, up to 14 points a game.",
       "District champions host the first round. After that the better record hosts, and the state championship is at a neutral site.",
       "Each week, play your game snap by snap or sim it. Your coach calls the plays in a sim, and your players' stats count either way.",
-      "Key moments: the computer calls your game until it's close late, from the fourth quarter on with the score within 8, or in overtime. Then you take over and call it to the end. If it never gets close, the game sims to the end. Snaps the computer called don't earn snap XP.",
+      "Key moments: the computer calls your game until it's close late, from the fourth quarter on with the score within 8, or in overtime. Then you take over and call it to the end. If it never gets close, the game sims to the end. Every snap your team wins counts for XP, whoever called it.",
       "Games between schools in your district run on the full game engine behind the scenes. The rest of the state is simmed from each team's ratings.",
       "Your schemes, rotation and depth chart carry from week to week. A depth chart for the next game only goes back to normal after that game.",
       "Once there's a state champion, the season summary has your record and finish, the games to remember, your leaders and who improved the most."

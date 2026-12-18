@@ -210,7 +210,7 @@ const toOffseason = g => g(`simSeason(); act("offseason"); autoMarket(); openBoo
     else {
       handed++;
       ok(r.q >= 4 && r.d <= 8 && r.mine && r.other && /^Key moment\. (\d\w\w quarter, \d+:\d\d left|Overtime)/.test(r.key.note), `close late: you take over (${r.key.note})`);
-      ok(r.cpuSnaps === 0, "the snaps the computer called earn no snap XP");
+      ok(r.cpuSnaps === 0, "the chart knows the computer called the snaps before that");
       ok(/id="keymoment"/.test(r.panel) && /Scoring so far|No scoring/.test(r.panel), "a panel says where things stand, with the scoring so far");
     }
     g(`if (S.phase !== "final") simToEnd(); act("weekdone"); act("season");`);

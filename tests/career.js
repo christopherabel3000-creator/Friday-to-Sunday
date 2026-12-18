@@ -161,19 +161,24 @@ const RATING_IDS = ["off", "def", "st", "dev", "mot", "gm", "sct"];
     const { g } = fresh();
     g(`newCareer("Pat", "Ruiz", "teach", "bal", "bal"); newSeason(2024, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[0]); simCamp();`);
     ok(g("CAREER.xp || 0") === 0, "a new coach has no XP");
-    // A game: a win, an upset, and the snaps your calls won while you called them
+    // A game: a win, an upset, and the snaps your calls won, called or simmed (hu: 0)
     g("startMyGame(); simToEnd();");
     const me = g("S.teams.findIndex(t => t.id === SEASON.myId)");
     g(`S.chart = [{ o: ${me}, s: 2, hu: ${1 << me} }, { o: ${me}, s: 1, hu: ${1 << me} }, { o: ${1 - me}, s: -1, hu: ${1 << me} }, { o: ${1 - me}, s: -2, hu: 3 },
-      { o: ${me}, s: -1, hu: ${1 << me} }, { o: ${me}, s: 2, hu: 0 }, { o: ${1 - me}, s: 1, hu: ${1 << me} }, { o: ${me}, s: 1, hu: ${1 << me} }, { o: ${me}, s: 1, hu: ${1 << me} }];`);
+      { o: ${me}, s: -1, hu: ${1 << me} }, { o: ${me}, s: 2, hu: 0 }, { o: ${1 - me}, s: 1, hu: ${1 << me} }, { o: ${me}, s: 1, hu: ${1 << me} }, { o: ${me}, s: 1, hu: 0 }, { o: ${1 - me}, s: -1, hu: 0 }];`);
     g(`(() => { const [h, a] = [S.teams[0], S.teams[1]]; h.score = h.id === SEASON.myId ? 21 : 7; a.score = a.id === SEASON.myId ? 21 : 7; })()`);
     const opp = g("opponentIn(myGameIn(1), SEASON.myId)"), gm = g("myGameIn(1)");
     const favored = g(`(() => { const [eh, ea] = expectedPoints("${gm.h}", "${gm.a}", false); return "${gm.h}" === "${opp}" ? eh - ea : ea - eh; })()`);
     g("recordMyGame()");
     // (Milestone 13: beating your rival is worth 15 more)
-    const want = 10 + (favored >= 7 ? 15 : 0) + Math.floor(6 / 4) + (g("!!rvTag(myGameIn(1))") ? 15 : 0);
+    const want = 10 + (favored >= 7 ? 15 : 0) + Math.floor(8 / 4) + (g("!!rvTag(myGameIn(1))") ? 15 : 0);
     ok(g("CAREER.xp") === want && g("CAREER.xpAll") === want, `a win, and a point for every 4 snaps your calls won (${g("CAREER.xp")} XP${favored >= 7 ? ", with an upset" : ""})`);
     ok(/^XP: .*10 for a win/.test(g("xpLine(1)")) && /snaps your calls won/.test(g("xpLine(1)")), `the week's XP in a line: ${g("xpLine(1)")}`);
+    // A coordinator's are his own side's: 5 on offense, 3 on defense
+    ok(g(`(() => { const t = S.teams[${me}]; t.role = "oc"; const o = snapsWon(${me}); t.role = "dc"; const d = snapsWon(${me}); t.role = ""; return [o, d].join(); })()`) === "5,3", "a coordinator earns his own side's snaps");
+    // A simmed game, start to finish
+    g("finishWeek(); simMyGame()");
+    ok(g("snapsWon(S.teams.findIndex(t => t.id === SEASON.myId))") >= 8 && /snaps your calls won/.test(g("xpLine(SEASON.week)")), `a simmed game earns snap XP: ${g("xpLine(SEASON.week)")}`);
     // A snap is charted with who was calling the plays
     g(`S.teams[0].cpu = false; S.teams[1].cpu = true; S.offCall = "ir"; S.defCall = "c3"; S.snap = Object.assign({}, S.snap || {}, { poss: 0, toGo: 10, q: 1 }); chartSnap({ s: 1 });`);
     ok(g("S.chart[S.chart.length - 1].hu") === 1, "the chart knows which team a person was coaching");

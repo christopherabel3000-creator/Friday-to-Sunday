@@ -15,7 +15,7 @@ function treeHtml(c) {
       <h3>Skill tree</h3>
       <p class="muted">${esc(`Seven branches of five skills, learned in order down each branch, for 150 to 400 XP.${style ? ` Your style so far: ${style.toLowerCase()}.` : ""}${CAREER.treeBack ? ` The skill tree replaced perks: the ${CAREER.treeBack} XP you'd spent on perks came back to spend.` : ""}`)}</p>
       ${TREE.map(([id, nm, ids]) => `<p class="sechead" role="heading" aria-level="4">${esc(`${nm}: ${ids.filter(k => coachHas(c, k)).length} of 5`)}</p><ul class="hlist xplist">${ids.map(row).join("")}</ul>`).join("")}
-      <p class="muted">XP comes from wins, upsets, playoff runs and titles, the snaps your calls win when you call the plays, and your players getting better.</p>
+      <p class="muted">XP comes from wins, upsets, playoff runs and titles, the snaps your calls win (simmed games too), and your players getting better.</p>
     </section>`;
 }
 

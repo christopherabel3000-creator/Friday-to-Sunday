@@ -96,7 +96,7 @@ How it's built (step 1):
 
 How it's built (step 2):
 
-- XP: 10 for a win, 20 for a playoff win, 15 for an upset (beating a team favored by 7 or more on paper), 15 for making the playoffs, 40 for the district title, 60 for the state title, a point for every 4 snaps your calls win while you're calling them (Gridiron Duel's verdict on each snap; simmed snaps don't count), and at the end of the season a point for every point your players' overall ratings went up. A simmed season earns about 125 to 140; playing the snaps adds about 60 to 80, and a playoff run more.
+- XP: 10 for a win, 20 for a playoff win, 15 for an upset (beating a team favored by 7 or more on paper), 15 for making the playoffs, 40 for the district title, 60 for the state title, a point for every 4 snaps your calls win (Gridiron Duel's verdict on each snap; since December 18, 2026, at Christopher's request, simmed snaps count the same as ones you call, and a coordinator's are his own side's), and at the end of the season a point for every point your players' overall ratings went up. Before simmed snaps counted, a simmed season earned about 125 to 140 and playing the snaps added about 60 to 80; now both earn the snaps, measured at 120 to 140 over a simmed season.
 - Spending: a rating point costs the rating minus 20 (26 XP to go from 46 to 47), up to 99. Spend it any time on your coach's page.
 - Perks (your coach's only; computer coaches don't get them):
   - Quarterback whisperer, Line whisperer (linemen and linebackers), Skill position coach (backs, receivers, tight ends) and Secondary coach: that unit grows 25 percent faster in practice and over the summer, on top of a background's 30 percent. 180 XP each.
@@ -426,7 +426,7 @@ College and the pros (added Nov 2026): a college or pro salary is far bigger, so
 - A third way to play a game, beside playing every snap and simming: the computer calls your plays until the game is close late, then hands it to you.
 - It's close late from the start of the fourth quarter whenever the score is within 8 points, and in overtime. Once you have it, you keep it to the end. If it never gets close, the game sims to the end.
 - When you take over, one sentence says where things stand, for example: "Key moment. 4th quarter, 9:12 left. You trail 14 to 10, ball on your 35, 1st and 10." Then a short list of the scoring plays so far, and the call sheet.
-- Your coach's calls and XP work as when you sim: the snaps the computer called don't earn snap XP, and the ones you call do.
+- Your coach's calls and XP work as when you sim: every snap your team wins earns snap XP, whether the computer called it or you did (changed December 18, 2026).
 - Once you have it, Sim to the end still works as in any game.
 
 ### Screens

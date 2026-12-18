@@ -158,7 +158,12 @@ function giveXP(n, why, week) {
   return n;
 }
 // After your game: a win, an upset (beating a team favored by 7 or more on paper), and a point for
-// every 4 snaps your calls won while you were calling them (Gridiron Duel's verdict on each snap)
+// every 4 snaps your calls won (Gridiron Duel's verdict on each snap). A snap counts the same whether
+// you called it or simmed it. A coordinator's are his own side of the ball's, either way.
+function snapsWon(me) {
+  const role = roleOf(me);
+  return (S.chart || []).filter(e => e.o === me ? role !== "dc" && e.s > 0 : role !== "oc" && e.s < 0).length;
+}
 function gameXP(gm, me) {
   const n = SEASON.week, mine = SEASON.myId, opp = opponentIn(gm, mine), win = winnerOf(gm) === mine;
   if (win) {
@@ -166,8 +171,7 @@ function gameXP(gm, me) {
     const [eh, ea] = expectedPoints(gm.h, gm.a, gm.neutral), favored = gm.h === opp ? eh - ea : ea - eh;
     if (favored >= 7) giveXP(XP.upset, "upset", n);
   }
-  const won = (S.chart || []).filter(e => (e.hu & (1 << me)) && (e.o === me ? e.s > 0 : e.s < 0)).length;
-  giveXP(Math.floor(won / XP.snaps), "snaps", n);
+  giveXP(Math.floor(snapsWon(me) / XP.snaps), "snaps", n);
 }
 // The end of the regular season: making the playoffs, and the district title
 function bracketXP(n) {

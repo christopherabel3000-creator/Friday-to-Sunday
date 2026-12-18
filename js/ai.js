@@ -400,7 +400,7 @@ function driveLines(rows, scores) {
 // The computer calls both sides until the game is close late (the fourth quarter or overtime, with
 // the score within 8), then the coach takes over from the next snap to the end. If it never gets
 // close, the game sims to the end. Returns true when it's handed over. The snaps the computer called
-// earn no snap XP. S.key: { at: the play-by-play's length when it was handed over, note, scores }
+// earn snap XP like your own. S.key: { at: the play-by-play's length when it was handed over, note, scores }
 const KEY_MARGIN = 8;
 const closeLate = () => S.quarter >= 4 && Math.abs(S.teams[0].score - S.teams[1].score) <= KEY_MARGIN;
 function simToMoment() {
