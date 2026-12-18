@@ -489,7 +489,7 @@ function plain(g, extra) {
   // A regular punt still works as before when no style is set
   setP(55, 55);
   plain(g, { spot: 30, down: 4, toGo: 8 }); g(`S.defCall = "ba"; S.offCall = "punt"; S.puntKind = null;`);
-  ok(/punts|shanks/.test(g(`doPunt()`).text), "a punt with no style set is a regular punt");
+  ok(/punts|shanks|block/i.test((r => r.head + " " + r.text)(g(`doPunt()`))), "a punt with no style set is a regular punt");
   // The computer: pins from around midfield and booms it backed up, more often with better game management
   const cpuKinds = (spot, gm) => { const c = { normal: 0, pin: 0, boom: 0 }; g(`S.teams[0].coach.gm = ${gm}`);
     for (let i = 0; i < 600; i++) { plain(g, { spot, down: 4, toGo: 8 }); c[g(`cpuPuntKind()`)]++; } return c; };

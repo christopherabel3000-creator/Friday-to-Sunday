@@ -12,11 +12,15 @@ const CASES = {
   "6A": ["SEASON", `Object.keys(W.schools).find(i => W.schools[i].cls === "6A")`, "CAREER.rep = 45;"],
   "1A": ["SEASON", `Object.keys(W.schools).find(i => W.schools[i].cls === "1A")`, "CAREER.rep = 22;"],
 };
+// (each career is played to its first job market once, then loaded again from a save)
+const MADE = {};
 function market(k, seed) {
+  if (MADE[k]) { MADE[k].g(`applySave(upgradeSave(JSON.parse(${JSON.stringify(MADE[k].save)})))`); return MADE[k].g; }
   const g = load().__get, [W, id, rep] = CASES[k];
   g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); newCareer("Al", "Fox", "qb", "bal", "bal"); newSeason(${seed}, 2026);`);
   g(`startAt((W => ${id})(${W})); simSeason(); APP.screen = "season"; act("summary"); act("offseason"); ${rep}
     Object.assign(SEASON.review, { fired: false, letGo: false, promo: false, follow: null }); Object.assign(SEASON.market, { offer: null, fallback: null }); APP.screen = "market";`);
+  MADE[k] = { g, save: g("JSON.stringify(currentSave())") };
   return g;
 }
 const pressed = (html, a, v) => new RegExp(`data-a="${a}" data-v="${v}" aria-pressed="true"`).test(html);
@@ -65,6 +69,53 @@ for (const k of ["pro", "P4", "6A"]) {
     g(`act("summary"); currentView()(); act("offseason"); currentView()();`);
     ok(g("SEASON.phase") === "offseason" && g("CAREER.seasons[CAREER.seasons.length - 1].role") === role, `${t}: in your record as a coordinator's season`);
   }
+}
+// Stepping down as a head coach: to every level below, through the next season
+for (const [k, lvs] of [["pro", ["col", "hs"]], ["P4", ["col", "hs"]], ["6A", ["hs"]]]) {
+  for (const lv of lvs) {
+    const g = market(k, 990), t = `${k} head coach to ${lv} head coach`;
+    const id = g(`hcJobs().find(i => levelOf(jobSchool(i).cls) === "${lv}" && hcBarOf(jobSchool(i)) < hcBarOf(mySchool()))`), J = JSON.stringify(id);
+    ok(!!id, `${t}: listed`);
+    if (!id) continue;
+    ok(g("vMarket()").includes(`data-a="pursue" data-v="${id}"`) && g(`(act("joblook", { v: ${J} }), APP.screen === "joblook" && /data-a="pursue"/.test(vJobLook()))`), `${t}: on All, with a closer look`);
+    const cash = g("myCash()");
+    g(`act("back"); SEASON.market.offer = ${J}; vMarket(); act("accept"); if (SEASON.market.counter) act("accept"); currentView()();`);
+    ok(g("SEASON.market.done") && g("myCash()") >= 0, `${t}: taken (savings ${cash} to ${g("myCash()")})`);
+    for (let i = 0; i < 12 && g("SEASON.phase") === "offseason"; i++) g("nextSeason(); afterYearTurn();");
+    ok(g("SEASON.myId") === id && g("hereLevel()") === lv && g("iRun()") && g("isYou(mySchool().coach)"), `${t}: the new season starts there, in charge`);
+    g(`relinkCareer(); APP.screen = "season"; currentView()(); simSeason();`);
+    g(`act("summary"); currentView()(); act("offseason"); currentView()(); APP.screen = "market"; currentView()();`);
+    const last = g("CAREER.seasons[CAREER.seasons.length - 1]");
+    ok(g("SEASON.phase") === "offseason" && last.w + last.l > 0 && !last.role && Number.isFinite(g("myRep()")), `${t}: a full season, on your record as head coach`);
+  }
+}
+// Coming down to a high school in any class, as either kind of coach: a full schedule against its own class
+const PAPER = `[OTHER, THIRD].find(w => w && w.schools && !w.lvl)`;
+for (const k of ["pro", "P4"]) {
+  for (const cls of ["1A", "2A", "4A", "6A"]) {
+    for (const role of ["", "oc"]) {
+      const g = market(k, 990), t = `${k} to a ${cls} ${role || "head coach"}`;
+      // (any school of the class: which ones have openings is up to the season)
+      const id = g(`Object.keys(${PAPER}.schools).find(i => ${PAPER}.schools[i].cls === "${cls}")`), jid = role ? `${id}~${role}` : id;
+      g(`SEASON.market.offer = ${JSON.stringify(jid)}; act("accept"); if (SEASON.market.counter) act("accept");`);
+      for (let i = 0; i < 12 && g("SEASON.phase") === "offseason"; i++) g("nextSeason(); afterYearTurn();");
+      const games = "Array.from({ length: REGULAR_WEEKS }, (_, i) => myGameIn(i + 1))";
+      ok(g("SEASON.myId") === id && g(`${games}.every(gm => gm && SEASON.schools[gm.h].cls === "${cls}" && SEASON.schools[gm.a].cls === "${cls}")`), `${t}: ten games, all in ${cls}`);
+      if (cls !== "2A") continue;
+      g(`simSeason(); act("summary"); act("offseason");`);
+      ok(g("(x => x.w + x.l + (x.t || 0))(CAREER.seasons[CAREER.seasons.length - 1])") >= 10, `${t}: and they're played`);
+    }
+  }
+}
+// A save from before the fix, at the start of a season with no games
+{
+  const g = market("P4", 990), id = g(`Object.keys(${PAPER}.schools).find(i => ${PAPER}.schools[i].cls === "3A")`);
+  g(`SEASON.market.offer = ${JSON.stringify(id)}; act("accept"); if (SEASON.market.counter) act("accept"); nextSeason(); afterYearTurn(); SEASON.weeks = paperSchedule("1A");`);
+  ok(!g("myGameIn(1)"), "an old save with the wrong class's games");
+  g("applySave(upgradeSave(JSON.parse(JSON.stringify(currentSave()))))");
+  ok(g("!!myGameIn(1) && !!myGameIn(10)"), "gets its own when it loads");
+  const before = g("JSON.stringify(SEASON.weeks)"); g("relinkCareer()");
+  ok(g("JSON.stringify(SEASON.weeks)") === before, "once, and a right schedule is left alone");
 }
 console.log(`${checks - fails}/${checks} checks passed`);
 process.exit(fails ? 1 : 0);

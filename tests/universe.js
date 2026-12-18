@@ -162,7 +162,8 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
   ok(g("APP.screen") === "ncsched" && /Next season's non-conference games/.test(g("vNcSched()")), "the schedule screen");
   const N = g(`(() => { const N = ncNext(); return { weeks: ncWeeks(N, "c0"), lock: N.lock.c0 || null }; })()`);
   ok(N.weeks.length >= 2 && N.weeks.every(w => w >= 1 && w <= 3) && (!N.lock || !N.weeks.includes(N.lock.w)), `the open weeks are before conference play, and a rivalry week is locked (${N.weeks})`);
-  const fcs = g(`SEASON.confs.find(c => c.cls === "FCS").ids[0]`);
+  // (one that's free both weeks: a rivalry game or a move up can take any one program out)
+  const fcs = g(`(() => { const N = ncNext(); return SEASON.confs.filter(c => c.cls === "FCS").flatMap(c => c.ids).find(id => N.T.cls[id] === "FCS" && [${N.weeks.slice(0, 2)}].every(w => !ncCheck(N, "c0", id, w, ncPlan()).why)); })()`);
   ok(g(`ncCheck(ncNext(), "c0", "${fcs}", ${N.weeks[0]}, ncPlan()).home`) === "home", "an FCS program comes to you");
   ok(/in your conference/.test(g(`ncCheck(ncNext(), "c0", "c1", ${N.weeks[0]}, ncPlan()).why`)), "not a conference mate");
   ok(/don't play/.test(g(`ncCheck(ncNext(), "c0", Object.keys(SEASON.schools).find(id => SEASON.schools[id].cls === "D3"), ${N.weeks[0]}, ncPlan()).why`)), "and not a Division III program");

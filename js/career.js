@@ -34,6 +34,7 @@ const hcName = () => { const c = headCoach(); return c && c.last ? `Coach ${c.la
 function relinkCareer() {
   if (CAREER && SEASON && SEASON.myId && SEASON.schools[SEASON.myId] && !coordRole()) SEASON.schools[SEASON.myId].coach = CAREER.coach;
   dropStaleYou();
+  if (SEASON && SEASON.myId && typeof fixClassSchedule === "function") fixClassSchedule();
 }
 // Your coach belongs to one school only. A save from before November 2026 could leave him as the
 // coach of a school you'd left (in the world you left), which stopped the offseason; that school

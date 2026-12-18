@@ -176,7 +176,17 @@ function arrangeWorlds(rest) {
   OTHER = rest.find(w => lv(w) === want) || null;
   THIRD = rest.find(w => w !== OTHER) || null;
 }
-// Taking over a high school from college: its district comes in full, with your coach and schemes
+// The season's games belong to one class. Coming down from college or the pros to a school in another
+// class than the one the state was kept in, its games are that class's own (the ones its expectations
+// come from). Until December 2026 they weren't changed, and the season had no games for you: a save
+// still at its start is put right when it loads (relinkCareer).
+function fixClassSchedule() {
+  const W = SEASON;
+  if (!W || W.lvl || !W.weeks || !W.weeks[0] || !W.weeks[0].games.length || W.week > 1 || !["preseason", "regular"].includes(W.phase)) return;
+  const x = W.schools[W.weeks[0].games[0].h];
+  if (x && x.cls !== W.cls && !W.weeks[0].games.some(played)) W.weeks = paperSchedule(W.cls);
+}
+// Taking over a high school from college or the pros: its district comes in full, with your coach and schemes
 function hsTakeOver(id) {
   const t = SEASON.schools[id];
   if (t.cls !== SEASON.cls || t.district !== SEASON.district || !isFull(t)) {
@@ -185,6 +195,7 @@ function hsTakeOver(id) {
     Object.assign(SEASON, { cls: t.cls, district: t.district, districts: classDistricts(t.cls) });
     REBUILT.clear();
   }
+  fixClassSchedule();
   const s = SEASON.schools[id], c = CAREER.coach;
   s.coach = c;
   if (c.off_style && c.def_style) { s.off = c.off_style; s.def = c.def_style; }

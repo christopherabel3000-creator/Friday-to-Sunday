@@ -357,10 +357,9 @@ function fillJobs() {
 const INTEREST_ODDS = { high: .85, medium: .55, low: .25 };
 // (each school looks at the reputation for its own level: cjobs.js)
 function interestIn(s) {
-  // The pros: from a power-conference head coaching job only (pworld.js), and from the pros, college
-  // jobs but no high school ones
+  // The pros: from a power-conference head coaching job only (pworld.js). Going down is open from
+  // anywhere: from the pros, college and high school jobs alike
   if (isPro(s.cls) && !inPros() && !proQualified()) return "";
-  if (inPros() && !isPro(s.cls) && !isCollege(s.cls)) return "";
   if (isCollege(s.cls) && !inCollege() && !inPros() && (!HS_TO_COL_LEVELS.has(s.cls) || ((CAREER && CAREER.rep) || 0) < HS_TO_COL)) return "";
   const d = jobRepFor(s) - jobBarFor(s); return d >= 10 ? "high" : d >= 0 ? "medium" : d >= -8 ? "low" : "";
 }
