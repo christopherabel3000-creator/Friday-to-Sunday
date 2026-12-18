@@ -1487,7 +1487,9 @@ His decisions: named coordinators you hire and fire; only real fourth-down decis
   - Scheme: one who knows it teaches its own plays up to 15 percent faster.
 - Scheme: he runs yours. One he doesn't know costs up to 10 points of play-calling. He starts at about a third of the way there and is done in about 11 games.
 - Each season every rating goes up 0 to 2 (most under 40, hardly at all from 60), and play-calling one more at a winning percentage of .700. 92 is the most.
-- Leaving for a head coaching job: 3 percent a year, plus 1.2 for each point he's better than the level and a quarter of the winning percentage over .600, from 2 to 30 percent. From 64, 3 in 10 retire.
+- Wanted elsewhere: 5 percent a year, plus 1.6 for each point he's better than the level and 35 for each 1.000 of winning percentage over .600, from 3 to 40 percent. From 64, 3 in 10 retire. A bit over a third of those wanted leave to be head coaches (all of them, in the pros, where the chance is 0.6 of this), and money can't stop that. The rest get a coordinator offer from a bigger program: three times in five a prouder one at the same level when there is one, otherwise a bigger class or level, or the next world up from Class 6A and the power conferences.
+- Offers (Christopher's request, December 18, 2026): the bigger program pays what he's worth there, and at least 15 percent more than you do. You can match it, and he then stays 95 percent of the time, less 0.8 for each point of difference on the head coaching bar (48 for a different level) and plus 3 a season together, from 20 to 95. In high school you ask him to stay: from 55 percent, and up to 30 more for winning.
+- Going over budget to keep him (his request too): a winning school whose coach is doing well goes over the staff budget to renew or match, never to hire. Nothing at .500, 20 percent at .750 or with a title, half as much when the season's grade was a little under 0, none at -1 or worse or after a firing. The share is set by the season just played, so a bad year brings it back down; contracts already signed stay.
 
 ### Hiring
 

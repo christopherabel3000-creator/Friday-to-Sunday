@@ -16,19 +16,28 @@ const staffTerms = c => !c.pay ? "" : staffUp(c) ? `${moneyText(c.pay)} a year, 
 const staffWants = (pay, yrs) => pay ? `Wants ${moneyText(pay)} a year for ${CT_WORDS(yrs)}.` : "";
 function vStaff() {
   const T = myStaff(), s = mySchool(), open = staffOpen(), pays = staffPays(s), you = CAREER.coach;
+  // An offer from a bigger program: match it, or let him go
+  const offer = (c, role) => {
+    const o = c.offer;
+    if (!open || !o) return "";
+    const x = jobSchool(o.id), can = offerCan(T, role), over = pays ? o.pay - staffRoom(T, role) : 0;
+    return `<p>${esc(`The ${jobName(o.id)} (${jobPlace(o.id)}) want ${staffName(c)} as their ${COORD_ROLES[role].toLowerCase()}${pays ? `, at ${moneyText(o.pay)} a year` : ""}. ${can ? `If you ${pays ? "match it" : "ask"}, ${staffName(c)} ${offerOdds(o)}.${over > 0 && o.pay > staffRange(s)[0] ? ` It's ${moneyText(over)} over budget, and the school will cover it.` : ""}` : `That's more than the ${moneyText(Math.max(0, Math.floor(staffKeepRoom(T, role) / 5000) * 5000))} the school will go to.`}`)}</p>
+        ${can ? `<button class="btn slim" data-a="staffmatch" data-v="${role}">${pays ? `Match the offer: ${moneyText(o.pay)} a year` : `Ask ${esc(staffName(c))} to stay`}</button>` : ""}
+        <button class="btn ghost slim" data-a="staffgoes" data-v="${role}">Wish ${esc(staffName(c))} well</button>`;
+  };
   // A contract that's up: what it takes to keep him
   const renew = (c, role) => {
     if (!open || !staffUp(c)) return "";
     const pay = staffRenewPay(c), yrs = staffRenewYears(c);
-    return staffFits(T, role, pay) ? `<button class="btn ghost slim" data-a="staffrenew" data-v="${role}">Renew ${esc(staffName(c))}: ${moneyText(pay)} a year for ${CT_WORDS(yrs)}</button>`
-      : `<p>${esc(`A new contract would be ${moneyText(pay)} a year, more than the ${moneyText(Math.max(0, staffRoom(T, role)))} you have for this job.`)}</p>`;
+    return staffFitsKeep(T, role, pay) ? `${staffFits(T, role, pay) ? "" : `<p>${esc(`A new contract is ${moneyText(pay - staffRoom(T, role))} over budget, and the school will cover it.`)}</p>`}<button class="btn ghost slim" data-a="staffrenew" data-v="${role}">Renew ${esc(staffName(c))}: ${moneyText(pay)} a year for ${CT_WORDS(yrs)}</button>`
+      : `<p>${esc(`A new contract would be ${moneyText(pay)} a year, more than the ${moneyText(Math.max(0, Math.floor(staffKeepRoom(T, role) / 5000) * 5000))} the school will go to.`)}</p>`;
   };
   const sec = role => {
     const c = T[role], title = COORD_ROLES[role], P = T.prev && T.prev[role], said = T.prev && T.prev.said[role];
     const now = c ? `<p>${esc(staffLine(c, role, staffTerms(c)))}${c.yrs ? ` ${esc(`With you ${plural(c.yrs, "season")}.`)}` : ""}</p>
-        ${renew(c, role)}
+        ${offer(c, role)}${renew(c, role)}
         ${open && staffBuyout(c) ? `<p>${esc(`Letting ${staffName(c)} go, or hiring over them, costs ${moneyText(staffBuyout(c))} a year for ${CT_WORDS(c.ct)} out of the staff budget.`)}</p>` : ""}
-        ${open ? `<button class="btn ghost slim" data-a="stafffire" data-v="${role}">${confirming === `fire-${role}` ? `Tap again to let ${esc(c.last)} go` : `Let ${esc(staffName(c))} go`}</button>` : ""}`
+        ${open && !c.offer ? `<button class="btn ghost slim" data-a="stafffire" data-v="${role}">${confirming === `fire-${role}` ? `Tap again to let ${esc(c.last)} go` : `Let ${esc(staffName(c))} go`}</button>` : ""}`
       : `<p>This job is open. If you don't hire somebody by week 1, your staff does.</p>`;
     // The coordinator you left behind at your last school
     const pay = P ? staffFollowPay(P) : 0;
@@ -46,7 +55,7 @@ function vStaff() {
       <p class="eyebrow">${esc(nameOf(s.id))}</p>
       <h2 data-focus tabindex="-1">Your coordinators</h2>
       <p class="muted">${esc(`A coordinator's Development helps the players on that side grow, whoever calls the plays. On a side you call yourself, scouting sharpens your film study of the other team, the offensive coordinator's game management helps with fourth downs, and one who knows your scheme teaches it faster. Play-calling only counts when you hand that side off. You call an offense at ${you.off} and a defense at ${you.def}.`)}</p>
-      <p>${esc(open ? `Hiring is open until week 1.${pays ? ` Your staff budget is ${moneyText(staffBudget(s))} for the two of them${staffDead(T) ? `, with ${moneyText(staffDead(T))} of it going to buyouts this year` : ""}.` : ""}` : "Hiring opens again after the season.")}</p>
+      <p>${esc(open ? `Hiring is open until week 1.${pays ? ` Your staff budget is ${moneyText(staffBudget(s))} for the two of them${staffDead(T) ? `, with ${moneyText(staffDead(T))} of it going to buyouts this year` : ""}.${T.stretch ? ` After the season you had, the school will go up to ${Math.round(T.stretch * 100)} percent over it to keep a coordinator you have.` : ""}` : ""}` : "Hiring opens again after the season.")}</p>
     </div>
     ${T.log.length ? `<section class="panel"><h3>Staff news</h3><ul class="hlist">${T.log.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
     ${STAFF_ROLES.map(sec).join("")}
@@ -160,6 +169,10 @@ function staffAct(a, ds) {
       return true;
     }
     case "staffrenew": if (APP.screen === "staff") { const said = staffRenew(ds.v); if (said) { announce(said); focusNext = { a: "stafffire", v: ds.v }; } } return true;
+    case "staffmatch": case "staffgoes": if (APP.screen === "staff" && STAFF_ROLES.includes(ds.v)) {
+      const said = a === "staffmatch" ? staffMatch(ds.v) : staffGoes(ds.v);
+      if (said) { announce(said); focusNext = myStaff()[ds.v] ? { a: "stafffire", v: ds.v } : { a: "staffhire", t: ds.v }; }
+    } return true;
     case "stafffire": if (APP.screen === "staff" && staffOpen() && STAFF_ROLES.includes(ds.v) && confirmed(`fire-${ds.v}`)) { const said = staffFire(ds.v); if (said) { announce(said); focusNext = { a: "staffhire", t: ds.v }; } } return true;
     case "stafffollow": if (APP.screen === "staff") { const said = staffAskFollow(ds.v); if (said) { announce(said); focusNext = { a: "stafffire", v: ds.v }; } } return true;
     case "duties": if (myStaff() && (APP.screen !== "game" || isMyGame())) { APP.dutyBack = APP.screen; APP.screen = "duties"; scrollTop(); } return true;

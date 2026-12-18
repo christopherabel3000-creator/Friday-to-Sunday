@@ -246,7 +246,7 @@ function yearEndReview() {
     if (R.fired) { R.open.push(me); R.why[me] = "fired"; }
   }
   // Your coordinators' year: they improve, and a good one may leave (staff.js)
-  if (CAREER && me && !coord) staffYear(res[me] ? res[me].w / Math.max(1, res[me].w + res[me].l) : .5);
+  if (CAREER && me && !coord) { const x = CAREER.seasons.find(y => y.seed === SEASON.seed), r = res[me] || { w: 1, l: 1 }; staffYear(r.w / Math.max(1, r.w + r.l), x && x.g || 0, R.fired, !!r.ch); }
   for (const id in SEASON.schools) {
     if (id === me && !coord) continue;
     const s = SEASON.schools[id];

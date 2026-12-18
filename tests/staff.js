@@ -245,6 +245,34 @@ const nextWeek = g => g(`if (APP.screen === "game") APP.screen = "season"; finis
   g(`(() => { SEASON.phase = "preseason"; const T = myStaff(); Object.assign(T.oc, { ct: 0, call: 92, gm: 92, sct: 92, dev: 92, last: "Toogood" }); T.dc.pay = staffBudget(mySchool()); T.log = []; SEASON.phase = "regular"; })()`);
   ok(g("myStaff().oc.last") !== "Toogood" && /couldn't cover/.test(g("myStaff().log.join(' ')")), `${lvl}: or he leaves, when the budget can't cover him`);
 });
+// Offers from bigger programs, and going over the budget to keep somebody
+{
+  const g = career(1400), f = (...a) => g(`stretchFor(${a.join()})`);
+  ok(f(.9, 1, false, false) === .2 && f(.5, 1, false, false) === 0 && f(.3, 2, false, false) === 0 && f(.65, 1, false, false) === .12 && f(.8, -.5, false, false) === .1 && f(.9, -2, false, false) === 0 && f(.9, 1, true, false) === 0 && f(.6, 1, false, true) === .2, "the school goes over budget for a winner whose coach is doing well, up to 20 percent");
+  const big = g(`Object.keys(SEASON.schools).find(id => SEASON.schools[id].cls === "3A")`);
+  const tries = (stay, act) => { let left = 0; for (let k = 0; k < 40; k++) { g(`(() => { const T = myStaff(); if (!T.oc) staffAutoHire(T, "oc"); Object.assign(T.oc, { last: "Z${k}", offer: { id: "${big}", pay: 0, stay: ${stay} } }); APP.screen = "staff"; })()`); g(act); if (!g("myStaff().oc")) left++; } return left; };
+  ok(tries(1, `act("staffmatch", { v: "oc" })`) === 0 && tries(0, `act("staffmatch", { v: "oc" })`) === 40, "a high school coordinator asked to stay goes by his odds");
+  ok(tries(1, `act("staffgoes", { v: "oc" })`) === 40, "or you can let him go");
+  g(`(() => { const T = myStaff(); staffAutoHire(T, "oc"); T.oc.offer = { id: "${big}", pay: 0, stay: 1 }; APP.screen = "staff"; })()`);
+  ok(/Ask .* to stay/.test(g("vStaff()")) && /has an offer/.test(g("needsPanel()")) && !/data-a="stafffire" data-v="oc"/.test(g("vStaff()")), "the offer is on the staff page and on Home");
+  ok(g("staffPool(myStaff(), 'oc').length") === 0, "(every candidate had been hired and gone by then, and the job was still filled)");
+  g(`SEASON.phase = "regular"`);
+  ok(g("!!myStaff().oc && !myStaff().oc.offer"), "unanswered by week 1, the staff asks him");
+}
+["FCS", "G5"].forEach(cls => {
+  const g = career(1410), id = g(`Object.keys(OTHER.schools).find(k => OTHER.schools[k].cls === "${cls}" && OTHER.schools[k].trad > 45 && OTHER.schools[k].trad < 60)`), mv = `CAREER.next = { lvl: "col", id: "${id}", ctl: false, role: "" };`;
+  g(`${mv} simCamp(); simSeason(); act("offseason"); ${mv} SEASON.market.done = true; act("nextyear"); myStaff()`);
+  const b = g("staffBudget(mySchool())"), big = g(`Object.keys(SEASON.schools).find(k => SEASON.schools[k].cls === "P4")`);
+  const set = (pay, stretch) => g(`(() => { const T = myStaff(); ["oc", "dc"].forEach(r => { if (!T[r]) staffAutoHire(T, r); delete T[r].offer; T[r].ct = 2; }); T.dead = []; T.stretch = ${stretch}; T.dc.pay = ${b} / 2; T.oc.pay = ${b} / 2; T.oc.offer = { id: "${big}", pay: ${pay}, stay: 1 }; T.pool = null; APP.screen = "staff"; })()`);
+  const over = Math.round(b * .6 / 5000) * 5000;
+  set(over, 0); ok(!g("offerCan(myStaff(), 'oc')") && /the school will go to/.test(g("vStaff()")), `${cls}: over budget after an ordinary year, it can't be matched`);
+  set(over, .2); ok(g("offerCan(myStaff(), 'oc')") && /over budget, and the school will cover it/.test(g("vStaff()")), `${cls}: after a big one, the school goes over`);
+  ok(!g(`staffFitsNew(myStaff(), "oc", ${over})`), `${cls}: but not to hire somebody new`);
+  g(`act("staffmatch", { v: "oc" })`);
+  ok(g("myStaff().oc.pay") === over && g("myStaff().oc.ct") >= 2 && g("myStaff().oc.pay + myStaff().dc.pay") <= b * 1.2 + 1, `${cls}: matched, with a new contract`);
+  set(b, .2); ok(!g("offerCan(myStaff(), 'oc')"), `${cls}: past 20 percent, he's gone`);
+  g(`act("staffgoes", { v: "oc" })`); ok(g("myStaff().oc") === null && g("staffDead(myStaff())") === 0, `${cls}: and no buyout is owed`);
+});
 // Calling your own plays: what each of his ratings still does
 {
   const g = career(1300); regular(g);
