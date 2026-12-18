@@ -188,7 +188,9 @@ const identityText = t => `${OFF_STYLES[offStyleOf(t)].name} offense, ${DEF_STYL
 // Each team's coach takes the place of Gridiron Duel's difficulty setting: coach.js turns the
 // coach's ratings into the same numbers, per team (CP), for the computer's play calling and for the
 // execution edge every coach gets from their Offense and Defense ratings.
-const CP = t => S.teams[t].cp;
+// (your coordinators call the sides you've handed them, with their own ratings: staff.js)
+const sideCP = (t, side) => { const T = S.teams[t]; return T.hand && T.hand[side] && T.scp ? T.scp[side] : T.cp; };
+const CP = t => sideCP(t, t === S.poss ? "off" : "def");
 // Home field: the home team (team 0) plays a little sharper on both sides of the ball, except at a
 // neutral site
 const HOME_EDGE = .06;
@@ -219,7 +221,7 @@ function perkEdge(o, off, def) {
 }
 // (and each team's edge for the week: homecoming, senior night, the rivalry, a promise kept: media.js)
 const evOf = t => S.teams[t].ev || 0;
-const execEdge = o => S && S.teams ? CP(o).execO - CP(1 - o).execD + homeEdge(o) + motEdge(o, "off") - motEdge(1 - o, "def") + evOf(o) - evOf(1 - o) : 0;
+const execEdge = o => S && S.teams ? sideCP(o, "off").execO - sideCP(1 - o, "def").execD + homeEdge(o) + motEdge(o, "off") - motEdge(1 - o, "def") + evOf(o) - evOf(1 - o) : 0;
 // A coach's specialty: a former lineman's teams run the ball, and stop it, a little better
 const SPEC_RUN = .05;
 const specOf = (t, side) => { const c = S.teams[t].coach || {}; return c.sideSpec ? c.sideSpec[side] : c.spec; };
@@ -265,9 +267,15 @@ const bothHuman = () => !S.teams[0].cpu && !S.teams[1].cpu;
 // or as a coordinator (role "oc" or "dc"), who calls one side for a computer head coach. The head
 // coach's calls are the toss, kicks, tries, timeouts, penalties and special teams.
 const roleOf = t => (!S.teams[t].cpu && COORD_ROLES[S.teams[t].role] ? S.teams[t].role : "");
-const youCallOff = t => !S.teams[t].cpu && roleOf(t) !== "dc";
-const youCallDef = t => !S.teams[t].cpu && roleOf(t) !== "oc";
-const youDecide = t => !S.teams[t].cpu && !roleOf(t);
+// A head coach can hand either side to his coordinator (Milestone 16): S.teams[t].hand, a copy of
+// CAREER.duty (staff.js). While he has, his staff also makes whichever of his other calls he's given up.
+const handed = (t, side) => { const T = S.teams[t]; return !T.cpu && !!T.hand && !!T.hand[side]; };
+const handing = t => handed(t, "off") || handed(t, "def");
+const staffHas = (t, k) => handing(t) && (!!S.teams[t].hand.all || !!S.teams[t].hand[k]);
+const youCallOff = t => !S.teams[t].cpu && roleOf(t) !== "dc" && !handed(t, "off");
+const youCallDef = t => !S.teams[t].cpu && roleOf(t) !== "oc" && !handed(t, "def");
+const youDecide = t => !S.teams[t].cpu && !roleOf(t) && !staffHas(t, "misc");
+const youClock = t => !S.teams[t].cpu && !roleOf(t) && !staffHas(t, "clock");
 // One coach on one device: Gridiron Duel's pass-the-phone screens never show
 const passPhone = () => false;
 // High school and college overtime have no clock: each team gets a series, from the 10 in high
@@ -307,7 +315,8 @@ function gameTeam(s, cpu, styles, role) {
   return { id: s.id, name: s.mascot, school: s.town, abbr: s.abbr, color: s.color, level: s.level, cpu: !!cpu, role: !cpu && COORD_ROLES[role] ? role : "", trust: s.trust,
     off: resolveStyle(styles.off || s.off, OFF_STYLE_IDS), def: resolveStyle(styles.def || s.def, DEF_STYLE_IDS),
     coach: clone(s.coach), cp: coachParams(s.coach), players: clone(s.players), depth: clone(s.depth), dver: 0,
-    mastery: s.mastery ? clone(s.mastery) : null, score: 0, st: newTeamStats(), injk: typeof eqInj === "function" ? eqInj(s) : 1 };
+    mastery: s.mastery ? clone(s.mastery) : null, score: 0, st: newTeamStats(), injk: typeof eqInj === "function" ? eqInj(s) : 1,
+    hand: !cpu && s.hand ? s.hand : null, scp: cpu ? null : s.scp || null, snm: cpu ? null : s.snm || null };
 }
 // cfg: { level, cpu: [home, away], role: [home, away] ("oc" or "dc" for a coordinator's team), styles: [home, away], rot: [home, away], depth: [home, away], aud,
 // title, neutral, fresh: [home, away] }. schools[0] is the home team. depth: a depth chart for this
@@ -331,7 +340,8 @@ function initGame(cfg, schools) {
     needPAT: false, patTeam: 0, periodOver: false, gameOver: false, runClock: false,
     tos: [Rl.timeouts, Rl.timeouts], tempo: [false, false], clockRunning: false, oobRestart: false, spikeNext: false, toNote: "" };
   if (typeof APP !== "undefined" && APP && APP.everyPlay) S.everyPlay = true;
-  if (t0.role || t1.role) S.cpre = coordMark();
+  if (t0.role || t1.role || t0.hand || t1.hand) S.cpre = coordMark();
+  S.staffed = !!(t0.hand || t1.hand); S.opening = S.staffed;
   startToss(false, matchupLine());
   tossNext();
 }
@@ -700,6 +710,7 @@ function kneelBase() {
 const kneelAvailable = () => !!S.kneelSeries && kneelBase();
 function startPlay() {
   if (simStop && simStop()) { S.phase = "simstop"; return; }
+  if (S.staffed && staffStop()) return;
   // A fair catch on the last play makes a fair-catch kick possible on this one
   S.fcNow = !!S.fcKick; S.fcKick = false;
   if (S.down === 1) S.kneelSeries = !S.twoPt && kneelBase();
@@ -723,6 +734,7 @@ function startPlay() {
   const hc = oc && !S.twoPt ? cpuKickCall() : null, hcKick = hc && stPkgFor(hc) ? hc : null;
   S.hcKick = hcKick; S.youCalled = false;
   if (hcKick && askOK(hcKick)) { S.phase = "hcask"; return; }
+  if (fourthStop()) { S.phase = "fourth"; return; }
   if (youCallOff(S.poss) && !hcKick) offCallPhase(); else cpuSnap(hcKick);
 }
 // Your offensive call is needed
@@ -732,6 +744,53 @@ function cpuSnap(hcKick) {
   S.offPkg = S.nhLock ? S.nhLock.off : cpuOffPkg(); S.offCall = hcKick || cpuOff(); S.offSide = cpuSide(S.offCall); S.puntKind = S.offCall === "punt" ? cpuPuntKind() : null;
   if (stPkgFor(S.offCall)) S.offPkg = stPkgFor(S.offCall); // a kick or a fake needs the special teams unit on the field
   defStep();
+}
+/* ---------- A head coach whose coordinators call the plays (Milestone 16) ---------- */
+// The stops before a snap: once when the game is close late, and, with both sides handed off, at the
+// start of each possession (the only places such a game would otherwise wait for him). S.dmark is the
+// possession he's already been shown; S.opening, the one before the first snap, comes whoever calls.
+const driveNow = () => ({ poss: S.poss, sc: [S.teams[0].score, S.teams[1].score], half: S.quarter <= 2 ? 1 : S.quarter <= 4 ? 2 : S.quarter });
+const CLOSE_MARGIN = 8;
+function staffStop() {
+  const t = [0, 1].find(i => handing(i));
+  if (t == null || S.twoPt) { S.opening = false; return false; }
+  if (!S.teams[t].hand.all && !S.closeAsked && S.quarter >= 4 && Math.abs(S.teams[0].score - S.teams[1].score) <= CLOSE_MARGIN) { S.closeAsked = true; S.opening = false; S.dmark = driveNow(); S.phase = "close"; return true; }
+  const m = S.dmark, now = driveNow();
+  const fresh = S.opening || (handed(t, "off") && handed(t, "def") && !S.everyPlay && (!m || m.poss !== now.poss || m.half !== now.half || m.sc.join() !== now.sc.join()));
+  S.dmark = now; S.opening = false;
+  if (!fresh) return false;
+  S.phase = "drive";
+  return true;
+}
+// Fourth downs worth asking about while the offensive coordinator has the offense: a couple of yards to
+// go from around midfield in, anywhere a field goal is in range, or close late. He handles the rest.
+function fourthStop() {
+  const t = S.poss;
+  if (S.down !== 4 || S.twoPt || !handed(t, "off") || S.teams[t].hand.all || kneelAvailable()) return false;
+  const late = S.quarter >= 4 && S.clock <= 300 && Math.abs(S.teams[0].score - S.teams[1].score) <= CLOSE_MARGIN;
+  return (S.toGo <= 2 && S.spot >= 40) || fgAvailable() || (late && puntAvailable());
+}
+// Your answer: "go", "punt" or "fg". The coordinator picks the play when you go for it.
+function fourthCall(v) {
+  if (S.phase !== "fourth" || (v === "punt" && !puntAvailable()) || (v === "fg" && !fgAvailable()) || !["go", "punt", "fg"].includes(v)) return false;
+  S.goNow = v === "go";
+  try { cpuSnap(v === "go" ? null : v); } finally { S.goNow = false; }
+  S.youCalled = true; // (so the result is shown on its own)
+  return true;
+}
+// Late in a half the clock is worth a stop after each play, if timeouts are yours to call
+const clockStop = () => { const t = [0, 1].find(i => handing(i)); return t != null && youClock(t) && S.phase === "result" && S.clockRunning && !S.runClock && S.tos[t] > 0 && !S.toUsed && !noClock() &&
+  (S.quarter === 2 || S.quarter === 4) && S.clock <= 120 && S.clock > 0 && Math.abs(S.teams[0].score - S.teams[1].score) <= 16 && !S.needPAT && !S.tryChoice && !S.kickChoice && !S.periodOver && !S.gameOver; };
+// After the duties change, a screen that was waiting for a call that's no longer yours (or now is) moves on
+function settleDuty() {
+  if (!S || !S.teams || !S.staffed || !S.teams.some(t => !t.cpu)) return;
+  const me = S.teams.findIndex(t => !t.cpu);
+  if (S.teams[me].role) return;
+  if (S.phase === "call" && S.side === "off" && !youCallOff(S.poss)) { S.youCalled = false; S.dmark = driveNow(); startPlay(); }
+  else if (S.phase === "call" && S.side === "def" && !youCallDef(1 - S.poss)) { S.youCalled = false; S.dmark = driveNow(); defStep(); }
+  else if (S.phase === "los" && !youCallOff(S.poss)) { cpuAudible(); resolve(); }
+  else if (S.phase === "fourth" && youCallOff(S.poss)) offCallPhase();
+  else if ((S.phase === "drive" || S.phase === "close") && !handing(me)) startPlay();
 }
 /* ---------- Asking the head coach to go for it (Milestone 6) ---------- */
 // S.ask: { used: asked on this possession, mem: how his yeses have turned out this game (+1 a
@@ -959,7 +1018,7 @@ function betweenPlays() {
 }
 function cont() {
   S.youCalled = false; S.tempoNow = false;
-  if (S.teams[0].role || S.teams[1].role) S.cpre = coordMark();
+  if (S.teams[0].role || S.teams[1].role || S.staffed) S.cpre = coordMark();
   S.nhLock = null; // set again by startPlay when the next snap is a no-huddle snap
   if (S.tryChoice) {
     const c = S.tryChoice; S.patTeam = c.team;
@@ -1058,7 +1117,7 @@ function cpuBleed(t) {
 function cpuClock() {
   if (!S.clockRunning) return;
   for (const t of [0, 1]) {
-    if (youDecide(t) || !S.clockRunning || S.tos[t] <= 0 || S.toUsed) continue;
+    if (youClock(t) || !S.clockRunning || S.tos[t] <= 0 || S.toUsed) continue;
     const diff = S.teams[t].score - S.teams[1 - t].score, onO = t === S.poss;
     // Down by more than four scores late, timeouts don't matter anymore
     if (diff < -24 || S.runClock) continue;

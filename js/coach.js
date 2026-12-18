@@ -153,5 +153,7 @@ function unitGrowMul(c, unit) {
   // Teacher, and your preseason team dinner (Milestone 15: life15.js)
   if (coachHas(c, "teach")) m *= 1.08;
   if (c && c.you && typeof dinnerMul === "function") m *= dinnerMul();
+  // Your coordinator's Development (Milestone 16: staff.js)
+  if (c && c.you && typeof staffGrowMul === "function") m *= staffGrowMul(unit);
   return m;
 }

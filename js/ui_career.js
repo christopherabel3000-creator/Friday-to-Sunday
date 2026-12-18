@@ -119,7 +119,7 @@ function vCoach() {
       <ul class="hlist xplist">${COACH_RATINGS.map(rate).join("")}</ul>
       ${perks.length ? `<p>${esc(perks.join(" "))}</p>` : ""}
       ${schemeYearsLine(c) ? `<p>${esc(schemeYearsLine(c))}</p>` : ""}
-      <p class="muted">When you sim a game, your ratings also decide how well your coach calls the plays. Raising a rating a point costs the rating minus 20 in XP.</p>
+      <p class="muted">When you sim a game, your ratings also decide how well your coach calls the plays, on any side you haven't handed to a coordinator. Raising a rating a point costs the rating minus 20 in XP.</p>
     </section>
     ${godOn() ? godCoachPanel() : ""}
     ${treeHtml(c)}

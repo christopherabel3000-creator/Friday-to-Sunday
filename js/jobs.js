@@ -215,7 +215,7 @@ function yearEndReview() {
   R.honors = histHonorsFor(me);
   // A coordinator's review is its own, and his head coach's year is in with every other coach's (coord.js)
   const coord = !!(CAREER && me && coordRole());
-  if (coord) coordYearEnd(R);
+  if (coord) { coordYearEnd(R); CAREER.staff = null; }
   else if (CAREER && me) {
     recordCareerSeason();
     const entry = CAREER.seasons.find(x => x.seed === SEASON.seed), J = myJob(), s = mySchool();
@@ -245,6 +245,8 @@ function yearEndReview() {
     if (entry) Object.assign(entry, { sid: me, sec: J.sec, fired: R.fired, pay: R.paid, pw: res[me].pw, po: res[me].po, dt: res[me].dt, ch: res[me].ch });
     if (R.fired) { R.open.push(me); R.why[me] = "fired"; }
   }
+  // Your coordinators' year: they improve, and a good one may leave (staff.js)
+  if (CAREER && me && !coord) staffYear(res[me] ? res[me].w / Math.max(1, res[me].w + res[me].l) : .5);
   for (const id in SEASON.schools) {
     if (id === me && !coord) continue;
     const s = SEASON.schools[id];

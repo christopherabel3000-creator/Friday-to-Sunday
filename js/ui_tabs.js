@@ -10,7 +10,7 @@ const TABS = [["home", "Home"], ["schedule", "Schedule"], ["roster", "Roster"], 
 const TAB_OF = {
   season: "home", preport: "home", scout: "home", summary: "home", offseason: "home", review: "home", carousel: "home", market: "home", joblook: "home", newyear: "home", signing: "home",
   schedule: "schedule", standings: "schedule", bracket: "schedule", top25: "schedule", picture: "schedule", ncsched: "schedule", polls: "schedule", awards: "schedule", leaders: "schedule", news: "home",
-  practice: "roster", install: "roster", schemes: "roster", gameplan: "roster",
+  practice: "roster", install: "roster", schemes: "roster", gameplan: "roster", duties: "roster", staff: "build",
   build: "build", fund: "build", halls: "build", recruits: "build", board: "build", prospect: "build", rfind: "build", portal: "build", cap: "build", gm: "build", trade: "build",
   dboard: "build", dprospect: "build", dfind: "build", draftroom: "build", falist: "build", faplayer: "build",
   coach: "career", life: "career", campus: "build", history: "career", program: "career", rbook: "career", coaches: "career", coachrec: "career", names: "career", careers: "career", worlds: "career", saves: "career", alumni: "career", hof: "career"
@@ -18,7 +18,7 @@ const TAB_OF = {
 // The screens a tab can come back to; anything else (one prospect, a trade in the making) opens the
 // tab's first screen instead
 const TAB_KEEP = new Set(["life", "campus", "alumni", "hof", "polls", "awards", "news", "season", "week", "preport", "scout", "schedule", "standings", "bracket", "top25", "picture", "ncsched", "roster", "player", "practice", "install", "schemes", "gameplan",
-  "build", "fund", "halls", "recruits", "board", "portal", "cap", "gm", "dboard", "falist", "coach", "history", "coaches", "names", "careers", "worlds", "changelog"]);
+  "build", "staff", "fund", "halls", "recruits", "board", "portal", "cap", "gm", "dboard", "falist", "coach", "history", "coaches", "names", "careers", "worlds", "changelog"]);
 const TAB_ACCENT = { schedule: "#22407D", build: "#A8501A", career: "#5A3990" };
 // The tab bar shows in a career with a school (or a coordinator's job), on every screen but game day,
 // the sims and the screens before the job
@@ -28,6 +28,7 @@ function tabsOn() {
   const sc = APP.screen;
   if (["game", "simming", "newcoach", "pick", "pickany", "turning", "exhibition", "god", "godres"].includes(sc)) return false;
   if (["roster", "player", "depth"].includes(sc) && viewCtx() !== "season") return false;
+  if (sc === "duties" && dutyLive()) return false;
   return true;
 }
 // The tab a screen is in: its own, your roster's, or (the main menu) none. A screen that can be reached
@@ -152,6 +153,11 @@ function needsPanel() {
   if (out.length) items.push([`${plural(out.length, "starter")} out: ${andList(out)}. The next healthy player starts unless you change the depth chart.`, `<button class="btn ghost" data-a="tab" data-v="roster" data-k="need">Roster and depth chart</button>`]);
   if (inPros() && typeof cutWait === "function" && cutWait()) items.push([`Cutdown day: you're ${onActive(s).length - PRO_ACTIVE} over ${PRO_ACTIVE}.`, ""]);
   if (SEASON.lvl === "col" && !coordRole()) { const rec = recBoard(), dec = rec ? recDecisions(rec) : []; if (dec.length) items.push([`${plural(dec.length, "recruiting decision")} waiting for you.`, `<button class="btn ghost" data-a="board" data-k="need">Recruiting board</button>`]); }
+  // Preseason camp is the last chance to hire a coordinator, or bring one from your last job (staff.js)
+  if (staffOpen()) {
+    const T = myStaff(), open = STAFF_ROLES.filter(r => !T[r]).map(r => COORD_ROLES[r].toLowerCase()), ask = STAFF_ROLES.filter(r => T.prev && T.prev[r] && !T.prev.said[r]).map(r => staffName(T.prev[r]));
+    if (open.length || ask.length) items.push([`${open.length ? `You have no ${open.join(" or ")}. ` : ""}${ask.length ? `You can ask ${andList(ask)} to follow you from your last job.` : ""}`.trim(), `<button class="btn ghost" data-a="staff" data-k="need">Your coordinators</button>`]);
+  }
   const xp = CAREER.xp || 0;
   if (xp >= 150) items.push([`${xp} XP to spend on your coach.`, `<button class="btn ghost" data-a="tab" data-v="career" data-k="xp">Your coach</button>`]);
   if (!items.length) return "";
@@ -279,7 +285,8 @@ function vBuild() {
       <h2 data-focus tabindex="-1">Building</h2>
       <p class="muted">${esc(inPros() ? "The cap, the front office, the draft and free agency." : SEASON.lvl === "col" ? "Recruiting, NIL and the transfer portal." : "Your players' college recruiting, the program fund and facilities, and hallway recruiting.")}</p>
     </div>
-    ${body}`;
+    ${body}
+    ${coordsPanel()}`;
 }
 
 /* ---------- The Career tab ---------- */
@@ -301,5 +308,5 @@ function careerLinks() {
 function rosterLinks(i) {
   if (!tabsOn() || viewCtx() !== "season" || i !== SEASON.myId) return "";
   const gm = myGameIn(SEASON.week), plan = !inCamp() && SEASON.phase !== "offseason" && gm && !played(gm);
-  return `<div class="choices"><button class="btn ghost" data-a="practice">Practice plan</button>${plan ? `<button class="btn ghost" data-a="gameplan">Game plan</button>` : ""}<button class="btn ghost" data-a="schemes">Schemes</button></div>`;
+  return `<div class="choices"><button class="btn ghost" data-a="practice">Practice plan</button>${plan ? `<button class="btn ghost" data-a="gameplan">Game plan</button>` : ""}<button class="btn ghost" data-a="schemes">Schemes</button>${myStaff() && !leavingSchool() ? `<button class="btn ghost" data-a="duties">Who calls the plays</button>` : ""}</div>`;
 }

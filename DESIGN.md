@@ -1470,6 +1470,42 @@ Built December 18, 2026, at Christopher's request.
 - A possession runs until the other team has the ball or somebody scores, with the try and the kickoff, or until the half or regulation ends. It works on defense too.
 - Simmed snaps earn XP like any others.
 
+## Milestone 16: your coordinators
+
+Designed with Christopher and built December 18, 2026. A head coach can be a CEO: his coordinators call the plays, and he practices, plans the game and manages the close ones. Nothing is forced, and play-calling can be taken back any time.
+
+His decisions: named coordinators you hire and fire; only real fourth-down decisions stop and ask; a close game late stops once and asks; timeouts and clock management can be the head coach's but don't have to be; the staff can call a whole game. He accepted the rest of the design as proposed: hiring and firing in the offseason only, coordinators improve slowly with experience, and they can be asked to follow you to a new job.
+
+### The staff
+
+- Two coordinators for a head coach, each with a name, an age, the scheme he knows best, and ratings for play-calling, game management, scouting and development. A career from before this starts with both, who know its schemes. A coordinator (Milestone 6) has no staff. Computer schools' staffs aren't tracked.
+- Ratings start around the level's typical coach, plus a little for tradition.
+- Development: his position groups grow up to 10 percent faster (0.2 percent a point over 35), whoever calls the plays.
+- Scheme: he runs yours. One he doesn't know costs up to 10 points of play-calling. He starts at about a third of the way there and is done in about 11 games.
+- Each season every rating goes up 0 to 2 (most under 40, hardly at all from 60), and play-calling one more at a winning percentage of .700. 92 is the most.
+- Leaving for a head coaching job: 3 percent a year, plus 1.2 for each point he's better than the level and a quarter of the winning percentage over .600, from 2 to 30 percent. From 64, 3 in 10 retire.
+
+### Hiring
+
+- From the end of the job market to the end of preseason camp. Six candidates for each job, the same all offseason. A candidate wants more the better he is, against your reputation and the program's tradition, half and half (22 for a typical coach at the level, and 4 more for each point better). Two always come. Hiring over somebody, and letting one go, take a second tap.
+- A job still open in week 1 is filled by your staff with the best coach who'd come.
+- Money: none in high school. In college and the pros, a staff budget for the two of them, from the level's coordinator pay range, tradition and reputation, apart from the players' money and yours. His salary is set when he's hired and stays there as he improves.
+- Following you: each coordinator you left can be asked once, before week 1. About 45 percent, plus 6 a season together and more for a step up, and he has to fit the new budget.
+
+### Calling the plays
+
+- "Who calls the plays": the offense and the defense, each yours or the coordinator's. On the Roster tab, the game plan and the game's footer. It carries from game to game and sims use it.
+- On a side he calls, his play-calling takes the place of your Offense or Defense rating (the execution edge and how well calls follow the situation), his game management the audibles, and his scouting how fast he reads the other team's habits. Your perks, Motivation, film study and game plan still count.
+- The game waits before the first snap. With one side handed off, the other team's possessions (or yours) are read as a summary, as a coordinator hears them. With both, it stops before each possession, with buttons to play it out or take a side back.
+- Fourth downs that ask: 2 or less to go from your 40 in, any field goal in range, or within 8 points in the last 5 minutes. The screen says what the coordinator would do. The result is shown on its own.
+- Close late: from the fourth quarter on, within 8 points, once. Taking over is for that game only.
+- Timeouts late in a half: yours to start. The last two minutes of each half stop after a play when the clock is running, you have a timeout and it's within 16.
+- Tries, penalties, the toss and onside kicks: the staff's to start, one switch to take them back.
+- "Staff runs it all": no questions at all. The stop before each possession stays, so there's always a place to step in; Sim to the end skips those too.
+- Key moments hands you the plays, for that game.
+
+As built: `staff.js` has the staff, hiring and duties (`CAREER.staff`, `CAREER.duty`), `ui_staff.js` the screens, and engine.js the stops (`staffStop`, `fourthStop`, `clockStop`) and `settleDuty`, which moves a game along when the duties change under it. A game's own copy of the duties is `S.teams[me].hand`.
+
 ## The world
 
 - A fictional state with six classes, from 1A (the smallest schools) to 6A (the largest). Bigger schools have more students to draw players from. All six arrive in Milestone 3a.

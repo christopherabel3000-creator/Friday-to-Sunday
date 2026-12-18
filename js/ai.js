@@ -135,6 +135,8 @@ function fitWeights(w) {
 // Kicks and fourth downs, with this team's own kicker in mind
 function cpuKickCall() {
   const me = S.poss, diff = S.teams[me].score - S.teams[1 - me].score;
+  // (your head coach is going for it: the only other answer is a last heave)
+  if (S.goNow) return hailOK() && S.clock <= 8 ? "hm" : null;
   const late = S.quarter >= 4 && S.clock <= 180 && !noClock();
   const kd = kickDist(), fgP = fgAvailable() ? fgProbFor(me, kd) : 0;
   // High school overtime: no punts. A field goal on the second series when it's enough, on the first
@@ -322,7 +324,7 @@ function autoStep() {
     case "penalty": { const P = S.pen; if (P.two) chooseTwoPenalty(penOf(P.code).on === "off" ? P.good : !P.good); else choosePenalty(stateValue(P.acc, P.chooser) > stateValue(P.post, P.chooser)); break; }
     case "toss": tossNext(); break;
     case "hcask": askPass(); break;
-    case "halftime": startPlay(); break;
+    case "halftime": case "drive": case "close": case "fourth": startPlay(); break;
     default: cont();
   }
 }
@@ -396,7 +398,8 @@ function simAhead(kind) {
 // played without stopping and read as one summary when his next call comes up, at halftime or at the
 // end. S.everyPlay turns that off: every play is shown. S.sum: { at: the play-by-play's length when
 // it was written, lines: sentences to read }
-const coordTeam = () => (S && S.teams ? [0, 1].findIndex(t => roleOf(t)) : -1);
+// (or the head coach whose coordinators call the plays: the snaps he doesn't call go the same way)
+const coordTeam = () => (S && S.teams ? [0, 1].findIndex(t => roleOf(t) || handing(t)) : -1);
 const gameSecs = () => (noClock() ? 0 : (S.quarter <= 4 ? (4 - S.quarter) * S.cfg.qLen : 0) + S.clock);
 // Where the game stood before a snap: taken by cont() (and at kickoff) in a coordinator's game, so each
 // skipped play can be measured against it
@@ -412,7 +415,7 @@ function coordRun() {
   // (a sim that stopped where his side of the ball isn't up runs on into the next summary)
   const rows = [], simmed = S.sum && S.sum.sim && S.sum.at === S.log.length ? S.sum.lines : [];
   let scores = null;
-  for (let i = 0; i < 600 && S.phase === "result" && !S.youCalled; i++) {
+  for (let i = 0; i < 600 && S.phase === "result" && !S.youCalled && !clockStop(); i++) {
     const mark = S.cpre || coordMark();
     scores = scores || mark.score;
     rows.push(snapRow(mark));
@@ -422,7 +425,7 @@ function coordRun() {
   const lines = simmed.concat(driveLines(rows, scores));
   // (the head coach's answer to "go for it", when he said no)
   if (S.askSaid) { lines.unshift(S.askSaid); S.askSaid = ""; }
-  S.sum = { at: S.log.length, lines };
+  S.sum = { at: S.log.length, lines, clock: S.phase === "result" };
   return true;
 }
 // One sentence a possession ("Chargers drive: 9 plays, 62 yards, 4:10."), with how it ended when that
@@ -476,6 +479,8 @@ function simToMoment() {
   }
   S.teams[0].cpu = keep[0]; S.teams[1].cpu = keep[1];
   if (!close) { S.simmed = true; S.key = { at: S.log.length, note: "It never got close late, so the game was simmed to the end.", scores: scoringPlays() }; return false; }
+  // (key moments hand you the plays, whoever called them until now: for this game)
+  S.teams.forEach(t => { if (!t.cpu && t.hand) t.hand = null; });
   cont();
   S.key = { at: S.log.length, note: keyNote(), scores: scoringPlays() };
   return true;

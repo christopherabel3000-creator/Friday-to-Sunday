@@ -47,6 +47,7 @@ function vGamePlan() {
       <p>${esc(st.text)}</p>
       ${film ? "" : `<p class="muted">Hold practice for the scouting report, and each play will say which of their favorite calls it beats.</p>`}
     </div>
+    ${role ? "" : `<section class="panel"><h3>Who calls the plays</h3><p>${esc(dutyLine())}</p><button class="btn ghost" data-a="duties">Change who calls the plays</button></section>`}
     ${sides.map(sec).join("")}
     <button class="btn" data-a="back">Back</button>`;
 }
@@ -54,7 +55,7 @@ function vGamePlan() {
 function halfPlanPanel() {
   const t = [0, 1].find(i => !S.teams[i].cpu && S.teams[i].gp);
   if (t == null) return "";
-  const p = S.teams[t].gp, left = GP_SWAPS - (p.swaps || 0), sides = ["off", "def"].filter(sd => (sd === "off" ? youCallOff(t) : youCallDef(t)) && p.n);
+  const p = S.teams[t].gp, left = GP_SWAPS - (p.swaps || 0), sides = ["off", "def"].filter(sd => roleOf(t) !== (sd === "off" ? "dc" : "oc") && p.n);
   if (!sides.length) return "";
   const sec = sd => {
     const on = p[sd] || [], open = left > 0 && on.length < p.n, book = sd === "off" ? offBook(t) : defBook(t);

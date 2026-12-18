@@ -56,6 +56,7 @@ function vOffseason() {
       <p>${plural(H.players.length, "athlete")} at school could play football. ${plural(left, "pitch", "pitches")} left${yes ? `, and ${yes} said yes` : ""}.</p>
       <button class="btn ghost" data-a="halls">Talk to them</button>
     </section>
+    ${coordsPanel()}
     <section class="panel">
       <h3>The program fund</h3>
       <p>${esc(`${moneyText(openBooks() ? s.fund : 0)} to spend on fundraisers, facilities, team camp and more. ${boostText(boostersOf(s))}`)}</p>

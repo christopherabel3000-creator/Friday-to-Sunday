@@ -381,6 +381,14 @@ function vHelp() {
       "When you sim a game, your ratings also decide how well your coach calls the plays.",
       "You bring your schemes to your new school. The team still knows its last coach's playbook, and learns yours in practice."
     ]))}
+    ${sec("Your coordinators", ul([
+      "As a head coach you have an offensive and a defensive coordinator, each rated for play-calling, game management, scouting and development. Development helps the players on that side of the ball grow a little faster, whoever calls the plays.",
+      "Hire and fire from the end of the job market until week 1, on the Building tab. Better coaches want a bigger reputation or a prouder program. In college and the pros their salaries come out of a staff budget, apart from your players' money.",
+      "Coordinators run your scheme. One who knows it already calls it better, and the others learn it over about a season.",
+      "Coordinators get better with experience, the young ones fastest, and a good one at a winning program may leave to be a head coach. When you take a new job, you can ask each of yours to come along.",
+      "Who calls the plays, on the Roster tab, the game plan and the game itself, hands the offense, the defense or both to your coordinators. Their ratings take the place of yours on that side, your game plan still counts, and you can take it back any time. Sims use the same choice.",
+      "While a coordinator calls plays, the possessions you don't call are read as one summary; Hear every play turns that off. With both sides handed off, the game stops before each possession. Real fourth-down decisions stop and ask you, and so does a close game late, once. Timeouts, tries, penalties, the toss and onside kicks can be yours or your staff's, or your staff can run the whole game."
+    ]))}
     ${sec("XP and the skill tree", ul([
       "Your coach earns XP: 10 for a win and 20 for a playoff win, 15 for an upset (beating a team favored by 7 or more), 15 for beating your rival, 15 for making the playoffs, 40 for a district title, 60 for a state title, and 100 for coach of the year.",
       "Every 4 snaps your team wins are worth a point, whether you call the plays yourself or sim. A coordinator earns it for his own side of the ball.",
@@ -635,17 +643,17 @@ function vHelp() {
 const xpDistFor = Rl => 100 - Rl.tryXp + Rl.fgAdd;
 
 /* ---------- Drawing the screen ---------- */
-const GAME_VIEWS = { hcask: vHcAsk, call: vCall, result: vResult, pat: vPAT, trychoice: vTry, penalty: vPenalty, final: vFinal, halftime: vHalftime, los: vLOS, kickchoice: vKick, toss: vToss };
+const GAME_VIEWS = { drive: vDrive, close: vClose, fourth: vFourth, hcask: vHcAsk, call: vCall, result: vResult, pat: vPAT, trychoice: vTry, penalty: vPenalty, final: vFinal, halftime: vHalftime, los: vLOS, kickchoice: vKick, toss: vToss };
 const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade, dboard: vDBoard, dprospect: vDProspect, dfind: vDFind, draftroom: vDraftRoom, falist: vFAList, faplayer: vFAPlayer, home: vHome, exhibition: vExhibition, pick: vPick, season: byLevel(vSeason, vCSeason, vPSeason), week: byLevel(vWeek, vCWeek, vPWeek), standings: byLevel(vStandings, vCStandings, vPStandings),
   schedule: byLevel(vSchedule, vCSchedule, vPSchedule), bracket: byLevel(vBracket, vCPost, vPPost), top25: vCTop25, simming: vSimming, roster: vRoster, player: vPlayer, depth: vDepthEdit, practice: vPractice, install: vInstall, schemes: vSchemes, gameplan: vGamePlan, preport: vPReport, scout: vScout,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
-  careers: vCareers, worlds: vWorlds, changelog: vChangelog, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus, tips: vTips };
+  careers: vCareers, worlds: vWorlds, changelog: vChangelog, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus, tips: vTips, staff: vStaff, duties: vDuties };
 // Standings, the top 25, the playoff picture and the bracket (APP.subBack: where they were opened from)
 const SUB_SCREENS = ["standings", "top25", "picture", "bracket", "polls", "awards"];
 // The program's screens: the head coach's, so a coordinator never lands on one
-const PROGRAM_SCREENS = new Set(["fund", "halls", "board", "prospect", "rfind", "portal", "cap", "gm", "trade", "dboard", "dprospect", "dfind", "draftroom", "falist", "faplayer"]);
+const PROGRAM_SCREENS = new Set(["fund", "halls", "board", "prospect", "rfind", "portal", "cap", "gm", "trade", "dboard", "dprospect", "dfind", "draftroom", "falist", "faplayer", "staff", "duties"]);
 function currentView() {
   if (helpOpen) return vHelp;
   if (PROGRAM_SCREENS.has(APP.screen) && SEASON && SEASON.myId && coordRole()) APP.screen = "season";
@@ -960,6 +968,7 @@ function act(a, ds) {
       const fromTab = tabsOn() ? curTab() : "";
       if (APP.screen === "player" || APP.screen === "depth") APP.screen = "roster";
       else if (APP.screen === "install") APP.screen = "practice";
+      else if (APP.screen === "staff") APP.screen = SCREENS[APP.staffBack] && !["staff", "duties"].includes(APP.staffBack) ? APP.staffBack : seasonScreen();
       else if (APP.screen === "gameplan") APP.screen = SCREENS[APP.planBack] && APP.planBack !== "gameplan" ? APP.planBack : seasonScreen();
       else if (APP.screen === "schemes") APP.screen = SCREENS[APP.schemesBack] && APP.schemesBack !== "schemes" ? APP.schemesBack : seasonScreen();
       else if (APP.screen === "scout" && ["game", "preport"].includes(APP.scoutBack)) APP.screen = APP.scoutBack === "game" && !(S && S.teams) ? "season" : APP.scoutBack;
@@ -1059,7 +1068,7 @@ function act(a, ds) {
     case "pen": if (inGame && S.phase === "penalty") { choosePenalty(ds.v === "1"); scrollTop(); } break;
     case "half": if (inGame && S.phase === "halftime") { S.hready = null; startPlay(); scrollTop(); } break;
     case "to": if (inGame && callTimeout(+ds.t)) announce(S.toNote); break;
-    case "bleed": if (inGame && youDecide(S.poss) && bleedTimeout(S.poss)) announce(S.toNote); break;
+    case "bleed": if (inGame && youClock(S.poss) && bleedTimeout(S.poss)) announce(S.toNote); break;
     case "spike": if (inGame && (S.spikeNext || spikeOK())) { S.spikeNext = !S.spikeNext; if (S.spikeNext) { S.noHuddle = false; S.burnClock = false; } announce(S.spikeNext ? "Spike set for the next snap." : "Spike cancelled."); } break;
     case "tempo": if (inGame && tempoLevel() && youCallOff(S.poss)) { S.tempo = S.tempo || [false, false]; S.tempo[S.poss] = !S.tempo[S.poss]; if (S.tempo[S.poss]) { S.burnClock = false; if (tempoAvailable() && !S.spikeNext) { S.noHuddle = true; S.tempoSnap = true; } } else if (S.tempoSnap) { S.noHuddle = false; S.tempoSnap = false; }
       announce(S.tempo[S.poss] ? "Up-tempo. Every snap that can go no huddle will, until you turn it off." : "Tempo off."); } break;
@@ -1072,10 +1081,12 @@ function act(a, ds) {
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early
     case "end": if (inGame && !S.season && confirmed("end")) { S = null; APP.screen = "exhibition"; scrollTop(); } break;
-    default: if (!tipsAct(a, ds) && !tabsAct(a, ds) && !boxAct(a, ds) && !mediaAct(a, ds) && !scoutAct(a, ds) && !lifeAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
+    default: if (!staffAct(a, ds) && !tipsAct(a, ds) && !tabsAct(a, ds) && !boxAct(a, ds) && !mediaAct(a, ds) && !scoutAct(a, ds) && !lifeAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
   }
+  // Play-calling handed off or taken back: a screen waiting on the old arrangement moves on (engine.js)
+  if (APP.screen === "game") settleDuty();
   // A coordinator's game runs on through the snaps that aren't his to call (ai.js)
-  if (S && S.teams && coordRun()) scrollTop();
+  if (S && S.teams && APP.screen === "game" && coordRun()) scrollTop();
   // A season game that just ended goes in the books right away
   if (SEASON && isMyGame() && S.phase === "final") recordMyGame();
   save();
@@ -1115,6 +1126,8 @@ function startScreen() {
   if (sc === "bracket") return season && (SEASON.bracket || SEASON.post) ? sc : season ? "season" : "home";
   if (sc === "preport") return season && (SEASON.practice || (APP.reportView === "camp" && SEASON.campReport)) ? sc : season ? "season" : "home";
   if (sc === "scout") return season && SEASON.practice && SEASON.practice.film ? sc : season ? "season" : "home";
+  if (sc === "staff") return season && iRun() && SEASON.phase !== "pick" ? sc : season ? seasonScreen() : "home";
+  if (sc === "duties") return season && iRun() && SEASON.phase !== "pick" ? (APP.dutyBack === "game" && S && S.teams ? "game" : sc) : season ? seasonScreen() : "home";
   if (sc === "practice" || sc === "install") return season ? sc : "home";
   if (sc === "schemes") return season && SEASON.myId ? sc : season ? seasonScreen() : "home";
   if (sc === "gameplan") return season && SEASON.myId && !inCamp() && SEASON.phase !== "offseason" ? sc : season ? seasonScreen() : "home";

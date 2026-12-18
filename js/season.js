@@ -708,6 +708,7 @@ function startMyGame() {
   // trusts him as far as his job is safe (coach.js)
   const role = coordRole(), sides = [gm.h, gm.a].map(id => {
     const s = gameDay(seasonSchool(id));
+    if (!role && id === SEASON.myId) return Object.assign({}, s, staffGame(s));
     return role && id === SEASON.myId ? Object.assign({}, s, { coach: gameCoach(s.coach, CAREER.coach, role), trust: clamp((myJob().sec || 0) / 100, 0, 1) }) : s;
   });
   initGame(myGameConfig(gm), sides);
@@ -763,6 +764,8 @@ function recordMyGame() {
     for (const k in st) tot[k] = LONG_STATS.has(k) ? Math.max(tot[k] || 0, st[k]) : (tot[k] || 0) + st[k];
   });
   gameXP(gm, me);
+  // Your coordinators learn your schemes (staff.js)
+  staffGameLearn();
   // The box score as played, for this season (boxgen.js)
   keepMyBox(gm, SEASON.week);
   // Your program's record book (hist.js)

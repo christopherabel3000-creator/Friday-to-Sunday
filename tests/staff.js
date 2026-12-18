@@ -1,0 +1,226 @@
+// Your coordinators (Milestone 16): who they are, the offseason, and games they call for you.
+const { load } = require("./load.js");
+let checks = 0, fails = 0;
+const ok = (c, msg) => { checks++; if (!c) { fails++; console.log("FAIL: " + msg); } else if (process.env.VERBOSE) console.log("ok: " + msg); };
+const J = (g, x) => JSON.parse(g(`JSON.stringify(${x})`));
+function career(seed) {
+  const g = load().__get;
+  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); newCareer("Pat", "Ruiz", "teach", "bal", "bal"); newSeason(${seed}, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[0]);`);
+  return g;
+}
+const regular = g => g(`simCamp(); APP.screen = "season"`);
+const CALL = `(() => { const off = S.side === "off", pk = pkgChoices(off).includes(S.pkgSel) ? S.pkgSel : pkgChoices(off)[0], ids = (off ? offCallsFor(pk) : defCallsFor()); act("pkg", { v: pk }); act("pick", { v: ids[Math.floor(Math.random() * ids.length)] }); act("lock"); })()`;
+// Plays your game this week, answering every stop. Counts the phases it stopped at.
+function playGame(g, duty, opts) {
+  opts = opts || {};
+  g(`CAREER.duty = Object.assign(newDuty(), ${JSON.stringify(duty)}); APP.screen = "season"; act("playgame"); if (APP.screen !== "game") act("playgame");`);
+  if (opts.every) g(`S.everyPlay = true`);
+  const n = {}; let k = 0, clockStops = 0, bad = "";
+  while (g("S.phase") !== "final" && k++ < 2500) {
+    const ph = g("S.phase"), side = g("S.side");
+    n[ph === "call" ? ph + side : ph] = (n[ph === "call" ? ph + side : ph] || 0) + 1;
+    if (opts.view && !/<(h2|p|button)/.test(g("currentView()()"))) bad = "a screen that doesn't draw: " + ph;
+    if (ph === "result" && g("clockStop()")) clockStops++;
+    if (opts.each) opts.each(g, ph, n);
+    if (ph === "toss") g(`act("toss", { v: S.toss.step === "call" ? "heads" : S.toss.hs ? "defense" : "receive" })`);
+    else if (ph === "call") g(CALL);
+    else if (ph === "los") g(`act("snap")`);
+    else if (ph === "result") g(`act("cont")`);
+    else if (ph === "drive") g(`act("drivego")`);
+    else if (ph === "close") g(`act("${opts.take ? "closetake" : "closeleave"}")`);
+    else if (ph === "fourth") g(`act("fourth", { v: ["go", "punt", "fg"].filter(v => v === "go" || (v === "punt" ? puntAvailable() : fgAvailable()))[Math.floor(Math.random() * 2) % (1 + puntAvailable() + fgAvailable())] })`);
+    else if (ph === "pat") g(`act("pat", { v: "kick" })`);
+    else if (ph === "halftime") g(`act("half")`);
+    else g("autoStep()");
+  }
+  return Object.assign(n, { steps: k, clockStops, bad, done: g("S.phase") === "final", rec: g("!!S.season.done") });
+}
+const nextWeek = g => g(`if (APP.screen === "game") APP.screen = "season"; finishWeek(); APP.screen = "season"`);
+
+// ---- Who they are ----
+{
+  const g = career(901), T = J(g, "myStaff()");
+  ok(T && T.oc && T.dc && ["call", "gm", "sct", "dev"].every(k => T.oc[k] >= 20 && T.dc[k] <= 92) && T.oc.pay === 0, "a new career starts with both coordinators, unpaid in high school");
+  ok(g("staffGrowMul('qb')") >= 1 && g("staffGrowMul('qb')") <= 1.1 && g("staffGrowMul('kick')") === 1, "his position groups grow a little faster");
+  ok(g("staffOpen()") === true, "you can hire in preseason camp");
+  const pool = J(g, "staffPool(myStaff(), 'oc')");
+  ok(pool.length === 6 && J(g, "staffPool(myStaff(), 'oc')").map(c => c.last).join() === pool.map(c => c.last).join(), "six candidates, the same ones each time");
+  ok(g("staffPool(myStaff(), 'oc').filter(c => staffCan(myStaff(), 'oc', c)).length") >= 2, "at least two would come");
+  g(`act("staff")`);
+  const v = g("vStaff()");
+  ok(/Your coordinators<\/h2>/.test(v) && (v.match(/data-a="staffhire"/g) || []).length >= 4 && (v.match(/data-a="stafffire"/g) || []).length === 2, "the staff page has both jobs and their candidates");
+  const i = g("staffPool(myStaff(), 'oc').findIndex(c => staffCan(myStaff(), 'oc', c))"), who = g(`staffName(staffPool(myStaff(), 'oc')[${i}])`);
+  g(`act("staffhire", { t: "oc", v: "${i}" })`);
+  ok(g("staffName(myStaff().oc)") !== who, "hiring over somebody asks for a second tap");
+  g(`act("staffhire", { t: "oc", v: "${i}" })`);
+  ok(g("staffName(myStaff().oc)") === who && g("staffPool(myStaff(), 'oc').length") === 5, "then he's yours");
+  g(`act("stafffire", { v: "dc" }); act("stafffire", { v: "dc" })`);
+  ok(g("myStaff().dc") === null && /no defensive coordinator/.test(g("needsPanel()")), "letting one go leaves the job open, and Home says so");
+  regular(g);
+  ok(!!g("myStaff().dc") && g("staffOpen()") === false && !/data-a="staffhire"/.test(g(`(() => { act("staff"); return vStaff(); })()`)), "once the season starts an open job is filled and hiring is over");
+  // Learning a scheme
+  g(`Object.assign(myStaff().oc, { sty: "air", know: {} })`);
+  ok(g("staffCall(myStaff().oc, 'bal')") < g("myStaff().oc.call"), "a scheme he doesn't know costs him");
+  for (let k = 0; k < 11; k++) g("staffGameLearn()");
+  ok(g("staffCall(myStaff().oc, 'bal')") === g("myStaff().oc.call"), "and he learns it over a season");
+}
+
+// ---- Games ----
+{
+  const g = career(902); regular(g);
+  let r = playGame(g, {}, { view: true });
+  ok(r.done && r.rec && !r.drive && !r.close && !r.fourth && r.calloff > 15 && r.calldef > 15, `calling your own plays is the game it always was (${JSON.stringify(r)})`);
+  nextWeek(g);
+  r = playGame(g, { off: true, def: true }, { view: true });
+  ok(r.done && r.rec && !r.bad && !r.calloff && !r.calldef && !r.los && r.drive >= 10, `both handed off: a stop at each possession, and no plays to call (${JSON.stringify(r)})`);
+  nextWeek(g);
+  r = playGame(g, { def: true }, { view: true });
+  ok(r.done && !r.bad && r.calloff > 10 && !r.calldef && r.drive === 1 && !r.fourth, `the defense handed off: you call the offense (${JSON.stringify(r)})`);
+  nextWeek(g);
+  r = playGame(g, { off: true }, { view: true });
+  ok(r.done && !r.bad && !r.calloff && r.calldef > 10 && r.drive === 1, `the offense handed off: you call the defense (${JSON.stringify(r)})`);
+  nextWeek(g);
+  r = playGame(g, { off: true, def: true, all: true });
+  ok(r.done && !r.fourth && !r.close && !r.pat && !r.penalty && !r.clockStops && !r.kickchoice && !r.trychoice && !r.toss, `the staff running it all never asks (${JSON.stringify(r)})`);
+  nextWeek(g);
+  r = playGame(g, { off: true, def: true }, { every: true });
+  ok(r.done && r.result > 80 && r.drive === 1, `hearing every play still works (${JSON.stringify(r)})`);
+  ok(g("SEASON.xp.filter(e => e.why === 'snaps').length") === 6, "every one of those games earned snap XP");
+}
+// Stops: fourth downs, the close game, the clock, over a lot of games
+{
+  let fourth = 0, close = 0, clock = 0, took = 0, misc = 0, badFourth = 0, games = 0, twice = 0;
+  for (let k = 0; k < 4; k++) {
+    const g = career(910 + k); regular(g);
+    for (let w = 0; w < 5; w++) {
+      const take = w % 2 === 0;
+      const r = playGame(g, { off: true, def: true, misc: w !== 4 }, { take, each: (g, ph, n) => {
+        if (ph === "fourth" && !(g("S.down") === 4 && (g("S.toGo") <= 2 || g("fgAvailable()") || g("S.quarter") >= 4))) badFourth++;
+        if (ph === "close" && !(g("S.quarter") >= 4 && g("Math.abs(S.teams[0].score - S.teams[1].score)") <= 8)) badFourth++;
+      } });
+      games++; fourth += r.fourth || 0; close += r.close || 0; clock += r.clockStops; if ((r.close || 0) > 1) twice++;
+      if (take && r.close) { took++; if (!(r.calloff || r.calldef)) badFourth++; if (!g("CAREER.duty.off")) badFourth++; }
+      if (w === 4) misc += (r.pat || 0) + (r.penalty || 0) + (r.toss || 0);
+      if (!r.done) badFourth += 10;
+      nextWeek(g);
+    }
+  }
+  ok(!badFourth && !twice && fourth > games && fourth < games * 12, `fourth downs that matter stop and ask (${fourth} in ${games} games)`);
+  ok(close > 3 && close <= games && took > 0, `a close game asks once; taking over lasts that game (${close} of ${games}, ${took} taken)`);
+  ok(clock > 5, `the clock stops for you late in a half (${clock})`);
+  ok(misc > 5, `and tries, penalties and the toss come back with their switch (${misc})`);
+}
+// Changing it in the middle of a game, from every kind of moment
+{
+  const g = career(930); regular(g); let flips = 0, wrong = 0;
+  for (let w = 0; w < 5; w++) {
+    const r = playGame(g, w % 2 ? { off: true, def: true } : {}, { each: (g, ph, n) => {
+      if (Math.random() > .15 || ph === "final") return;
+      const was = J(g, "[youCallOff(myGameTeam()), youCallDef(myGameTeam())]");
+      g(`act("duties")`);
+      if (g("APP.screen") !== "duties" || !/Back to the game/.test(g("vDuties()"))) { wrong++; return; }
+      const log = g("S.log.length"), k = ["off", "def", "all"][flips % 3];
+      g(`act("duty", { v: "${k}", k: String(dutyNow()["${k}"] ? 0 : 1) })`);
+      if (g("S.log.length") !== log) wrong++; // nothing plays until you go back
+      g(`act("dutydone")`); flips++;
+      const p2 = g("S.phase"), now = J(g, "[youCallOff(myGameTeam()), youCallDef(myGameTeam())]");
+      if (k !== "all" && was[k === "off" ? 0 : 1] === now[k === "off" ? 0 : 1]) wrong++;
+      if (p2 === "call" && !(g("S.side") === "off" ? g("youCallOff(S.poss)") : g("youCallDef(1 - S.poss)"))) wrong++;
+      if (g("S.phase") === "final") return;
+    } });
+    if (!r.done) wrong += 100;
+    nextWeek(g);
+  }
+  ok(flips > 20 && !wrong, `handed off and taken back ${flips} times mid-game (${wrong} wrong)`);
+  // From a stop
+  while (!g("!!myGameIn(SEASON.week)")) nextWeek(g);
+  g(`CAREER.duty = Object.assign(newDuty(), { off: true, def: true }); APP.screen = "season"; act("playgame"); if (APP.screen !== "game") act("playgame")`);
+  ok(g("S.phase") === "drive" && g("S.log.length") === 0 && !!g("S.teams[myGameTeam()].gp"), "the game waits before the first snap, with your game plan in");
+  g(`act("takeback", { v: "off" })`);
+  ok(g("CAREER.duty.off") === false && g("CAREER.duty.def") === true, "one tap takes a side back, for good");
+  // Saves
+  ok(g(`(() => { const s = JSON.parse(JSON.stringify(S)); S = s; act("drivego"); return S.phase; })()`) !== "drive", "a game saved at a stop goes on");
+  for (const k of ["poss", "half"]) g(`act("simto", { v: "${k}" })`);
+  ok(["halftime", "final"].includes(g("S.phase")), "Sim ahead works with a coordinator calling plays");
+  g("simToEnd(); recordMyGame(); finishWeek()");
+  // Key moments hand you the plays
+  let got = 0;
+  for (let w = 0; w < 4 && g("SEASON.phase") === "regular"; w++) { g(`CAREER.duty = Object.assign(newDuty(), { off: true, def: true }); APP.screen = "season"; act("keygame")`); if (g("S.phase") !== "final") { got++; ok(g("handing(myGameTeam())") === false && g("S.phase") !== "close", "key moments gives you the plays"); g("simToEnd(); recordMyGame()"); } nextWeek(g); }
+}
+// His ratings matter: the same team, called by a great staff and a poor one
+{
+  const g = career(940); regular(g);
+  const pts = v => g(`(() => { const gm = myGameIn(1), a = [0, 0]; for (let i = 0; i < 120; i++) { const T = myStaff(); ["oc", "dc"].forEach(r => Object.assign(T[r], { call: ${v}, gm: ${v}, sct: ${v}, sty: mySchool()[staffSide(r)] })); CAREER.duty = Object.assign(newDuty(), { off: true, def: true, all: true }); startMyGame(); simToEnd(); const me = S.teams.findIndex(t => t.id === SEASON.myId); a[0] += S.teams[me].score; a[1] += S.teams[1 - me].score; } S = null; return (a[0] - a[1]) / 120; })()`);
+  const hi = pts(85), lo = pts(25);
+  ok(hi - lo > 4, `a great staff is worth points over a poor one (${hi.toFixed(1)} against ${lo.toFixed(1)} a game)`);
+}
+
+// ---- The offseason, over whole careers ----
+{
+  let left = 0, better = 0, seasons = 0, filled = 0;
+  for (let k = 0; k < 2; k++) {
+    const g = career(950 + k);
+    for (let y = 0; y < 5; y++) {
+      g("STAFF_ROLES.forEach(r => { if (!myStaff()[r]) staffAutoHire(myStaff(), r); })");
+      const call = g("[myStaff().oc, myStaff().dc].reduce((t, c) => t + c.call + c.gm + c.sct + c.dev, 0)"), was = J(g, "[staffName(myStaff().oc), staffName(myStaff().dc)]");
+      g("simCamp(); simSeason(); act('offseason')"); seasons++;
+      const T = J(g, "CAREER.staff");
+      left += (T.oc ? 0 : 1) + (T.dc ? 0 : 1);
+      if (T.oc && T.dc && [T.oc, T.dc].reduce((t, c) => t + c.call + c.gm + c.sct + c.dev, 0) > call) better++;
+      g(`(() => { const M = SEASON.market; if (M && !M.done) act("stay"); })()`);
+      if (g("!!SEASON.market && SEASON.market.done && !CAREER.next && iRun()")) ok(/Your coordinators/.test(g("vOffseason()")), "the offseason screen leads to the staff page");
+      g(`act("nextyear")`);
+      if (g("SEASON.phase") !== "preseason") break;
+    }
+  }
+  ok(seasons === 10 && better >= 5 && left <= 8, `coordinators improve, and some move on (${better} better, ${left} gone in ${seasons} seasons)`);
+}
+// A new job: theirs are there, and yours can be asked once
+{
+  let yes = 0, no = 0;
+  for (let k = 0; k < 12; k++) {
+    const g = career(970 + k); g("myStaff()");
+    const mine = g("staffName(CAREER.staff.oc)"), to = g(`SEASON.districts[SEASON.district - 1].ids.find(id => id !== SEASON.myId)`), old = g("SEASON.myId");
+    g(`SEASON.schools[SEASON.myId].coach = genCoach(dice(5), "1A"); SEASON.myId = "${to}"; mySchool().coach = CAREER.coach; CAREER.job.id = "${to}"; APP.screen = "season"`);
+    ok(g("myStaff().sid") === to && g("staffName(myStaff().oc)") !== mine && g("staffName(myStaff().prev.oc)") === mine, "a new school has its own staff, and yours is remembered");
+    if (!k) ok(new RegExp(mine).test(g("needsPanel()")), "Home says you can ask him to follow you");
+    g(`act("staff"); act("stafffollow", { v: "oc" })`);
+    if (g("staffName(myStaff().oc)") === mine) yes++; else { no++; ok(/staying put/.test(g("vStaff()")) && !/data-a="stafffollow" data-v="oc"/.test(g("vStaff()")), "a no is a no"); }
+  }
+  ok(yes > 1 && no > 1, `some follow you (${yes} yes, ${no} no)`);
+}
+// College and the pros: salaries inside a staff budget
+["col", "pro"].forEach(lvl => {
+  const g = career(990);
+  const id = g(`Object.keys(${lvl === "col" ? "OTHER" : "THIRD"}.schools)[7]`);
+  g(`CAREER.next = { lvl: "${lvl}", id: "${id}", ctl: false, role: "" }; simCamp(); simSeason(); act("offseason"); CAREER.next = { lvl: "${lvl}", id: "${id}", ctl: false, role: "" }; SEASON.market.done = true; act("nextyear")`);
+  ok(g("SEASON.lvl") === lvl && g("SEASON.myId") === id, `${lvl}: there`);
+  const T = J(g, "myStaff()"), b = g("staffBudget(mySchool())");
+  ok(T.oc.pay > 0 && T.oc.pay + T.dc.pay <= b && T.prev && T.prev.oc, `${lvl}: paid, within the budget (${T.oc.pay} and ${T.dc.pay} of ${b})`);
+  g(`act("staff")`);
+  ok(/Your staff budget is \$/.test(g("vStaff()")), `${lvl}: and the page says what it is`);
+  let hired = 0;
+  ["oc", "dc"].forEach(r => { const i = g(`staffPool(myStaff(), "${r}").findIndex(c => staffCan(myStaff(), "${r}", c))`); ok(i >= 0, `${lvl}: somebody affordable for ${r}`); if (i >= 0) { g(`staffHire("${r}", ${i})`); hired++; } });
+  ok(g("myStaff().oc.pay + myStaff().dc.pay") <= b, `${lvl}: hiring stays inside it`);
+  g("simCamp(); if (inPros() && cutWait()) autoCut && autoCut(); APP.screen = 'season'");
+  if (g("SEASON.phase") === "regular" && g("!!myGameIn(SEASON.week)")) { const r = playGame(g, { off: true, def: true }); ok(r.done && r.drive >= 10, `${lvl}: a game your staff calls (${JSON.stringify(r)})`); }
+});
+// A career, and a game in progress, saved before coordinators existed
+{
+  const g = career(996); regular(g);
+  g(`act("playgame"); if (APP.screen !== "game") act("playgame");`);
+  for (let k = 0; k < 400 && g("S.quarter") < 2; k++) { const ph = g("S.phase"); if (ph === "call") g(CALL); else if (ph === "los") g(`act("snap")`); else if (ph === "result") g(`act("cont")`); else if (ph === "toss") g(`act("toss", { v: S.toss.step === "call" ? "heads" : S.toss.hs ? "defense" : "receive" })`); else g("autoStep()"); }
+  g(`delete CAREER.staff; delete CAREER.duty; S.teams.forEach(t => { delete t.hand; delete t.scp; delete t.snm; }); delete S.staffed; delete S.opening; CAREER.job.ten = 2;`);
+  ok(g("myStaff().oc.yrs") === 2 && g("staffCall(myStaff().oc, mySchool().off) === myStaff().oc.call"), "a career from before this has coordinators who know its schemes");
+  g(`act("duties"); act("duty", { v: "off", k: "1" }); act("duty", { v: "def", k: "1" }); act("dutydone")`);
+  let k = 0; while (g("S.phase") !== "final" && k++ < 400) { const ph = g("S.phase"); if (ph === "call" || ph === "los") break; g(ph === "drive" ? `act("drivego")` : ph === "fourth" ? `act("fourth", { v: "go" })` : ph === "close" ? `act("closeleave")` : ph === "result" ? `act("cont")` : ph === "halftime" ? `act("half")` : "autoStep()"); }
+  ok(g("S.phase") === "final", "and the game it was in the middle of can be handed off");
+}
+// A coordinator has no staff of his own
+{
+  const g = career(995);
+  g(`CAREER.job.role = "oc"`);
+  ok(g("myStaff()") === null && g(`(() => { APP.screen = "season"; act("staff"); act("duties"); return APP.screen; })()`) === "season", "a coordinator has no coordinators");
+}
+console.log(`${checks - fails}/${checks} checks passed`);
+process.exit(fails ? 1 : 0);
