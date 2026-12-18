@@ -28,10 +28,12 @@ function genStaff(g, role, s, lift) {
 }
 
 /* ---------- Money ---------- */
-// High school coordinators are teachers who coach: nothing to pay. College and the pros have a staff
-// salary budget for the two of them, apart from the players' money: bigger at a proud program and for
-// a coach with a name. A coordinator's salary goes by how good he is for the level, set when he's hired.
+// High school coordinators are teachers who coach: nothing to pay. A college has a staff salary budget
+// for the two of them, apart from the players' money: bigger at a proud program and for a coach with a
+// name. A pro team pays whatever a coordinator costs, buyouts too: there, only its roster and its coach's
+// reputation decide who'll come. A coordinator's salary goes by how good he is for the level, set when he's hired.
 const staffPays = s => levelOf(s.cls) !== "hs";
+const staffCapped = s => levelOf(s.cls) === "col";
 const staffRange = s => COORD_PAY[isPro(s.cls) ? "PRO" : s.cls];
 const to5k = n => Math.round(n / 5000) * 5000;
 function staffPay(c, s) {
@@ -40,17 +42,17 @@ function staffPay(c, s) {
   return to5k(lo + (hi - lo) * Math.pow(t, 1.3));
 }
 function staffBudget(s) {
-  if (!staffPays(s)) return 0;
+  if (!staffCapped(s)) return 0;
   const [lo, hi] = staffRange(s);
   return 2 * to5k(lo + (hi - lo) * (.25 + .0035 * (s.trad == null ? 50 : s.trad) + .002 * myRep()));
 }
 // What's left for this job, with buyouts and the other coordinator paid (or enough kept back to hire one)
 function staffRoom(T, role) {
   const other = T[role === "oc" ? "dc" : "oc"], s = mySchool();
-  return staffPays(s) ? staffBudget(s) - Math.max(other ? other.pay : 0, staffRange(s)[0]) - staffDead(T) : 0;
+  return staffCapped(s) ? staffBudget(s) - Math.max(other ? other.pay : 0, staffRange(s)[0]) - staffDead(T) : 0;
 }
 // (a school can always find the lowest salary at its level, so a job can always be filled)
-const staffFits = (T, role, pay) => !staffPays(mySchool()) || pay <= staffRoom(T, role) || pay <= staffRange(mySchool())[0];
+const staffFits = (T, role, pay) => !staffCapped(mySchool()) || pay <= staffRoom(T, role) || pay <= staffRange(mySchool())[0];
 // Keeping somebody you have: a winning school with a coach doing well goes over the budget for that, by
 // up to a fifth (T.stretch, a share of the budget, set by the season just played: staffYear)
 const STRETCH_MAX = .2;
@@ -63,7 +65,7 @@ function stretchFor(pct, g, fired, champ) {
   return Math.round(STRETCH_MAX * 100 * (champ ? 1 : clamp((pct - .5) / .25, 0, 1)) * (g < 0 && !champ ? .5 : 1)) / 100;
 }
 // The same for somebody new, with the buyout of the one he'd replace
-const staffFitsNew = (T, role, pay) => !staffPays(mySchool()) || staffFits(T, role, pay <= staffRange(mySchool())[0] ? pay : pay + staffBuyout(T[role]));
+const staffFitsNew = (T, role, pay) => !staffCapped(mySchool()) || staffFits(T, role, pay <= staffRange(mySchool())[0] ? pay : pay + staffBuyout(T[role]));
 
 /* ---------- Your staff ---------- */
 // You hire and fire from the end of the job market to the end of preseason camp
@@ -75,7 +77,7 @@ function staffInherit(s) {
   STAFF_ROLES.forEach(role => {
     const c = genStaff(g, role, s);
     if (old) { c.yrs = CAREER.job.ten; c.know[s[staffSide(role)]] = 1; }
-    if (staffPays(s)) { c.pay = Math.min(c.pay, staffBudget(s) / 2); c.ct = staffTerm(g); }
+    if (staffPays(s)) { if (staffCapped(s)) c.pay = Math.min(c.pay, staffBudget(s) / 2); c.ct = staffTerm(g); }
     T[role] = c;
   });
   return T;
@@ -143,16 +145,14 @@ const STAFF_ODDS = 50;
 
 /* ---------- Contracts ---------- */
 // In college and the pros a coordinator signs for one to three years (c.ct: years left; 0: it's up).
-// Letting one go early, or replacing him, costs a buyout, spread over the years he had left: 60 percent
-// of his salary each year in college, all of it in the pros (T.dead: [{ name, pay, ct }]). It comes out
-// of the staff budget. When a contract is up he wants what a coach that good gets now, and at least 5
+// Letting one go early, or replacing him, costs a college a buyout out of its staff budget: 60 percent of
+// his salary each year he had left (T.dead: [{ name, pay, ct }]). A pro team just pays him off. When a contract is up he wants what a coach that good gets now, and at least 5
 // percent more. Nobody has a contract in high school.
 const CT_WORDS = n => n === 1 ? "1 year" : `${n} years`;
 const staffTerm = g => +g.w({ 1: 2, 2: 4, 3: 3 });
-const buyoutRate = s => isPro(s.cls) ? PRO_BUYOUT : BUYOUT;
 // (nothing is owed to one who's leaving for another job)
-const staffBuyout = c => c && c.pay && c.ct > 0 && !c.offer ? to5k(c.pay * buyoutRate(mySchool())) : 0;
-const staffDead = T => (T.dead || []).reduce((n, d) => n + d.pay, 0);
+const staffBuyout = c => c && c.pay && c.ct > 0 && !c.offer && staffCapped(mySchool()) ? to5k(c.pay * BUYOUT) : 0;
+const staffDead = T => !staffCapped(mySchool()) ? 0 : (T.dead || []).reduce((n, d) => n + d.pay, 0);
 // A coordinator hired before there were contracts gets the years his name rolls
 function staffCtFix(T, s) {
   STAFF_ROLES.forEach(role => { const c = T[role]; if (c && c.ct == null) c.ct = staffPays(s) ? 1 + hashSeed(`${s.id}:${staffName(c)}:ct`) % 3 : 0; });
@@ -231,7 +231,7 @@ function staffYear(pct, g0, fired, champ) {
   const T = myStaff(), s = mySchool();
   if (!T || T.yr === SEASON.year) return;
   T.yr = SEASON.year; T.log = []; T.pool = null; T.prev = null;
-  T.stretch = stretchFor(pct, g0 || 0, fired, champ);
+  T.stretch = levelOf(s.cls) === "pro" ? 0 : stretchFor(pct, g0 || 0, fired, champ);
   // A year off every contract, and off what's owed to the ones you let go
   T.dead = (T.dead || []).map(d => Object.assign(d, { ct: d.ct - 1 })).filter(d => d.ct > 0);
   STAFF_ROLES.forEach(role => {
@@ -260,8 +260,13 @@ function staffYear(pct, g0, fired, champ) {
 
 /* ---------- Hiring ---------- */
 // Six candidates for each job, the same ones all offseason. The better he is for the level, the more he
-// wants: your reputation and the program's tradition, half and half. Two will always come.
-const staffAppeal = () => .5 * myRep() + .5 * (mySchool().trad == null ? 50 : mySchool().trad);
+// wants: your reputation and the program's tradition, half and half. Two will always come. In the pros
+// it's the roster instead of tradition: where it stands in the league today, from 0 (the worst) to 100.
+function rosterStand(s) {
+  const str = x => x.rating ? x.rating.off + x.rating.def : 0, all = Object.keys(SEASON.schools).map(id => SEASON.schools[id]).filter(x => x !== s), mine = schoolRating(s);
+  return Math.round(100 * all.filter(x => str(x) < mine.off + mine.def).length / Math.max(1, all.length));
+}
+const staffAppeal = () => { const s = mySchool(); return .5 * myRep() + .5 * (isPro(s.cls) ? rosterStand(s) : s.trad == null ? 50 : s.trad); };
 function staffPool(T, role) {
   const key = `${T.sid}:${staffYearNow()}`, s = mySchool();
   if (!T.pool || T.pool.key !== key) {
@@ -276,7 +281,7 @@ function staffPool(T, role) {
         list.push(c);
       }
       list.sort((a, b) => staffValue(b) - staffValue(a));
-      list.slice(-2).forEach(c => { c.want = 0; c.pay = staffPays(s) ? Math.min(c.pay, staffRange(s)[0]) : 0; });
+      list.slice(-2).forEach(c => { c.want = 0; if (staffCapped(s)) c.pay = Math.min(c.pay, staffRange(s)[0]); });
       T.pool[r] = list;
     });
   }

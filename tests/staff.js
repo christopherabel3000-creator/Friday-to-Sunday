@@ -196,12 +196,12 @@ const nextWeek = g => g(`if (APP.screen === "game") APP.screen = "season"; finis
   g(`CAREER.next = { lvl: "${lvl}", id: "${id}", ctl: false, role: "" }; simCamp(); simSeason(); act("offseason"); CAREER.next = { lvl: "${lvl}", id: "${id}", ctl: false, role: "" }; SEASON.market.done = true; act("nextyear")`);
   ok(g("SEASON.lvl") === lvl && g("SEASON.myId") === id, `${lvl}: there`);
   const T = J(g, "myStaff()"), b = g("staffBudget(mySchool())");
-  ok(T.oc.pay > 0 && T.oc.pay + T.dc.pay <= b && T.prev && T.prev.oc, `${lvl}: paid, within the budget (${T.oc.pay} and ${T.dc.pay} of ${b})`);
+  ok(T.oc.pay > 0 && (lvl === "pro" || T.oc.pay + T.dc.pay <= b) && T.prev && T.prev.oc, `${lvl}: paid, within the budget (${T.oc.pay} and ${T.dc.pay} of ${b})`);
   g(`act("staff")`);
-  ok(/Your staff budget is \$/.test(g("vStaff()")), `${lvl}: and the page says what it is`);
+  ok((lvl === "pro" ? /pays whatever they cost/ : /Your staff budget is \$/).test(g("vStaff()")), `${lvl}: and the page says what it is`);
   let hired = 0;
   ["oc", "dc"].forEach(r => { const i = g(`staffPool(myStaff(), "${r}").findIndex(c => staffCan(myStaff(), "${r}", c))`); ok(i >= 0, `${lvl}: somebody affordable for ${r}`); if (i >= 0) { g(`staffHire("${r}", ${i})`); hired++; } });
-  ok(g("myStaff().oc.pay + myStaff().dc.pay") <= b, `${lvl}: hiring stays inside it`);
+  ok(lvl === "pro" || g("myStaff().oc.pay + myStaff().dc.pay") <= b, `${lvl}: hiring stays inside it`);
   g("simCamp(); if (inPros() && cutWait()) autoCut && autoCut(); APP.screen = 'season'");
   if (g("SEASON.phase") === "regular" && g("!!myGameIn(SEASON.week)")) { const r = playGame(g, { off: true, def: true }); ok(r.done && r.drive >= 10, `${lvl}: a game your staff calls (${JSON.stringify(r)})`); }
 });
@@ -217,8 +217,8 @@ const nextWeek = g => g(`if (APP.screen === "game") APP.screen = "season"; finis
   ok(g("S.phase") === "final", "and the game it was in the middle of can be handed off");
 }
 // Contracts: buyouts, renewals, and jobs nobody settled
-["col", "pro"].forEach(lvl => {
-  const g = career(1200), rate = lvl === "col" ? .6 : 1;
+["col"].forEach(lvl => {
+  const g = career(1200), rate = .6;
   const id = g(`Object.keys(${lvl === "col" ? "OTHER" : "THIRD"}.schools)[9]`);
   g(`CAREER.next = { lvl: "${lvl}", id: "${id}", ctl: false, role: "" }; simCamp(); simSeason(); act("offseason"); CAREER.next = { lvl: "${lvl}", id: "${id}", ctl: false, role: "" }; SEASON.market.done = true; act("nextyear"); act("staff")`);
   ok(["oc", "dc"].every(r => { const n = g(`myStaff().${r}.ct`); return typeof n === "number" && n >= 1 && n <= 3; }) && !/\b1 years/.test(g("vStaff()")), `${lvl}: contracts of one to three years`);
@@ -273,6 +273,20 @@ const nextWeek = g => g(`if (APP.screen === "game") APP.screen = "season"; finis
   set(b, .2); ok(!g("offerCan(myStaff(), 'oc')"), `${cls}: past 20 percent, he's gone`);
   g(`act("staffgoes", { v: "oc" })`); ok(g("myStaff().oc") === null && g("staffDead(myStaff())") === 0, `${cls}: and no buyout is owed`);
 });
+// The pros: money is never in the way, and the roster decides who'll come
+{
+  const g = career(1500), id = g(`Object.keys(THIRD.schools)[5]`), mv = `CAREER.next = { lvl: "pro", id: "${id}", ctl: false, role: "" };`;
+  g(`${mv} simCamp(); simSeason(); act("offseason"); ${mv} SEASON.market.done = true; act("nextyear"); act("staff")`);
+  ok(g(`["oc", "dc"].every(r => staffPool(myStaff(), r).every(c => staffFitsNew(myStaff(), r, 50000000)) && staffFitsKeep(myStaff(), r, 50000000))`), "no salary is too much for a pro team");
+  g(`Object.assign(myStaff().oc, { ct: 3, pay: 6000000 })`);
+  ok(g("staffBuyout(myStaff().oc)") === 0 && !/budget|buyout/i.test(g("vStaff()")), "and there's no budget or buyout on the page");
+  // The same candidates, with the best roster and with the worst
+  const can = v => g(`(() => { const s = mySchool(), keep = s.players.map(p => clone(p.r)); s.players.forEach(p => { for (const k in p.r) p.r[k] = ${v}; }); const n = STAFF_ROLES.map(r => staffPool(myStaff(), r).filter(staffWilling).length).reduce((a, b) => a + b, 0), st = rosterStand(s), top = STAFF_ROLES.filter(r => staffWilling(staffPool(myStaff(), r)[0])).length; s.players.forEach((p, i) => { p.r = keep[i]; }); return [n, st, top]; })()`);
+  g("CAREER.prep = 45"); const best = can(95), worst = can(30);
+  ok(best[1] === 100 && worst[1] === 0 && best[0] > worst[0] && worst[0] >= 4, `a poor roster can't land as many (${best.join("/")} against ${worst.join("/")})`);
+  g(`Object.assign(myStaff().oc, { ct: 0, call: 92, gm: 92, sct: 92, dev: 92, last: "Star" }); (() => { while (inCamp() && !(cutWait() && !practiced())) { if (!campNext()) break; } SEASON.phase = "regular"; })()`);
+  ok(g("myStaff().oc.last") === "Star" && g("myStaff().oc.ct") >= 1, "a star's new contract always gets done");
+}
 // Calling your own plays: what each of his ratings still does
 {
   const g = career(1300); regular(g);

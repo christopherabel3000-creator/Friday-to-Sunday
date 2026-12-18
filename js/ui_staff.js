@@ -15,7 +15,7 @@ const staffLine = (c, role, terms) => `${staffName(c)}, ${staffAge(c)}. ${staffR
 const staffTerms = c => !c.pay ? "" : staffUp(c) ? `${moneyText(c.pay)} a year, and the contract is up.` : `${moneyText(c.pay)} a year, ${CT_WORDS(c.ct)} left.`;
 const staffWants = (pay, yrs) => pay ? `Wants ${moneyText(pay)} a year for ${CT_WORDS(yrs)}.` : "";
 function vStaff() {
-  const T = myStaff(), s = mySchool(), open = staffOpen(), pays = staffPays(s), you = CAREER.coach;
+  const T = myStaff(), s = mySchool(), open = staffOpen(), pays = staffPays(s), pro = isPro(s.cls), you = CAREER.coach;
   // An offer from a bigger program: match it, or let him go
   const offer = (c, role) => {
     const o = c.offer;
@@ -44,7 +44,7 @@ function vStaff() {
     const follow = open && P ? `<p class="sechead" role="heading" aria-level="4">From your last job</p><p>${esc(staffLine(P, role, said ? "" : staffWants(pay, staffRenewYears(P))))}</p>
         ${said ? `<p>${esc(`${staffName(P)} is staying put.`)}</p>` : staffFitsNew(T, role, pay) ? `<button class="btn ghost slim" data-a="stafffollow" data-v="${role}">Ask ${esc(staffName(P))} to come with you</button>` : `<p class="muted">That salary doesn't fit your staff budget.</p>`}` : "";
     const cand = (x, i) => {
-      const why = !staffWilling(x) ? "Wants a coach with a bigger reputation, or a prouder program." : !staffFitsNew(T, role, x.pay) ? `Costs more than the ${moneyText(Math.max(0, staffRoom(T, role) - staffBuyout(T[role])))} you have for this job${staffBuyout(T[role]) ? " after the buyout" : ""}.` : "";
+      const why = !staffWilling(x) ? (pro ? "Wants a better roster, or a coach with a bigger reputation." : "Wants a coach with a bigger reputation, or a prouder program.") : !staffFitsNew(T, role, x.pay) ? `Costs more than the ${moneyText(Math.max(0, staffRoom(T, role) - staffBuyout(T[role])))} you have for this job${staffBuyout(T[role]) ? " after the buyout" : ""}.` : "";
       return `<li class="xprow"><span>${esc(staffLine(x, role, staffWants(x.pay, x.ct)))}${why ? ` ${esc(why)}` : ""}</span>${why ? "" : `<button class="btn ghost slim" data-a="staffhire" data-t="${role}" data-v="${i}">${confirming === `hire-${role}-${i}` ? "Tap again to hire" : "Hire"} ${esc(staffName(x))}</button>`}</li>`;
     };
     return `<section class="panel"><h3>${title}</h3>${now}${follow}
@@ -55,7 +55,7 @@ function vStaff() {
       <p class="eyebrow">${esc(nameOf(s.id))}</p>
       <h2 data-focus tabindex="-1">Your coordinators</h2>
       <p class="muted">${esc(`A coordinator's Development helps the players on that side grow, whoever calls the plays. On a side you call yourself, scouting sharpens your film study of the other team, the offensive coordinator's game management helps with fourth downs, and one who knows your scheme teaches it faster. Play-calling only counts when you hand that side off. You call an offense at ${you.off} and a defense at ${you.def}.`)}</p>
-      <p>${esc(open ? `Hiring is open until week 1.${pays ? ` Your staff budget is ${moneyText(staffBudget(s))} for the two of them${staffDead(T) ? `, with ${moneyText(staffDead(T))} of it going to buyouts this year` : ""}.${T.stretch ? ` After the season you had, the school will go up to ${Math.round(T.stretch * 100)} percent over it to keep a coordinator you have.` : ""}` : ""}` : "Hiring opens again after the season.")}</p>
+      <p>${esc(open ? `Hiring is open until week 1.${pro ? " The team pays whatever they cost. Who'll come depends on your roster and your reputation." : pays ? ` Your staff budget is ${moneyText(staffBudget(s))} for the two of them${staffDead(T) ? `, with ${moneyText(staffDead(T))} of it going to buyouts this year` : ""}.${T.stretch ? ` After the season you had, the school will go up to ${Math.round(T.stretch * 100)} percent over it to keep a coordinator you have.` : ""}` : ""}` : "Hiring opens again after the season.")}</p>
     </div>
     ${T.log.length ? `<section class="panel"><h3>Staff news</h3><ul class="hlist">${T.log.map(x => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
     ${STAFF_ROLES.map(sec).join("")}
