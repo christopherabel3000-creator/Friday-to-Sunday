@@ -325,7 +325,7 @@ function initGame(cfg, schools) {
     freshGame(t, cfg.rot && cfg.rot[i], cfg.fresh && cfg.fresh[i]);
   });
   const recv = rand() < .5 ? 0 : 1;
-  S = { v: 1, cfg: { level: Rl.id, qLen, aud: cfg.aud !== false, title: !!cfg.title, post: !!cfg.post }, neutral: !!cfg.neutral, teams: [t0, t1], ps: {},
+  S = { v: 1, cfg: { level: Rl.id, qLen, aud: cfg.aud !== false && (audPref || (t0.cpu && t1.cpu)), title: !!cfg.title, post: !!cfg.post }, neutral: !!cfg.neutral, teams: [t0, t1], ps: {},
     quarter: 1, clock: qLen, poss: recv, spot: 35, down: 1, toGo: 10, firstRecv: recv,
     offCall: null, defCall: null, sel: null, side: "off", phase: "", banner: "", log: [], last: null,
     needPAT: false, patTeam: 0, periodOver: false, gameOver: false, runClock: false,
@@ -771,7 +771,18 @@ function defStep() {
   else { S.defPkg = locked ? S.nhLock.def : cpuDefPkg(); S.defCall = cpuDef(); afterDef(); }
 }
 /* ---------- Audibles ---------- */
+// The coach's choice, kept on this device like the play descriptions: off, there's no stop at the
+// line and neither team audibles or disguises, so a play runs as soon as both calls are in. Games
+// between two computer teams always have them. S.cfg.aud is what this game is using.
+let audPref = true;
+try { audPref = localStorage.getItem("friday-to-sunday-aud") !== "off"; } catch (e) { /* on */ }
 const audiblesOn = () => !S.cfg || S.cfg.aud !== false;
+// game: change the game being played too (from the next snap, if the offense is already at the line)
+function setAudibles(on, game) {
+  audPref = !!on;
+  if (game && S && S.cfg) S.cfg.aud = audPref;
+  try { localStorage.setItem("friday-to-sunday-aud", audPref ? "on" : "off"); } catch (e) { /* this visit only */ }
+}
 // The sideline option is offered only in the last two minutes of a half (when getting out of bounds stops the clock)
 const sidelineOK = () => !S.twoPt && clockWindow() && oobWindow();
 // QB sneak: 1 yard or less to go. Hail Mary: end of a half, 30+ yards from the end zone.

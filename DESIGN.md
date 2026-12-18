@@ -1452,6 +1452,15 @@ Built November 22, 2026, because scheme plays and the game plan made the call sh
 - Play descriptions: a switch on the call sheet and the audible screen (at the bottom of both), kept per device. Turned off, a play's button says only its name, tag, fit and how well it's known, with the name read first ("Inside Run. Run, solid 74"), and only the picked play keeps its description.
 - Real headings: the call sheet's group labels, the audible screen's "Check to", and the game plan screen's labels are headings to a screen reader now, so the H key and the headings rotor can jump between groups. They were styled like headings but were plain text before.
 
+## Audibles on or off
+
+Built December 18, 2026. Christopher's request, after Gridiron Duel's setting: some coaches like the depth of reading the defense at the line, others find it slow.
+
+- A switch, "Audibles and disguises", under Play descriptions at the bottom of the call sheet (both sides of the ball) and of the audible screen, and on the exhibition's setup screen. On by default, kept per device, for every career and level. It can change at any time, even mid-game; from the audible screen it starts with the next snap.
+- Off, for both teams: no stop at the line, no audibles and no disguises, so a play runs as soon as both calls are in. The defense's pre-snap look choice goes too, and the scouting report leaves out how often they disguise.
+- Spotting disguises (Scouting 60 and up, the Disguise detector) has nothing to do while it's off. How to play says so.
+- Games between two computer teams always use audibles and disguises.
+
 ## The world
 
 - A fictional state with six classes, from 1A (the smallest schools) to 6A (the largest). Bigger schools have more students to draw players from. All six arrive in Milestone 3a.

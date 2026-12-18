@@ -107,6 +107,8 @@ const showDesc = picked => playDescOn || picked;
 // Without its description, a screen reader hears the play's name first: "Inside Run. Run, solid 74"
 const shortLabel = (on, nm, tag) => on ? ` aria-label="${esc(`${nm}. ${tag.replace(/ · /g, ", ")}`)}"` : "";
 const descBtn = () => `<button class="linkbtn" data-a="pdesc" aria-pressed="${playDescOn}">Play descriptions ${playDescOn ? "on" : "off"}</button>`;
+// Audibles on or off, next to the play descriptions on the call sheet and at the line
+const audBtn = () => `<button class="linkbtn" data-a="audtoggle" aria-pressed="${audiblesOn()}">Audibles and disguises ${audiblesOn() ? "on" : "off"}</button>`;
 // The call sheet's filters: by side, the first is everything (Milestone 9)
 const CALL_FLTS = { off: [["all", "All"], ["gp", "Game plan"], ["run", "Run"], ["pass", "Pass"]], def: [["all", "All"], ["gp", "Game plan"], ["front", "Front"], ["cov", "Coverage"], ["pres", "Pressure"]] };
 const CALL_FLT_TAG = { front: "Front", cov: "Coverage", pres: "Pressure" };
@@ -142,6 +144,7 @@ function vLOS() {
         <button class="btn ${to ? "ghost" : "team"}" data-a="snap">Run ${esc(cur.name)}</button>
       </div>
       ${descBtn()}
+      ${audBtn()}
     </div>`;
 }
 // Typical punt for this team's punter
@@ -161,7 +164,8 @@ function vCall() {
   const ids = flt === "gp" ? [] : allIds.filter(id => !isSchemeId(id) && !gpIds.includes(id) && fits(id)), schIds = flt === "gp" ? [] : allIds.filter(id => isSchemeId(id) && !gpIds.includes(id) && fits(id));
   const fltRow = kickUnit || !allIds.length ? "" : `<p class="sechead" role="heading" aria-level="3">Show</p>
     <div class="seg wrap" role="group" aria-label="Show">${CALL_FLTS[side].map(([k, l]) => `<button data-a="cflt" data-v="${k}" aria-pressed="${flt === k}">${l}</button>`).join("")}</div>
-    ${descBtn()}`;
+    ${descBtn()}
+    ${audBtn()}`;
   const fltNote = `${flt !== "all" && !gpShow.length && !ids.length && !schIds.length ? `<p class="muted pkdesc">${esc(flt === "gp" ? (gpIds.length ? "" : `No game plan ${isOff ? "plays" : "calls"} fit here. Pick All, under the lock-in button, to see the rest.`) : `No ${CALL_FLTS[side].find(x => x[0] === flt)[1].toLowerCase()} ${isOff ? "plays" : "calls"} here. Pick All, under the lock-in button, to see the rest.`)}</p>` : ""}`;
   const schName = isOff ? OFF_STYLES[offStyleOf(t)].name : DEF_STYLES[defStyleOf(t)].name;
   const fitTag = id => (isOff ? fitTagFor(pk, id) : "") + styleTag(isOff, id, t) + masteryTag(t, id);

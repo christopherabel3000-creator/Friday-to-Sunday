@@ -169,7 +169,7 @@ function vScout() {
     offLines.push(`${BUCKET_NAMES[b]}: run ${pctText(o.run)}. ${names(o.calls, k)}.${lvl >= 3 && o.pkgs.length ? ` Mostly ${OFF_PKGS[o.pkgs[0][0]].name}.` : ""}`);
     defLines.push(`${BUCKET_NAMES[b]}: blitz ${pctText(d.blitz)}. ${names(d.calls, k)}.${lvl >= 3 && d.pkgs.length ? ` Mostly ${DEF_PKGS[d.pkgs[0][0]].name}.` : ""}`);
   });
-  if (lvl >= 3) defLines.push(`They disguise their look ${F.disg >= .3 ? "a lot" : F.disg >= .2 ? "sometimes" : "rarely"}.`);
+  if (lvl >= 3 && audPref) defLines.push(`They disguise their look ${F.disg >= .3 ? "a lot" : F.disg >= .2 ? "sometimes" : "rarely"}.`);
   // What beats their favorites (from the play-call table)
   // Only calls that clearly win the matchup (a 1 or better on the play-call table) are worth naming
   // (your playbook: the base plays and your schemes' own)

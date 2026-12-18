@@ -336,7 +336,11 @@ function vExhibition() {
       <div style="display:grid;gap:6px" role="group" aria-label="Your job"><span class="eyebrow" aria-hidden="true">Your job</span><div class="seg">
         ${[["", "Head coach"], ["oc", "Offensive coordinator"], ["dc", "Defensive coordinator"]].map(([v, nm]) => `<button data-a="exrole" data-v="${v}" aria-pressed="${exRole() === v}">${nm}</button>`).join("")}
       </div>${exRole() ? `<p class="muted styledesc">${EX_ROLE_DESC[exRole()]}</p>` : ""}</div>
-      ${exRole() !== "dc" ? styleCfgHtml(true) : ""}${exRole() !== "oc" ? styleCfgHtml(false) : ""}`}
+      ${exRole() !== "dc" ? styleCfgHtml(true) : ""}${exRole() !== "oc" ? styleCfgHtml(false) : ""}
+      <div style="display:grid;gap:6px" role="group" aria-label="Audibles and disguises"><span class="eyebrow" aria-hidden="true">Audibles and disguises</span><div class="seg">
+        <button data-a="exaud" data-v="1" aria-pressed="${audPref}">On<span class="sr-only">. </span><br><small class="muted">Read the look, change the play</small></button>
+        <button data-a="exaud" data-v="0" aria-pressed="${!audPref}">Off<span class="sr-only">. </span><br><small class="muted">Faster, no stop at the line</small></button>
+      </div></div>`}
       ${blocked ? `<p>Your season game is in progress. Finish it, or sim it, before you kick off an exhibition.</p><button class="btn" data-a="resume">Back to your season game</button>`
         : `<button class="btn" data-a="kickoff">${live ? "Start a new game" : "Kick off"}</button>`}
       <button class="btn ghost" data-a="newmatch">New matchup</button>
@@ -358,7 +362,7 @@ function vHelp() {
     ${sec("A snap, step by step", `<ol class="steps">
         <li>The offense picks its personnel (who's on the field) and a play, then locks it in.</li>
         <li>The defense sees the offense's personnel, but not the play. It picks a package and a call, and decides whether to show its real look or disguise it.</li>
-        <li>The offense sees the defense's look at the line and can audible to a different play once.</li>
+        <li>The offense sees the defense's look at the line and can audible to a different play once. (You can turn audibles off for a faster game.)</li>
         <li>The play runs. The result names the players, and says who won the snap and why.</li>
       </ol>`)}
     ${sec("Your players", ul([
@@ -556,6 +560,7 @@ function vHelp() {
       "A good call makes a good result more likely, never certain. Better players tilt every snap, and a good call can still beat a better team."
     ]))}
     ${sec("Audibles, disguises and styles", ul([
+      "For faster play-calling, turn off Audibles and disguises, at the bottom of the call sheet. Neither team audibles or disguises, and each play runs as soon as both calls are in. Spotting disguises, from Scouting or the Disguise detector, does nothing while they're off. The choice is remembered for every game on this device, and you can turn it back on at any time.",
       "At the line, the offense sees a look like \"Eight in the box\" or \"Two high safeties,\" each with a hint about which call it usually means. Defenses can disguise it, at the cost of a step at the snap.",
       "Each team has an offensive style (Balanced, Air Raid, Ground &amp; Pound, West Coast, Option) and a defensive style (Balanced, Blitz-Happy, No-Fly Zone, Run Stuffers) that make some calls stronger and others weaker. Some calls share a look on purpose, so the hint names every call that can come out of it.",
       "Every coach has ratings too. The other team's coach scouts your habits as the game goes on."
@@ -1034,6 +1039,8 @@ function act(a, ds) {
     }
     case "cflt": if (inGame && S.phase === "call" && CALL_FLTS[S.side] && CALL_FLTS[S.side].some(x => x[0] === ds.v)) S.callFlt = Object.assign({}, S.callFlt, { [S.side]: ds.v }); break;
     case "pdesc": togglePlayDesc(); break;
+    case "audtoggle": if (inGame) { setAudibles(!audiblesOn(), true); const next = S.phase === "los" ? " Starts with the next snap." : ""; announce(`Audibles and disguises ${audPref ? "on" : "off"} for both teams.${next}`); } break;
+    case "exaud": setAudibles(ds.v === "1", false); announce(audPref ? "Audibles on." : "Audibles off."); break;
     case "lock": if (inGame && S.phase === "call") { lock(); scrollTop(); } break;
     case "cont": if (inGame && S.phase === "result") { cont(); scrollTop(); } break;
     // A coordinator and his head coach: asking to go for it, and how the other side's plays are told
