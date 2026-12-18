@@ -44,12 +44,15 @@ function staffBudget(s) {
   const [lo, hi] = staffRange(s);
   return 2 * to5k(lo + (hi - lo) * (.25 + .0035 * (s.trad == null ? 50 : s.trad) + .002 * myRep()));
 }
-// What's left for this job, with the other coordinator paid (or enough kept back to hire one)
+// What's left for this job, with buyouts and the other coordinator paid (or enough kept back to hire one)
 function staffRoom(T, role) {
   const other = T[role === "oc" ? "dc" : "oc"], s = mySchool();
-  return staffPays(s) ? staffBudget(s) - Math.max(other ? other.pay : 0, staffRange(s)[0]) : 0;
+  return staffPays(s) ? staffBudget(s) - Math.max(other ? other.pay : 0, staffRange(s)[0]) - staffDead(T) : 0;
 }
-const staffFits = (T, role, pay) => !staffPays(mySchool()) || pay <= staffRoom(T, role);
+// (a school can always find the lowest salary at its level, so a job can always be filled)
+const staffFits = (T, role, pay) => !staffPays(mySchool()) || pay <= staffRoom(T, role) || pay <= staffRange(mySchool())[0];
+// The same for somebody new, with the buyout of the one he'd replace
+const staffFitsNew = (T, role, pay) => !staffPays(mySchool()) || staffFits(T, role, pay <= staffRange(mySchool())[0] ? pay : pay + staffBuyout(T[role]));
 
 /* ---------- Your staff ---------- */
 // You hire and fire from the end of the job market to the end of preseason camp
@@ -61,7 +64,7 @@ function staffInherit(s) {
   STAFF_ROLES.forEach(role => {
     const c = genStaff(g, role, s);
     if (old) { c.yrs = CAREER.job.ten; c.know[s[staffSide(role)]] = 1; }
-    if (staffPays(s)) c.pay = Math.min(c.pay, staffBudget(s) / 2);
+    if (staffPays(s)) { c.pay = Math.min(c.pay, staffBudget(s) / 2); c.ct = staffTerm(g); }
     T[role] = c;
   });
   return T;
@@ -74,9 +77,10 @@ function myStaff() {
     T = CAREER.staff = staffInherit(mySchool());
     T.prev = prev;
   }
+  staffCtFix(T, mySchool());
   // Once the season starts, hiring is over: an open job goes to the best coach who'd take it
   if (["regular", "playoffs"].includes(SEASON.phase)) {
-    STAFF_ROLES.forEach(role => { if (!T[role]) staffAutoHire(T, role); });
+    STAFF_ROLES.forEach(role => { if (staffUp(T[role])) staffAutoRenew(T, role); if (!T[role]) staffAutoHire(T, role); });
     T.prev = T.pool = null;
   }
   return T;
@@ -102,6 +106,61 @@ function staffGrowMul(unit) {
   return c ? 1 + clamp((c.dev - 35) * .002, 0, .1) : 1;
 }
 
+// Film study: the offensive coordinator studies their defense, the defensive coordinator their offense.
+// At a Scouting of 55 and up his half of the report is one level fuller, and over 45 he adds to the
+// edge on the calls you studied, up to a fifth more at 85.
+const STAFF_SHARP = 55;
+const staffPrepLevel = (lv, role) => { const T = myStaff(), c = T && T[role]; return lv && c && c.sct >= STAFF_SHARP ? Math.min(3, lv + 1) : lv; };
+const staffFilmMul = role => { const T = myStaff(), c = T && T[role]; return c ? 1 + clamp((c.sct - 45) * .005, 0, .2) : 1; };
+// The week's film for your team: each side's calls and edge from its own level and coordinator. mul: what
+// your perks and film room add
+function staffPrep(P, sct, mul) {
+  const no = { k: 0, off: {}, def: {} }, o = prepFrom(P.film, P.prepO != null ? P.prepO : P.prep, sct) || no, d = prepFrom(P.film, P.prepD != null ? P.prepD : P.prep, sct) || no;
+  if (!o.k && !d.k) return null;
+  return { k: Math.max(o.k, d.k) * mul, off: o.off, def: d.def, ko: o.k * mul * staffFilmMul("dc"), kd: d.k * mul * staffFilmMul("oc") };
+}
+// Install: a coordinator who knows your scheme teaches its own plays up to 15 percent faster
+const STAFF_TEACH = .15;
+function staffTeachMul(s, side) {
+  if (!SEASON || !iRun() || s.id !== SEASON.myId || !isYou(s.coach)) return 1;
+  const T = myStaff(), c = T && T[side === "off" ? "oc" : "dc"];
+  return c ? 1 + STAFF_TEACH * clamp((staffKnow(c, s[side]) - KNOW_START) / (1 - KNOW_START), 0, 1) : 1;
+}
+// Fourth downs: at a Game management of 50 and up, your offensive coordinator has the odds as a percentage (ui_game.js)
+const STAFF_ODDS = 50;
+
+/* ---------- Contracts ---------- */
+// In college and the pros a coordinator signs for one to three years (c.ct: years left; 0: it's up).
+// Letting one go early, or replacing him, costs a buyout, spread over the years he had left: 60 percent
+// of his salary each year in college, all of it in the pros (T.dead: [{ name, pay, ct }]). It comes out
+// of the staff budget. When a contract is up he wants what a coach that good gets now, and at least 5
+// percent more. Nobody has a contract in high school.
+const CT_WORDS = n => n === 1 ? "1 year" : `${n} years`;
+const staffTerm = g => +g.w({ 1: 2, 2: 4, 3: 3 });
+const buyoutRate = s => isPro(s.cls) ? PRO_BUYOUT : BUYOUT;
+const staffBuyout = c => c && c.pay && c.ct > 0 ? to5k(c.pay * buyoutRate(mySchool())) : 0;
+const staffDead = T => (T.dead || []).reduce((n, d) => n + d.pay, 0);
+// A coordinator hired before there were contracts gets the years his name rolls
+function staffCtFix(T, s) {
+  STAFF_ROLES.forEach(role => { const c = T[role]; if (c && c.ct == null) c.ct = staffPays(s) ? 1 + hashSeed(`${s.id}:${staffName(c)}:ct`) % 3 : 0; });
+}
+const staffUp = c => !!(c && c.pay && c.ct === 0);
+const staffRenewPay = c => Math.max(staffPay(c, mySchool()), to5k(c.pay * 1.05));
+const staffRenewYears = c => 1 + hashSeed(`${staffName(c)}:${staffYearNow()}:term`) % 3;
+function staffLetGo(T, c) {
+  const pay = staffBuyout(c);
+  if (pay) (T.dead = T.dead || []).push({ name: staffName(c), pay, ct: c.ct });
+  return pay;
+}
+function staffRenew(role) {
+  const T = myStaff(), c = T && staffOpen() ? T[role] : null;
+  if (!staffUp(c)) return "";
+  const pay = staffRenewPay(c);
+  if (!staffFits(T, role, pay)) return "";
+  c.pay = pay; c.ct = staffRenewYears(c);
+  return `${staffName(c)} signed for ${CT_WORDS(c.ct)} at ${moneyText(pay)} a year.`;
+}
+
 /* ---------- The end of the season ---------- */
 // Each coordinator gets a year better (young ones the most), and a good one, at a winning program, may
 // leave for a head coaching job. Called once, with the season's review (jobs.js).
@@ -110,6 +169,8 @@ function staffYear(pct) {
   const T = myStaff(), s = mySchool();
   if (!T || T.yr === SEASON.year) return;
   T.yr = SEASON.year; T.log = []; T.pool = null; T.prev = null;
+  // A year off every contract, and off what's owed to the ones you let go
+  T.dead = (T.dead || []).map(d => Object.assign(d, { ct: d.ct - 1 })).filter(d => d.ct > 0);
   STAFF_ROLES.forEach(role => {
     const c = T[role];
     if (!c) return;
@@ -125,6 +186,7 @@ function staffYear(pct) {
     if (age >= 64 && g.f() < .3) { T.log.push(`${staffName(c)}, your ${title}, retired.`); T[role] = null; return; }
     if (g.f() < clamp(.03 + .012 * (was - staffBase(s.cls)) + .25 * Math.max(0, pct - .6), .02, .3)) { T.log.push(`${staffName(c)}, your ${title}, left to be a head coach.`); T[role] = null; return; }
     if (up.length) T.log.push(`${staffName(c)} got better: ${andList(up)}.`);
+    if (c.pay) { c.ct = Math.max(0, c.ct - 1); if (!c.ct) T.log.push(`${staffName(c)}'s contract is up.`); }
   });
 }
 
@@ -141,6 +203,7 @@ function staffPool(T, role) {
       const list = [];
       for (let i = 0; i < STAFF_POOL; i++) {
         const c = genStaff(g, r, s, i < 2 ? 5 : 0);
+        c.ct = staffPays(s) ? staffTerm(g) : 0;
         c.want = clamp(Math.round(22 + 4 * (staffValue(c) - staffBase(s.cls)) + g.n(0, 8)), 0, 95);
         list.push(c);
       }
@@ -149,13 +212,15 @@ function staffPool(T, role) {
       T.pool[r] = list;
     });
   }
+  T.pool[role].forEach(c => { if (c.ct == null) c.ct = staffPays(s) ? 2 : 0; });
   return T.pool[role];
 }
 const staffWilling = c => staffAppeal() >= c.want;
-const staffCan = (T, role, c) => staffWilling(c) && staffFits(T, role, c.pay);
+const staffCan = (T, role, c) => staffWilling(c) && staffFitsNew(T, role, c.pay);
 function staffTake(T, role, c) {
   T.pool[role] = T.pool[role].filter(x => x !== c);
   const was = T[role];
+  if (was) staffLetGo(T, was);
   delete c.want; c.yrs = 0;
   T[role] = c;
   return was;
@@ -169,8 +234,15 @@ function staffHire(role, i) {
 function staffFire(role) {
   const T = myStaff(), c = T && staffOpen() && STAFF_ROLES.includes(role) ? T[role] : null;
   if (!c) return "";
+  const owed = staffLetGo(T, c), yrs = c.ct;
   T[role] = null;
-  return `You let ${staffName(c)} go. If you don't hire somebody by week 1, your staff does.`;
+  return `You let ${staffName(c)} go.${owed ? ` The buyout is ${moneyText(owed)} a year for ${CT_WORDS(yrs)}.` : ""} If you don't hire somebody by week 1, your staff does.`;
+}
+// A contract nobody settled by week 1: your staff renews it if the budget allows
+function staffAutoRenew(T, role) {
+  const c = T[role], pay = staffRenewPay(c), fits = staffFits(T, role, pay);
+  if (fits) { c.pay = pay; c.ct = staffRenewYears(c); T.log.push(`${staffName(c)}'s contract was up, so your staff renewed it: ${CT_WORDS(c.ct)} at ${moneyText(pay)} a year.`); }
+  else { T[role] = null; T.log.push(`${staffName(c)} left: the budget couldn't cover a new contract.`); }
 }
 function staffAutoHire(T, role) {
   const list = staffPool(T, role), c = list.find(x => staffCan(T, role, x)) || list[list.length - 1];
@@ -186,12 +258,13 @@ function staffAskFollow(role) {
   const T = myStaff(), P = T && staffOpen() ? T.prev : null, c = P && P[role];
   if (!c || P.said[role]) return "";
   const pay = staffFollowPay(c), old = (findNamed(P.from) || [])[1], diff = old && old.cls ? hcBarOf(mySchool()) - hcBarOf(old) : 0;
-  if (!staffFits(T, role, pay)) return "";
+  if (!staffFitsNew(T, role, pay)) return "";
   const yes = seededRandom(hashSeed(`${SEASON.world}:${P.from}:${T.sid}:${role}:follow`))() < clamp(.45 + .06 * c.yrs + .008 * diff, .15, .95);
   P.said[role] = yes ? "yes" : "no";
   if (!yes) return `${staffName(c)} is staying put.`;
   const was = T[role];
-  c.pay = pay; T[role] = c; P[role] = null;
+  if (was) staffLetGo(T, was);
+  c.pay = pay; c.ct = staffPays(mySchool()) ? staffRenewYears(c) : 0; T[role] = c; P[role] = null;
   return `${staffName(c)} is coming with you as ${COORD_ROLES[role].toLowerCase()}${was ? `, replacing ${staffName(was)}` : ""}.`;
 }
 
@@ -216,5 +289,5 @@ function staffGame(s) {
   const T = myStaff();
   if (!T || !T.oc || !T.dc) return {};
   const cp = role => { const c = T[role], v = staffCall(c, s[staffSide(role)]); return coachParams({ off: v, def: v, gm: c.gm, sct: c.sct }); };
-  return { scp: { off: cp("oc"), def: cp("dc") }, snm: { off: staffName(T.oc), def: staffName(T.dc) }, hand: clone(myDuty()) };
+  return { sgm: T.oc.gm, scp: { off: cp("oc"), def: cp("dc") }, snm: { off: staffName(T.oc), def: staffName(T.dc) }, hand: clone(myDuty()) };
 }

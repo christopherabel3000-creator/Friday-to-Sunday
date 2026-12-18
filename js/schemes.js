@@ -306,7 +306,8 @@ function installSchemes(s, pts, focus, rep, coach, role) {
   const lvl = schoolLvl(s), sides = [["off", schemePlaysAt(s.off, lvl), s.off], ["def", schemeCallsAt(s.def, lvl), s.def]];
   sides.forEach(([side, ids, style]) => {
     if (role && (role === "oc") !== (side === "off")) return;
-    const mul = schemeSpeed(coach, side, style);
+    // (a coordinator who knows the scheme helps teach it: staff.js)
+    const mul = schemeSpeed(coach, side, style) * staffTeachMul(s, side);
     ids.forEach(id => {
       const m = s.mastery, before = m[id] || 0;
       m[id] = Math.round(Math.min(100, before + pts * SCHEME_RATE * mul * ((focus || []).includes(id) ? SCHEME_FOCUS : 1) * (1 - before / 100)) * 100) / 100;

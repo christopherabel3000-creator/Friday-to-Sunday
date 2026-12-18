@@ -548,6 +548,8 @@ function holdPractice() {
   Object.assign(rep, { week: n, focus: ((SEASON.plan.focus || []).length ? SEASON.plan.focus : camp ? [] : planFocus()).slice(), camp });
   // Opponent prep: film study of this week's opponent
   if (gm && !played(gm)) { rep.opp = opponentIn(gm, me.id); rep.film = filmStudy(seasonSchool(rep.opp), me); }
+  // Each coordinator's half of the report: their offense (prepO) and their defense (prepD) (staff.js)
+  if (!role && rep.film) { rep.prepO = staffPrepLevel(rep.prep, "dc"); rep.prepD = staffPrepLevel(rep.prep, "oc"); }
   me.rating = schoolRating(me);
   SEASON.practice = rep;
   return rep;
@@ -727,10 +729,10 @@ function startMyGame() {
       const none = { off: {}, def: {} }, mine = pr || none, his = hc || none;
       const mix = { k: km, off: (role === "dc" ? mine : his).off, def: (role === "oc" ? mine : his).def, kd: role === "oc" ? km : kh, ko: role === "dc" ? km : kh };
       S.teams[me].prep = pr || hc ? mix : null;
-    } else S.teams[me].prep = pr;
+    } else S.teams[me].prep = staffPrep(P, my.sct, (coachHas(my, "film") ? FILM_JUNKIE : 1) * filmMul(mySchool()));
   }
   // How much film your defense studied, against the Option (schemes.js); a computer defense studies about a full week's worth
-  S.teams[me].prepLv = P && P.film && P.opp === S.teams[1 - me].id ? (P.prep || 0) : 0;
+  S.teams[me].prepLv = P && P.film && P.opp === S.teams[1 - me].id ? (P.prepO != null ? P.prepO : P.prep || 0) : 0;
   seedFilm(me, S.teams[1 - me].coach);
   // The game plans: yours, as far as this week's film study allows, and theirs against your habits
   planGame(me);

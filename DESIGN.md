@@ -1481,6 +1481,10 @@ His decisions: named coordinators you hire and fire; only real fourth-down decis
 - Two coordinators for a head coach, each with a name, an age, the scheme he knows best, and ratings for play-calling, game management, scouting and development. A career from before this starts with both, who know its schemes. A coordinator (Milestone 6) has no staff. Computer schools' staffs aren't tracked.
 - Ratings start around the level's typical coach, plus a little for tradition.
 - Development: his position groups grow up to 10 percent faster (0.2 percent a point over 35), whoever calls the plays.
+- On a side the head coach calls himself (added the same day, since only Development helped him then; Christopher chose these three over a play suggested on the call sheet):
+  - Scouting: the offensive coordinator studies their defense, the defensive coordinator their offense. At 55 and up that half of the scouting report is a level fuller, when there was any film study, and each point over 45 adds half a percent to the edge on the calls studied, up to 20 percent.
+  - Game management: an offensive coordinator at 50 and up gives the fourth-down odds as a percentage, when the head coach's own rating is under 45.
+  - Scheme: one who knows it teaches its own plays up to 15 percent faster.
 - Scheme: he runs yours. One he doesn't know costs up to 10 points of play-calling. He starts at about a third of the way there and is done in about 11 games.
 - Each season every rating goes up 0 to 2 (most under 40, hardly at all from 60), and play-calling one more at a winning percentage of .700. 92 is the most.
 - Leaving for a head coaching job: 3 percent a year, plus 1.2 for each point he's better than the level and a quarter of the winning percentage over .600, from 2 to 30 percent. From 64, 3 in 10 retire.
@@ -1489,7 +1493,8 @@ His decisions: named coordinators you hire and fire; only real fourth-down decis
 
 - From the end of the job market to the end of preseason camp. Six candidates for each job, the same all offseason. A candidate wants more the better he is, against your reputation and the program's tradition, half and half (22 for a typical coach at the level, and 4 more for each point better). Two always come. Hiring over somebody, and letting one go, take a second tap.
 - A job still open in week 1 is filled by your staff with the best coach who'd come.
-- Money: none in high school. In college and the pros, a staff budget for the two of them, from the level's coordinator pay range, tradition and reputation, apart from the players' money and yours. His salary is set when he's hired and stays there as he improves.
+- Money: none in high school. In college and the pros, a staff budget for the two of them, from the level's coordinator pay range, tradition and reputation, apart from the players' money and yours. Unspent money doesn't carry over.
+- Contracts, in college and the pros: one to three years. Letting one go early, or hiring over him, costs a buyout each year he had left: 60 percent of his salary in college, all of it in the pros, the same shares a head coach is paid. It comes out of the staff budget, and goes away when you change schools. When a contract is up he signs for what a coach that good gets now, at least 5 percent more. Unsettled by week 1, the staff renews it if it fits, or he leaves. A school can always afford the lowest salary at its level, so a job can always be filled. A coach who leaves to be a head coach owes nothing.
 - Following you: each coordinator you left can be asked once, before week 1. About 45 percent, plus 6 a season together and more for a step up, and he has to fit the new budget.
 
 ### Calling the plays

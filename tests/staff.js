@@ -216,6 +216,53 @@ const nextWeek = g => g(`if (APP.screen === "game") APP.screen = "season"; finis
   let k = 0; while (g("S.phase") !== "final" && k++ < 400) { const ph = g("S.phase"); if (ph === "call" || ph === "los") break; g(ph === "drive" ? `act("drivego")` : ph === "fourth" ? `act("fourth", { v: "go" })` : ph === "close" ? `act("closeleave")` : ph === "result" ? `act("cont")` : ph === "halftime" ? `act("half")` : "autoStep()"); }
   ok(g("S.phase") === "final", "and the game it was in the middle of can be handed off");
 }
+// Contracts: buyouts, renewals, and jobs nobody settled
+["col", "pro"].forEach(lvl => {
+  const g = career(1200), rate = lvl === "col" ? .6 : 1;
+  const id = g(`Object.keys(${lvl === "col" ? "OTHER" : "THIRD"}.schools)[9]`);
+  g(`CAREER.next = { lvl: "${lvl}", id: "${id}", ctl: false, role: "" }; simCamp(); simSeason(); act("offseason"); CAREER.next = { lvl: "${lvl}", id: "${id}", ctl: false, role: "" }; SEASON.market.done = true; act("nextyear"); act("staff")`);
+  ok(["oc", "dc"].every(r => { const n = g(`myStaff().${r}.ct`); return typeof n === "number" && n >= 1 && n <= 3; }) && !/\b1 years/.test(g("vStaff()")), `${lvl}: contracts of one to three years`);
+  g(`Object.assign(myStaff().oc, { ct: 2 })`);
+  const pay = g("myStaff().oc.pay"), room = g("staffRoom(myStaff(), 'oc')");
+  ok(/costs \$[\d,]+ a year for 2 years/.test(g("vStaff()")), `${lvl}: the page gives the buyout before you act`);
+  g(`act("stafffire", { v: "oc" }); act("stafffire", { v: "oc" })`);
+  const owed = g("staffDead(myStaff())");
+  ok(Math.abs(owed - pay * rate) <= 2500 && g("staffRoom(myStaff(), 'oc')") === room - owed && /buyouts this year/.test(g("vStaff()")), `${lvl}: letting one go early costs ${rate * 100} percent of his salary a year (${owed} of ${pay})`);
+  ok(g("staffPool(myStaff(), 'oc').some(c => staffCan(myStaff(), 'oc', c))"), `${lvl}: and the job can still be filled`);
+  g(`(() => { const T = myStaff(), i = staffPool(T, "oc").findIndex(c => staffCan(T, "oc", c)); staffHire("oc", i); })()`);
+  // Years come off, and buyouts end
+  g(`(() => { const T = myStaff(); T.oc.ct = 1; T.dc.ct = 3; T.oc.born = T.dc.born = SEASON.year - 45; T.yr = null; staffYear(0); T.yr = null; })()`);
+  ok((!g("!!myStaff().oc") || g("staffUp(myStaff().oc)")) && g("myStaff().dead.length") === 1 && g("myStaff().dead[0].ct") === 1, `${lvl}: a year comes off every contract and buyout`);
+  // Renewing
+  g(`(() => { const T = myStaff(); ["oc", "dc"].forEach(r => { if (!T[r]) staffAutoHire(T, r); }); T.oc.ct = 0; T.dc.ct = 2; T.dead = []; T.dc.pay = staffRange(mySchool())[0]; Object.assign(T.oc, { call: 50, gm: 50, sct: 50, dev: 50, pay: staffRange(mySchool())[0] }); APP.screen = "staff"; })()`);
+  const was = g("myStaff().oc.pay");
+  ok(/data-a="staffrenew"/.test(g("vStaff()")) && /needs a new contract/.test(g("needsPanel()")), `${lvl}: a contract that's up asks for a new one`);
+  g(`act("staffrenew", { v: "oc" })`);
+  ok(g("myStaff().oc.ct") >= 1 && g("myStaff().oc.pay") >= was * 1.04, `${lvl}: renewed, with a raise`);
+  // Left alone
+  g(`Object.assign(myStaff().oc, { ct: 0 }); SEASON.phase = "regular"`);
+  ok(g("myStaff().oc.ct") >= 1 && /your staff renewed it/.test(g("myStaff().log.join(' ')")), `${lvl}: unsettled by week 1, the staff renews it`);
+  g(`(() => { SEASON.phase = "preseason"; const T = myStaff(); Object.assign(T.oc, { ct: 0, call: 92, gm: 92, sct: 92, dev: 92, last: "Toogood" }); T.dc.pay = staffBudget(mySchool()); T.log = []; SEASON.phase = "regular"; })()`);
+  ok(g("myStaff().oc.last") !== "Toogood" && /couldn't cover/.test(g("myStaff().log.join(' ')")), `${lvl}: or he leaves, when the budget can't cover him`);
+});
+// Calling your own plays: what each of his ratings still does
+{
+  const g = career(1300); regular(g);
+  const set = v => g(`Object.assign(myStaff().oc, { sct: ${v}, gm: ${v} }); Object.assign(myStaff().dc, { sct: 40 })`);
+  set(80); g(`CAREER.duty = newDuty(); while (!myGameIn(SEASON.week)) finishWeek(); SEASON.practice = null; holdPractice()`);
+  const P = J(g, "SEASON.practice"), want = Math.min(3, P.prep + 1);
+  ok(P.prep > 0 && P.prepD === want && P.prepO === P.prep, `a sharp offensive coordinator fills out the report on their defense only (${P.prep}, ${P.prepO}, ${P.prepD})`);
+  ok(P.prepD === P.prep || /filled out the report on their defense/.test(g("vScout()")), "and the report says who did it");
+  g("startMyGame()"); let p = J(g, "S.teams[myGameTeam()].prep");
+  ok(p.kd > p.ko && p.ko > 0, `with a bigger edge on their calls (${p.kd.toFixed(3)} against ${p.ko.toFixed(3)})`);
+  g("CAREER.coach.gm = 40; S.teams[myGameTeam()].coach.gm = 40");
+  ok(/percent to convert/.test(g("fourthDownNote(myGameTeam())")), "he gives fourth-down odds as a percentage");
+  set(40); g("S = null; SEASON.practice = null; holdPractice(); startMyGame(); S.teams[myGameTeam()].coach.gm = 40");
+  ok(g("SEASON.practice.prepD") === g("SEASON.practice.prep") && !/percent to convert/.test(g("fourthDownNote(myGameTeam())")), "and a weaker one does neither");
+  const learn = k => g(`(() => { const s = clone(mySchool()); s.coach = CAREER.coach; const T = myStaff(); Object.assign(T.oc, { sty: s.off === "air" ? "gnp" : "air", know: { [s.off]: ${k} } }); const ids = schemePlaysAt(s.off, schoolLvl(s)); ids.forEach(id => { s.mastery[id] = 20; }); installPlays(s, 4, [], null); return ids.reduce((t, id) => t + s.mastery[id], 0); })()`);
+  const hi = learn(1), lo = learn(.35);
+  ok(hi > lo, `one who knows your scheme teaches its plays faster (${hi.toFixed(1)} against ${lo.toFixed(1)})`);
+}
 // A coordinator has no staff of his own
 {
   const g = career(995);

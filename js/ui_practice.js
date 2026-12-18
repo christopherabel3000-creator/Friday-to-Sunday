@@ -156,6 +156,9 @@ const SCOUT_FROM = ["No film study this week. Give opponent prep some time for a
 const BUCKET_NAMES = { s: "Short yardage", m: "Medium yardage", l: "Long yardage" };
 function vScout() {
   const P = SEASON.practice, F = P.film, lvl = P.prep, opp = seasonSchool(P.opp), me = mySchool(), n = P.week;
+  // (a sharp coordinator fills out his half of it: staff.js)
+  const lvO = P.prepO != null ? P.prepO : lvl, lvD = P.prepD != null ? P.prepD : lvl, T = myStaff();
+  const helped = T ? [[lvD > lvl, T.oc, "defense"], [lvO > lvl, T.dc, "offense"]].filter(x => x[0] && x[1]).map(([, c, side]) => `${staffName(c)} filled out the report on their ${side}.`).join(" ") : "";
   const list = arr => `<ul class="hlist">${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
   const names = (calls, k) => andList(calls.slice(0, k).map(([id]) => playName(id)));
   // On offense and defense, by situation as the film allows
@@ -164,23 +167,25 @@ function vScout() {
     offLines.push(`They run on about ${pctText(F.run)} of their snaps. Favorite plays: ${names(F.offAll, 2)}.`);
     defLines.push(`They blitz on about ${pctText(F.blitz)} of their snaps. Favorite calls: ${names(F.defAll, 2)}.`);
   }
-  if (lvl >= 2) ["s", "m", "l"].forEach(b => {
-    const o = F.off[b], d = F.def[b], k = lvl >= 3 ? 3 : 2;
-    offLines.push(`${BUCKET_NAMES[b]}: run ${pctText(o.run)}. ${names(o.calls, k)}.${lvl >= 3 && o.pkgs.length ? ` Mostly ${OFF_PKGS[o.pkgs[0][0]].name}.` : ""}`);
-    defLines.push(`${BUCKET_NAMES[b]}: blitz ${pctText(d.blitz)}. ${names(d.calls, k)}.${lvl >= 3 && d.pkgs.length ? ` Mostly ${DEF_PKGS[d.pkgs[0][0]].name}.` : ""}`);
+  if (Math.max(lvO, lvD) >= 2) ["s", "m", "l"].forEach(b => {
+    const o = F.off[b], d = F.def[b];
+    if (lvO >= 2) offLines.push(`${BUCKET_NAMES[b]}: run ${pctText(o.run)}. ${names(o.calls, lvO >= 3 ? 3 : 2)}.${lvO >= 3 && o.pkgs.length ? ` Mostly ${OFF_PKGS[o.pkgs[0][0]].name}.` : ""}`);
+    if (lvD >= 2) defLines.push(`${BUCKET_NAMES[b]}: blitz ${pctText(d.blitz)}. ${names(d.calls, lvD >= 3 ? 3 : 2)}.${lvD >= 3 && d.pkgs.length ? ` Mostly ${DEF_PKGS[d.pkgs[0][0]].name}.` : ""}`);
   });
-  if (lvl >= 3 && audPref) defLines.push(`They disguise their look ${F.disg >= .3 ? "a lot" : F.disg >= .2 ? "sometimes" : "rarely"}.`);
+  if (lvD >= 3 && audPref) defLines.push(`They disguise their look ${F.disg >= .3 ? "a lot" : F.disg >= .2 ? "sometimes" : "rarely"}.`);
   // What beats their favorites (from the play-call table)
   // Only calls that clearly win the matchup (a 1 or better on the play-call table) are worth naming
   // (your playbook: the base plays and your schemes' own)
   const lv = schoolLvl(me), myOff = OFF_IDS.concat(schemePlaysAt(me.off, lv)), myDef = DEF_IDS.concat(schemeCallsAt(me.def, lv));
   const plan = [], orList = ids => ids.length > 1 ? `${ids.slice(0, -1).join(", ")} or ${ids[ids.length - 1]}` : ids[0];
-  if (lvl >= 2) {
+  if (lvO >= 2) {
     F.offAll.slice(0, 2).forEach(([id]) => {
       if (!M[id]) return;
       const v = Math.min(...myDef.map(d => M[id][d])), best = myDef.filter(d => M[id][d] === v).slice(0, 3).map(playName);
       if (v <= -1) plan.push(`Against ${playName(id)}: ${orList(best)}.`);
     });
+  }
+  if (lvD >= 2) {
     F.defAll.slice(0, 2).forEach(([id]) => {
       const v = Math.max(...myOff.map(o => M[o][id])), best = myOff.filter(o => M[o][id] === v).slice(0, 3).map(playName);
       plan.push(v >= 1 ? `Against ${playName(id)}: ${orList(best)}.` : `${playName(id)} has no clear weak spot. Call what your team runs best.`);
@@ -202,7 +207,7 @@ function vScout() {
     <div class="masthead" style="--team:${opp.color}">
       <p class="eyebrow">${weekName(n)} · Scouting report</p>
       <h2 data-focus tabindex="-1">${esc(nameOf(opp.id))}</h2>
-      <p class="muted">Coach ${esc(coachName(opp.coach))}: ${esc(schemeText(opp))}. ${talentText(schoolRating(opp))} ${SCOUT_FROM[lvl]}</p>
+      <p class="muted">Coach ${esc(coachName(opp.coach))}: ${esc(schemeText(opp))}. ${talentText(schoolRating(opp))} ${SCOUT_FROM[lvl]}${helped ? ` ${esc(helped)}` : ""}</p>
     </div>
     <section class="panel"><h3>Their schemes</h3><p>${esc(oppSchemes(opp))}</p></section>
     ${lvl ? `<section class="panel"><h3>Their offense</h3>${list(offLines)}</section><section class="panel"><h3>Their defense</h3>${list(defLines)}</section>` : ""}

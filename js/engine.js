@@ -316,7 +316,7 @@ function gameTeam(s, cpu, styles, role) {
     off: resolveStyle(styles.off || s.off, OFF_STYLE_IDS), def: resolveStyle(styles.def || s.def, DEF_STYLE_IDS),
     coach: clone(s.coach), cp: coachParams(s.coach), players: clone(s.players), depth: clone(s.depth), dver: 0,
     mastery: s.mastery ? clone(s.mastery) : null, score: 0, st: newTeamStats(), injk: typeof eqInj === "function" ? eqInj(s) : 1,
-    hand: !cpu && s.hand ? s.hand : null, scp: cpu ? null : s.scp || null, snm: cpu ? null : s.snm || null };
+    hand: !cpu && s.hand ? s.hand : null, scp: cpu ? null : s.scp || null, snm: cpu ? null : s.snm || null, sgm: cpu ? 0 : s.sgm || 0 };
 }
 // cfg: { level, cpu: [home, away], role: [home, away] ("oc" or "dc" for a coordinator's team), styles: [home, away], rot: [home, away], depth: [home, away], aud,
 // title, neutral, fresh: [home, away] }. schools[0] is the home team. depth: a depth chart for this

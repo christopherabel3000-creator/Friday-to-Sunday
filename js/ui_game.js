@@ -80,7 +80,8 @@ function onFieldLine(t, pk) {
 // a percentage; below that, a rough idea.
 function fourthDownNote(t) {
   const c = S.teams[t].coach || {}, gm = c.gm || 42, p = convertOdds(t);
-  if (gm >= 45) return `Going for it: about ${Math.round(p * 100)} percent to convert from here, by your staff's numbers.`;
+  // (or your offensive coordinator's, if he's good at this: staff.js)
+  if (gm >= 45 || (S.teams[t].sgm || 0) >= STAFF_ODDS) return `Going for it: about ${Math.round(p * 100)} percent to convert from here, by your staff's numbers.`;
   return `Going for it: ${p >= .6 ? "likely to convert" : p >= .45 ? "about even" : p >= .3 ? "a tough ask" : "a long shot"}, by your staff's read.`;
 }
 // How well your team knows a play, on its card: " · learning 45"

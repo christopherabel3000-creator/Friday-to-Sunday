@@ -156,7 +156,8 @@ function needsPanel() {
   // Preseason camp is the last chance to hire a coordinator, or bring one from your last job (staff.js)
   if (staffOpen()) {
     const T = myStaff(), open = STAFF_ROLES.filter(r => !T[r]).map(r => COORD_ROLES[r].toLowerCase()), ask = STAFF_ROLES.filter(r => T.prev && T.prev[r] && !T.prev.said[r]).map(r => staffName(T.prev[r]));
-    if (open.length || ask.length) items.push([`${open.length ? `You have no ${open.join(" or ")}. ` : ""}${ask.length ? `You can ask ${andList(ask)} to follow you from your last job.` : ""}`.trim(), `<button class="btn ghost" data-a="staff" data-k="need">Your coordinators</button>`]);
+    const up = STAFF_ROLES.filter(r => staffUp(T[r])).map(r => staffName(T[r]));
+    if (open.length || ask.length || up.length) items.push([`${up.length ? `${andList(up)} ${up.length > 1 ? "need new contracts" : "needs a new contract"}. ` : ""}${open.length ? `You have no ${open.join(" or ")}. ` : ""}${ask.length ? `You can ask ${andList(ask)} to follow you from your last job.` : ""}`.trim(), `<button class="btn ghost" data-a="staff" data-k="need">Your coordinators</button>`]);
   }
   const xp = CAREER.xp || 0;
   if (xp >= 150) items.push([`${xp} XP to spend on your coach.`, `<button class="btn ghost" data-a="tab" data-v="career" data-k="xp">Your coach</button>`]);
