@@ -8,7 +8,8 @@ function scripts() {
 }
 function load(opts) {
   opts = opts || {};
-  const store = new Map();
+  // (the What's new screen after an update has its own tests: whatsnew_dom.js)
+  const store = new Map([["friday-to-sunday-seen", "999"]]);
   const sb = Object.assign({ console, setTimeout, clearTimeout, Math, JSON,
     localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) } }, opts.globals || {});
   vm.createContext(sb);

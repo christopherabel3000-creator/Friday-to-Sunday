@@ -119,6 +119,21 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.9: What's New (4,000 characters)
+
+Coordinators you hire, new ways to sim, and more choice in how you run a game.
+- Your own coordinators. Every head coach now has an offensive and a defensive coordinator with a name, a scheme and ratings for play-calling, game management, scouting and development. Hire and fire them on the Building tab, from the end of the job market until week 1.
+- Be a CEO head coach. Hand the offense, the defense or both to your coordinators and take them back any time. Real fourth-down decisions still come to you, and a close game late asks if you want the plays. Or let your staff run the whole game. Look for Who calls the plays.
+- Coordinators help even when you call your own plays: their players grow faster, your scouting reports get better, and your team learns your scheme sooner.
+- They improve with experience, and other programs notice. Good ones leave to be head coaches or get offers from bigger schools. In college, match the offer inside your staff budget, and a winning school will go over it to keep one. In the pros the team always pays, but the best coordinators want a good roster.
+- Contracts and buyouts for college coordinators, and you can ask yours to follow you to a new job.
+- Sim ahead: sim one possession, the quarter or the half, hear what happened on each drive, and pick the game back up.
+- Faster play-calling: turn off Audibles and disguises, at the bottom of the call sheet, and each play runs as soon as both calls are in.
+- Simmed plays now earn XP like the ones you call.
+- The job market: Head coach and Coordinator choices are always there, every coordinator job that would have you is listed, and pro coaches can step down to high school jobs too.
+- Fixed: moving down to a high school in a different class could leave a season with no games. A save stuck at the start of one is put right when you open it.
+- After an update, the game opens on what's new, once.
+
 ## Version 1.8.1: What's New (4,000 characters)
 
 Fixes from player reports.

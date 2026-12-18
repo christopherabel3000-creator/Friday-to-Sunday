@@ -24,6 +24,8 @@ for b in get("/v1/builds", {"filter[app]": app_id, "sort": "-uploadedDate", "lim
     s = get(f"/v1/builds/{b['id']}/betaAppReviewSubmission").get("data") or {}
     print(f"Build {b['attributes']['version']}: processing {b['attributes']['processingState']}, expired {b['attributes'].get('expired')}, "
           f"external {d.get('externalBuildState')}, internal {d.get('internalBuildState')}, beta review {(s.get('attributes') or {}).get('betaReviewState')}")
+for v in get(f"/v1/apps/{app_id}/appStoreVersions", {"filter[platform]": "IOS", "limit": 5}).get("data", []):
+    print(f"App Store version {v['attributes']['versionString']}: {v['attributes'].get('appStoreState') or v['attributes'].get('appVersionState')}")
 for g in get(f"/v1/apps/{app_id}/betaGroups", {"limit": 50}).get("data", []):
     a = g["attributes"]
     if a.get("isInternalGroup"):

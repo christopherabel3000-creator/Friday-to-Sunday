@@ -651,7 +651,7 @@ const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
-  careers: vCareers, worlds: vWorlds, changelog: vChangelog, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus, tips: vTips, staff: vStaff, duties: vDuties };
+  careers: vCareers, worlds: vWorlds, changelog: vChangelog, whatsnew: vWhatsNew, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus, tips: vTips, staff: vStaff, duties: vDuties };
 // Standings, the top 25, the playoff picture and the bracket (APP.subBack: where they were opened from)
 const SUB_SCREENS = ["standings", "top25", "picture", "bracket", "polls", "awards"];
 // The program's screens: the head coach's, so a coordinator never lands on one
@@ -668,6 +668,7 @@ function render() {
   if (typeof document === "undefined") return;
   const app = document.getElementById("app");
   const view = currentView();
+  if (newsFrom != null && APP.screen !== "whatsnew") { seenNews(); save(); }
   // The tab bar (Milestone 12, ui_tabs.js): which tab this screen is in, before it draws
   noteTab();
   const on = !Sound.muted();
@@ -1098,6 +1099,8 @@ function act(a, ds) {
 
 // The screens that make sense to come back to after closing the page
 function startScreen() {
+  // (closed on the What's new screen: it opens again if it's still unread, with the same place to go on to)
+  if (APP.screen === "whatsnew") APP.screen = APP.newsBack && APP.newsBack !== "whatsnew" ? APP.newsBack : "home";
   const sc = APP.screen, season = !!(SEASON && SEASON.myId);
   if (sc === "game") return S && S.teams ? sc : "home";
   if (sc === "roster" || sc === "player" || sc === "depth") return APP.view && (APP.view.ctx !== "season" || SEASON) && (APP.view.ctx !== "game" || (S && S.teams)) ? sc : "home";
@@ -1169,6 +1172,8 @@ function startNow() {
   if (APP.screen === "saves") openSaves();
   if (SEASON && isMyGame() && S.phase === "final") recordMyGame();
   recordCareerSeason();
+  // After an update, what's new comes first (ui_legacy.js)
+  const news = newsAtStart(!!saved);
   checkStorage();
   // A screen that can't draw from this save doesn't lock the game: it opens on the season (or the
   // main menu) instead, and only a save that can't open anywhere shows the error
@@ -1177,6 +1182,8 @@ function startNow() {
     APP.view = null; APP.screen = SEASON && SEASON.myId ? seasonScreen() : "home";
     try { render(); } catch (e2) { APP.screen = "home"; render(); }
   }
+  // (a screen reader starts at its heading, not at the buttons above it)
+  if (news && typeof document !== "undefined") { const h = document.querySelector("#app [data-focus]"); if (h) h.focus(); }
   // The page started: later errors aren't a mix of old and new files (index.html), and the fresh-load
   // mark comes off the address
   if (typeof window !== "undefined" && window.FTS_BOOT) { window.FTS_BOOT.ok = true; try { if (/[?&]fresh=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* fine */ } }

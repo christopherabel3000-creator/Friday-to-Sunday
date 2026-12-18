@@ -128,8 +128,47 @@ function vChangelog() {
       <h2 data-focus tabindex="-1">What's new</h2>
       <p class="muted">What each App Store update added, newest first.</p>
     </div>
-    ${CHANGELOG.map(r => `<section class="panel"><h3>Version ${esc(r.v)}</h3>${r.intro ? `<p>${esc(r.intro)}</p>` : ""}${r.items.length ? `<ul class="hlist">${r.items.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</section>`).join("")}
+    ${CHANGELOG.map(versionPanel).join("")}
     <button class="btn ghost" data-a="back">Back</button>`;
+}
+
+// After an update, the game opens on what's new in it, once, then goes on to where you were. NEWS_KEY is
+// the last version this device has shown (and APP.seenV, with the save, in case the device's storage was
+// cleared). Somebody opening the game for the first time has nothing to catch up on.
+const NEWS_KEY = "friday-to-sunday-seen";
+const newerVer = (a, b) => { const x = String(a).split("."), y = String(b).split("."); for (let i = 0; i < 4; i++) { const d = (+x[i] || 0) - (+y[i] || 0); if (d) return d > 0; } return false; };
+let newsFrom = null; // the version you had, while the screen is open ("" when it isn't known)
+function seenNews() {
+  newsFrom = null;
+  if (APP) APP.seenV = CHANGELOG[0].v;
+  try { localStorage.setItem(NEWS_KEY, CHANGELOG[0].v); } catch (e) { /* the save has it */ }
+}
+// Called as the game starts, with whether there was a save to come back to
+function newsAtStart(hadSave) {
+  let seen = "";
+  try { seen = localStorage.getItem(NEWS_KEY) || ""; } catch (e) { /* the save has it */ }
+  if (APP.seenV && (!seen || newerVer(APP.seenV, seen))) seen = APP.seenV;
+  if (!hadSave || (seen && !newerVer(CHANGELOG[0].v, seen))) { seenNews(); return false; }
+  newsFrom = seen;
+  APP.newsBack = APP.screen; APP.screen = "whatsnew";
+  return true;
+}
+// Every version since the one you had (just the newest, when that isn't known)
+const unseenNews = () => newsFrom ? CHANGELOG.filter(r => newerVer(r.v, newsFrom)) : CHANGELOG.slice(0, 1);
+const versionPanel = r => `<section class="panel"><h3>Version ${esc(r.v)}</h3>${r.intro ? `<p>${esc(r.intro)}</p>` : ""}${r.items.length ? `<ul class="hlist">${r.items.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</section>`;
+// Where the game would have opened
+const newsBack = () => SCREENS[APP.newsBack] || APP.newsBack === "game" ? APP.newsBack : "home";
+function vWhatsNew() {
+  return `
+    <div class="masthead">
+      <p class="eyebrow">Friday to Sunday was updated</p>
+      <h2 data-focus tabindex="-1">What's new in version ${esc(CHANGELOG[0].v)}</h2>
+      <p class="muted">You'll see this once. It stays on the main menu, under What's new.</p>
+    </div>
+    <button class="btn ghost" data-a="newsdone">Skip to the game</button>
+    ${unseenNews().map(versionPanel).join("")}
+    <button class="btn" data-a="newsdone">Continue to the game</button>
+    <button class="btn ghost" data-a="changelog">Earlier updates</button>`;
 }
 
 /* ---------- The coaches page ---------- */
@@ -272,7 +311,8 @@ function legacyAct(a, ds) {
     case "pacf": APP.pa.cf = ds.v; focusNext = { id: "pahead" }; return true;
     case "padv": APP.pa.dv = ds.v; focusNext = { id: "pahead" }; return true;
     case "takeany": if (startAt(ds.v)) { APP.pa = null; APP.screen = "season"; scrollTop(); } return true;
-    case "changelog": if (APP.screen !== "changelog") APP.clBack = APP.screen; APP.screen = "changelog"; scrollTop(); return true;
+    case "newsdone": if (APP.screen === "whatsnew") { APP.screen = newsBack(); scrollTop(); } return true;
+    case "changelog": if (APP.screen !== "changelog") APP.clBack = APP.screen === "whatsnew" ? newsBack() : APP.screen; APP.screen = "changelog"; scrollTop(); return true;
     case "careers": case "worlds": if (!["careers", "worlds"].includes(APP.screen)) APP.lgBack = APP.screen; readSlots(); if (!worldsRead) readWorlds(); APP.screen = "careers"; APP.lgw = null; lgMsg = ""; worldShown = null; prepWorldCodes(); scrollTop(); return true;
     case "lgwsel": if (worldById(ds.v)) { APP.lgw = ds.v; worldShown = null; focusNext = { id: "lgwhead" }; } return true;
     case "lgnewin": {

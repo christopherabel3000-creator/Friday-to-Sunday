@@ -26,7 +26,7 @@ function tabsOn() {
   if (typeof helpOpen !== "undefined" && helpOpen) return false;
   if (!APP || !CAREER || CAREER.wait || !SEASON || !SEASON.myId || SEASON.phase === "pick" || !SEASON.schools[SEASON.myId]) return false;
   const sc = APP.screen;
-  if (["game", "simming", "newcoach", "pick", "pickany", "turning", "exhibition", "god", "godres"].includes(sc)) return false;
+  if (["game", "simming", "newcoach", "pick", "pickany", "turning", "exhibition", "god", "godres", "whatsnew"].includes(sc)) return false;
   if (["roster", "player", "depth"].includes(sc) && viewCtx() !== "season") return false;
   if (sc === "duties" && dutyLive()) return false;
   return true;

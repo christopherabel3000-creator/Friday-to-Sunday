@@ -1514,6 +1514,10 @@ His decisions: named coordinators you hire and fire; only real fourth-down decis
 
 As built: `staff.js` has the staff, hiring and duties (`CAREER.staff`, `CAREER.duty`), `ui_staff.js` the screens, and engine.js the stops (`staffStop`, `fourthStop`, `clockStop`) and `settleDuty`, which moves a game along when the duties change under it. A game's own copy of the duties is `S.teams[me].hand`.
 
+## What's new after an update
+
+Built December 18, 2026, at Christopher's request: the first time the game opens after an update, it opens on the new version's notes (every version since the one the device last showed), with a button at each end to go on to where the player was. It shows once per version, on the web and in the app. Somebody new to the game doesn't see it. The notes are the App Store's, from appstore/listing.md.
+
 ## The world
 
 - A fictional state with six classes, from 1A (the smallest schools) to 6A (the largest). Bigger schools have more students to draw players from. All six arrive in Milestone 3a.
