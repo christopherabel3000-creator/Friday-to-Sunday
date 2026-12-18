@@ -177,7 +177,7 @@ const text = html => html.replace(/<[^>]*>/g, " ").replace(/&#39;/g, "'").replac
   const html = g("vMarket()");
   ok(/data-a="jobrole" data-v="co"/.test(html) && /(Offensive|Defensive) coordinator, /.test(text(html)) && /Coach \w+ \w+, age \d+: Offense \d+/.test(text(html)), "the market has a Role filter, and each coordinator job names its head coach and his ratings");
   g(`act("jobrole", { v: "co" })`);
-  ok(g("sortedJobs().length") === co.length && g("sortedJobs().every(jobRole)"), "the filter lists the coordinator jobs alone");
+  ok(g("sortedJobs().length") === co.length + g("coordStepDowns().length") && g("sortedJobs().every(jobRole)"), "the filter lists the coordinator jobs alone, the steps down too");
   g(`act("jobrole", { v: "all" })`);
   const jid = g(`marketJobs().filter(j => jobRole(j) === "oc").sort((a, b) => classIndex(jobSchool(b).cls) - classIndex(jobSchool(a).cls))[0]`), sid = jid.split("~")[0];
   const hc = g(`coachName(jobSchool(${JSON.stringify(jid)}).coach)`), hisDef = g(`jobSchool(${JSON.stringify(jid)}).def`);

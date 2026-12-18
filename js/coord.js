@@ -69,7 +69,7 @@ function coordStepUp(s) {
 }
 function coordInterest(s) {
   const b = coordBar(s);
-  if (!b || !coordStepUp(s)) return "";
+  if (!b) return "";
   const d = b[0] - b[1];
   return d >= 10 ? "high" : d >= 0 ? "medium" : d >= -8 ? "low" : "";
 }
@@ -84,14 +84,30 @@ function interestInJob(jid) {
 const sureThing = jid => { const R = SEASON.review; return !!R && (R.follow === jid || (R.promo && jid === SEASON.myId)); };
 // The head coaching jobs in your market
 const hcJobs = () => marketJobs().filter(id => !jobRole(id));
-// The coordinator jobs you can pursue, in every world
+// The coordinator jobs that would have you, in every world
+function coordOpen() {
+  const M = SEASON.market, R = SEASON.review;
+  if (!CAREER || !M || !R) return [];
+  return [SEASON, OTHER, THIRD].flatMap(W => coordOpenings(W)).filter(jid => !M.tried[jid] && !!coordInterest(jobSchool(jid)));
+}
+// The ones that are a step up, which the market lists beside the head coaching jobs
 function coordJobs() {
   const M = SEASON.market, R = SEASON.review;
   if (!CAREER || !M || !R) return [];
-  const out = [SEASON, OTHER, THIRD].flatMap(W => coordOpenings(W)).filter(jid => !M.tried[jid] && !!coordInterest(jobSchool(jid)));
+  const out = coordOpen().filter(jid => coordStepUp(jobSchool(jid)));
   if (R.follow && !M.tried[R.follow] && !out.includes(R.follow)) out.unshift(R.follow);
   return out;
 }
+
+// The ones that would be a step down. The market lists them only when you pick Coordinator, and nothing
+// but your own choice ever takes one.
+function coordStepDowns() {
+  const R = SEASON.review;
+  return coordOpen().filter(jid => !coordStepUp(jobSchool(jid)) && !(R && R.follow === jid));
+}
+const isStepDown = jid => !!jobRole(jid) && !sureThing(jid) && !coordStepUp(jobSchool(jid));
+// Every job you can pursue, the steps down included
+const canPursueJob = jid => marketJobs().includes(jid) || coordStepDowns().includes(jid);
 
 /* ---------- Pay ---------- */
 // A high school coordinator's stipend is 40 percent of the head coach's. College and pro

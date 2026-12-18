@@ -381,7 +381,7 @@ function checkFallback() {
 // Pursue a job: "offer", "no", or "" (not a job you can pursue right now)
 function pursueJob(id) {
   const M = SEASON.market;
-  if (!M || M.done || M.offer || !marketJobs().includes(id)) return "";
+  if (!M || M.done || M.offer || !canPursueJob(id)) return "";
   const roll = seededRandom(hashSeed(`${SEASON.seed}:${id}:offer`))();
   if (sureThing(id) || roll < INTEREST_ODDS[interestInJob(id)]) { M.offer = id; M.ctl = !jobRole(id) && isPro(jobSchool(id).cls) ? offerHasControl(id) : false; return "offer"; }
   M.tried[id] = "no";

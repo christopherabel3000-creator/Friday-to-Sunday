@@ -66,7 +66,7 @@ const career = (p, lv, stop) => p.ev(`newCareer("Al", "Fox", "qb", "bal", "bal")
     ev(`hcJobs().forEach(id => { SEASON.market.tried[id] = "no"; }); render()`);
     const left = ev("marketJobs().length");
     ok(ev("sortedJobs().length") === 0 && btn("jobrole", "hc") && btn("jobrole", "hc").getAttribute("aria-pressed") === "true" && btn("jobrole", "all"), "with the last head coaching job gone, the Role buttons stay");
-    ok(said().includes(`hiding all ${left} jobs`) && btn("joball"), "the market says how many jobs are hidden, with a way to show them");
+    ok(said().includes(`No school wants you as its head coach right now. ${left} coordinator jobs are interested in you.`) && btn("joball"), "the market says which jobs are left, with a way to show them");
     tap("joball");
     ok(ev("sortedJobs().length") === left && d.querySelectorAll('#app [data-a="pursue"]').length === left && !btn("joball"), "Show all jobs lists every one");
     ok(d.activeElement && d.activeElement !== d.body, "and focus stays on the page");
@@ -74,7 +74,7 @@ const career = (p, lv, stop) => p.ev(`newCareer("Al", "Fox", "qb", "bal", "bal")
     if (gone) { ev(`APP.jobCls = "${gone}"; render()`); ok(btn("jobcls", gone) && btn("jobcls", gone).getAttribute("aria-pressed") === "true" && btn("joball"), "a class with no jobs left keeps its button while it's chosen"); tap("jobcls", "all"); ok(ev("sortedJobs().length") === left, "and All brings the rest back"); }
     // One job left, and a filter hiding it
     ev(`marketJobs().slice(1).forEach(id => { SEASON.market.tried[id] = "no"; }); APP.jobRole = "hc"; render()`);
-    ok(/hiding the only job/.test(said()) && btn("jobrole", "all") && btn("joball"), "one hidden job can be found too");
+    ok(/1 coordinator job is interested in you/.test(said()) && btn("jobrole", "all") && btn("joball"), "one hidden job can be found too");
     ok(!p.errors.length, `the market: no script errors (${p.errors.slice(0, 2).join(" | ")})`);
     p.dom.window.close();
   }

@@ -72,10 +72,12 @@ function jobText(id) {
   const pay = col ? `Salary about ${moneyText(colSalary(s, inCollege() ? CAREER.crep || 0 : startCrep(CAREER.rep)))} a year, for ${plural(COL_YEARS[s.cls], "year")}.` : `Enrollment ${numText(s.enroll)}. Stipend ${moneyText(stipendOf(s))}.`;
   return `${lastSeasonText(id)} ${talentText(s.rating)} ${capFirst(tradWord(s.trad))} (tradition ${Math.round(s.trad)}). ${pay} ${capFirst(patienceWord(s.trad))}. ${whyOpen(id)} ${col ? `${boostText(boostersOf(s))} ${facLine(s)}` : jobMoneyText(s)}`.replace(/\s+/g, " ").trim();
 }
+// The jobs your Role choice looks at: Coordinator adds the ones that would be a step down
+const jobPool = () => marketJobs().concat(APP.jobRole === "co" ? coordStepDowns() : []);
 function sortedJobs() {
   const by = APP.jobSort || "interest", cls = APP.jobCls || "all", talent = s => s.rating.off + s.rating.def;
   const role = APP.jobRole || "all";
-  const list = marketJobs().filter(id => (cls === "all" || jobSchool(id).cls === cls) && (role === "all" || (role === "co") === !!jobRole(id)));
+  const list = jobPool().filter(id => (cls === "all" || jobSchool(id).cls === cls) && (role === "all" || (role === "co") === !!jobRole(id)));
   const S2 = id => jobSchool(id);
   return list.sort((a, b) => {
     const x = S2(a), y = S2(b);
@@ -97,16 +99,29 @@ function offerPanel() {
     </section>`;
 }
 function vMarket() {
-  const R = yearEndReview(), M = SEASON.market, me = mySchool(), jobs = sortedJobs(), all = marketJobs();
+  const R = yearEndReview(), M = SEASON.market, me = mySchool(), jobs = sortedJobs(), all = marketJobs(), pool = jobPool(), downs = coordStepDowns().length;
   const proNote = proMarketNote();
   const sort = APP.jobSort || "interest", cls = APP.jobCls || "all", role = APP.jobRole || "all", on = jobFiltered();
   // (a choice that's on always has its buttons, even when the last job it fits is gone)
-  const classes = CLASSES.concat(COL_CLASSES, ["PRO"]).filter(c => c === cls || all.some(id => jobSchool(id).cls === c));
-  const bothRoles = all.some(jobRole) && all.some(id => !jobRole(id));
+  const classes = CLASSES.concat(COL_CLASSES, ["PRO"]).filter(c => c === cls || pool.some(id => jobSchool(id).cls === c));
+  // What the list says when it's empty
+  const inRole = pool.filter(id => role === "all" || (role === "co") === !!jobRole(id)).length, others = all.length - (role === "co" ? all.filter(jobRole).length : inRole);
+  const showAll = all.length ? `<button class="btn" data-a="joball">Show all jobs</button>` : "";
+  const emptyHtml = () => {
+    let t;
+    if (inRole) t = `Your Class choice is hiding ${inRole === 1 ? "the only job" : `all ${inRole} jobs`}${role === "co" ? " as a coordinator" : role === "hc" ? " as a head coach" : ""} open to you.`;
+    else if (role === "co") t = `No coordinator job is open to you right now. ${Object.keys(M.tried).some(jobRole) ? "You've already asked every school that would have you as one." : "The schools that need a coordinator want a bigger reputation than yours."}`;
+    else if (role === "hc" && all.length) t = "No school wants you as its head coach right now.";
+    else t = M.offer ? "No other schools are interested right now." : "No other schools are interested in you right now.";
+    if (!inRole && role !== "all" && others > 0) t += ` ${plural(others, role === "co" ? "head coaching job" : "coordinator job")} ${others === 1 ? "is" : "are"} interested in you.`;
+    return `<section class="panel"><p>${esc(t)}</p>${on ? showAll : ""}</section>`;
+  };
+  const downNote = !downs || role === "hc" ? "" : role === "co" ? "Jobs marked as a step down would have you, but they're lower than the job you have now."
+    : `${all.some(jobRole) ? "" : "No coordinator job would be a step up for you. "}${plural(downs, all.some(jobRole) ? "more coordinator job" : "coordinator job")} would have you as a step down: pick Coordinator to see ${downs === 1 ? "it" : "them"}.`;
   const card = id => {
     const s = jobSchool(id);
     return `<section class="panel teamcard" style="--team:${s.color}">
-      <p class="eyebrow">${esc(jobPlace(id))} · ${interestInJob(id)} interest</p>
+      <p class="eyebrow">${esc(jobPlace(id))} · ${interestInJob(id)} interest${isStepDown(id) ? " · a step down" : ""}</p>
       <h3>${esc(jobTitle(id))}${!jobRole(id) && all.some(jobRole) ? ", head coach" : ""}</h3>
       <p class="muted">${esc(jobText(id))}</p>
       ${M.offer ? "" : `<div class="choices"><button class="btn" data-a="pursue" data-v="${id}">Pursue the ${esc(s.mascot)} job</button><button class="btn ghost" data-a="joblook" data-v="${id}">A closer look</button></div>`}
@@ -122,8 +137,8 @@ function vMarket() {
     ${marketMsg ? `<p class="panel" id="mktmsg" tabindex="-1">${esc(marketMsg)}</p>` : ""}
     ${proNote ? `<p class="panel">${esc(proNote)}</p>` : ""}
     ${M.offer ? offerPanel() : ""}
-    ${all.length > 1 || (all.length && on) ? `<section class="panel">${seg("jobsort", JOB_SORTS, sort, "Sort by")}${classes.length > 1 || cls !== "all" ? seg("jobcls", [["all", "All"]].concat(classes.map(c => [c, c === "PRO" ? "Pros" : c])), cls, "Class") : ""}${bothRoles || role !== "all" ? seg("jobrole", JOB_ROLES, role, "Role") : ""}</section>` : ""}
-    ${jobs.length ? jobs.map(card).join("") : all.length ? `<section class="panel"><p>${esc(`Your Class and Role choices are hiding ${all.length === 1 ? "the only job" : `all ${all.length} jobs`} interested in you.`)}</p><button class="btn" data-a="joball">Show all jobs</button></section>` : `<section class="panel"><p>${esc(M.offer ? "No other schools are interested right now." : "No other schools are interested in you right now.")}</p></section>`}
+    <section class="panel">${pool.length > 1 ? seg("jobsort", JOB_SORTS, sort, "Sort by") : ""}${classes.length > 1 || cls !== "all" ? seg("jobcls", [["all", "All"]].concat(classes.map(c => [c, c === "PRO" ? "Pros" : c])), cls, "Class") : ""}${seg("jobrole", JOB_ROLES, role, "Role")}${downNote ? `<p class="muted">${esc(downNote)}</p>` : ""}</section>
+    ${jobs.length ? jobs.map(card).join("") : emptyHtml()}
     ${R.fired || M.offer ? "" : `<button class="btn${jobs.length ? " ghost" : ""}" data-a="stay">Stay at ${esc(jobName(me.id))}${coordRole() ? ` as ${COORD_ROLES[coordRole()].toLowerCase()}` : ""}</button>`}
     <button class="btn ghost" data-a="coach">Your coach</button>`;
 }
@@ -132,7 +147,7 @@ function vMarket() {
 // Next season's roster (the players coming back), what the last coach ran and how much of your
 // playbook the team knows, and how its returning starters compare with the class
 function vJobLook() {
-  const jid = APP.jobLook, id = jobSid(jid), M = SEASON.market, canPursue0 = !M.done && !M.offer && marketJobs().includes(jid), isOffer0 = M.offer === jid, interest0 = marketJobs().includes(jid) ? interestInJob(jid) : "";
+  const jid = APP.jobLook, id = jobSid(jid), M = SEASON.market, canPursue0 = !M.done && !M.offer && canPursueJob(jid), isOffer0 = M.offer === jid, interest0 = canPursueJob(jid) ? interestInJob(jid) : "";
   // (a coordinator job's words are worked out in your own world, before stepping into the job's)
   const co = jobRole(jid) ? { jid, title: jobTitle(jid), text: coordJobText(jid), side: COORD_SIDE[jobRole(jid)] } : null;
   if (co && isPro(jobSchool(jid).cls)) return coordProLook(jid, canPursue0, isOffer0, interest0);
@@ -177,14 +192,14 @@ function jobsAct(a, ds) {
     case "jobrole": if (JOB_ROLES.some(x => x[0] === ds.v)) { APP.jobRole = ds.v; announce(`${JOB_ROLES.find(x => x[0] === ds.v)[1]}: ${plural(sortedJobs().length, "job")}.`); } return true;
     case "jobsort": if (JOB_SORTS.some(x => x[0] === ds.v)) { APP.jobSort = ds.v; announce(`Sorted by ${JOB_SORTS.find(x => x[0] === ds.v)[1].toLowerCase()}.`); } return true;
     case "jobcls": if (ds.v === "all" || ds.v === "PRO" || CLASSES.includes(ds.v) || COL_CLASSES.includes(ds.v)) { APP.jobCls = ds.v; announce(ds.v === "all" ? `Every class: ${plural(sortedJobs().length, "job")}.` : ds.v === "PRO" ? `Pros: ${plural(sortedJobs().length, "job")}.` : `Class ${ds.v}: ${plural(sortedJobs().length, "job")}.`); } return true;
-    case "joblook": if (open && marketJobs().includes(ds.v) || (M && M.offer === ds.v)) { APP.jobLook = ds.v; APP.screen = "joblook"; scrollTop(); } return true;
+    case "joblook": if (open && canPursueJob(ds.v) || (M && M.offer === ds.v)) { APP.jobLook = ds.v; APP.screen = "joblook"; scrollTop(); } return true;
     case "pursue": {
       if (!open) return true;
       const r = pursueJob(ds.v);
       if (!r) return true;
       APP.screen = "market"; scrollTop();
       if (r === "offer") { marketMsg = ""; focusNext = { id: "offer" }; }
-      else { marketMsg = `The ${jobName(ds.v)} said no${jobRole(ds.v) ? ` to you as ${COORD_ROLES[jobRole(ds.v)].toLowerCase()}` : ""}. ${SEASON.market.offer ? "But one school will take you." : marketJobs().length ? `${plural(marketJobs().length, "school is", "schools are")} still interested.` : "No other schools are interested right now."}`; focusNext = { id: "mktmsg" }; }
+      else { marketMsg = `The ${jobName(ds.v)} said no${jobRole(ds.v) ? ` to you as ${COORD_ROLES[jobRole(ds.v)].toLowerCase()}` : ""}. ${SEASON.market.offer ? "But one school will take you." : jobPool().length ? `${plural(jobPool().length, "school is", "schools are")} still interested.` : "No other schools are interested right now."}`; focusNext = { id: "mktmsg" }; }
       return true;
     }
     case "accept": {
