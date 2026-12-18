@@ -1461,6 +1461,15 @@ Built December 18, 2026. Christopher's request, after Gridiron Duel's setting: s
 - Spotting disguises (Scouting 60 and up, the Disguise detector) has nothing to do while it's off. How to play says so.
 - Games between two computer teams always use audibles and disguises.
 
+## Sim ahead
+
+Built December 18, 2026, at Christopher's request.
+
+- "Sim ahead", at the bottom of the Game tab beside Sim to the end, opens the choices: this possession, the quarter, or the half. The second and fourth quarters end with their halves, so there they're one button (Sim to halftime, Sim to the end of regulation). In overtime it's a possession at a time.
+- Your coach calls the plays, as in any sim, and everything else a head coach decides. Then the game stops at your next decision, with one line for each possession and the score, the way a coordinator hears the drives he doesn't call. Simming to halftime stops on the halftime report.
+- A possession runs until the other team has the ball or somebody scores, with the try and the kickoff, or until the half or regulation ends. It works on defense too.
+- Simmed snaps earn XP like any others.
+
 ## The world
 
 - A fictional state with six classes, from 1A (the smallest schools) to 6A (the largest). Bigger schools have more students to draw players from. All six arrive in Milestone 3a.

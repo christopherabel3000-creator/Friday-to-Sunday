@@ -625,7 +625,7 @@ function vHelp() {
     ${sec("Tips", ul([
       "Check the matchup table before kickoff. Attack the other team's weakest unit. \"On paper\" says who the ratings favor, and by about how much.",
       "Read the halftime report. It shows each side's habits by down and distance and what beats them.",
-      "During a game, the tabs along the bottom are Game, Play-by-play, Team stats, Box score (each player's stats), and Lineups and subs. Sim to the end, on the Game tab, finishes the game with your coach calling the plays.",
+      "During a game, the tabs along the bottom are Game, Play-by-play, Team stats, Box score (each player's stats), and Lineups and subs. Sim ahead, on the Game tab, plays one possession, the quarter or the half with your coach calling the plays, then tells you what happened and hands the game back. Sim to the end finishes the game the same way.",
       "With VoiceOver, each new screen starts at its heading or the play result. Swipe right to hear the rest."
     ]))}
     <button class="btn" data-a="help">${APP && APP.screen === "game" ? "Back to the game" : "Back"}</button>
@@ -1066,6 +1066,8 @@ function act(a, ds) {
     case "nohuddle": if (inGame && nhAvailable()) { S.noHuddle = !S.noHuddle; if (S.noHuddle) { S.spikeNext = false; S.burnClock = false; } announce(S.noHuddle ? "Going no huddle." : "No huddle cancelled."); } break;
     case "burn": if (inGame && burnAvailable()) { S.burnClock = !S.burnClock; if (S.burnClock) { S.noHuddle = false; S.spikeNext = false; } announce(S.burnClock ? "Running the clock." : "No longer running the clock."); } break;
     case "sim": if (inGame && S.phase !== "final" && confirmed("sim")) { simToEnd(); scrollTop(); } break;
+    case "simahead": if (inGame && S.phase !== "final") simOpen = !simOpen; break;
+    case "simto": if (inGame && simAhead(ds.v)) { simOpen = false; scrollTop(); } break;
     case "shorten": if (inGame && shortenOK()) shortenOpen = !shortenOpen; break;
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early

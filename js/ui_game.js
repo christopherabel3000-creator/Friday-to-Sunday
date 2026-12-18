@@ -609,7 +609,7 @@ function keyPanel() {
 // What happened on the snaps that weren't yours to call, read once when your next call comes up
 function drivePanel() {
   const D = S && S.sum;
-  if (!D || S.log.length !== D.at || S.phase === "result" || !D.lines.length) return "";
+  if (!D || S.log.length !== D.at || (S.phase === "result" && !D.sim) || !D.lines.length) return "";
   return `<section class="panel" id="drivesum" data-focus tabindex="-1"><h3>${S.phase === "final" ? "How it ended" : "Since your last call"}</h3>${D.lines.map(l => `<p>${esc(l)}</p>`).join("")}</section>`;
 }
 // Fourth and short, and the head coach is sending out a kicking unit: ask him to go for it, or let him kick
@@ -626,6 +626,17 @@ function vHcAsk() {
       <button class="btn team" data-a="askgo">Ask to go for it</button>
       <button class="btn ghost" data-a="asklet">${fg ? "Let him kick it" : "Let him punt"}</button>
     </div>`;
+}
+
+/* ---------- Simming ahead ---------- */
+// A possession, a quarter or a half, under the footer once "Sim ahead" is opened (ai.js: simAhead)
+let simOpen = false;
+function simPanel() {
+  if (!simOpen) return "";
+  return `<div class="panel shortbox" role="group" aria-label="Sim ahead">
+    <p>Your coach calls the plays, then the game comes back to you.</p>
+    <div class="clockbtns">${simChoices().map(([k, l]) => `<button class="btn ghost" data-a="simto" data-v="${k}">${l}</button>`).join("")}</div>
+  </div>`;
 }
 
 /* ---------- Shortening a blowout ---------- */
@@ -680,10 +691,11 @@ function vExtras() {
   const live = S.phase !== "final";
   const foot = `<div class="foot">
     ${S.season && SEASON && SEASON.practice && SEASON.practice.film && SEASON.practice.week === S.season.week ? `<button class="linkbtn" data-a="scout">Scouting report</button>` : ""}
+    ${live ? `<button class="linkbtn" data-a="simahead" aria-expanded="${simOpen}">Sim ahead</button>` : ""}
     ${live ? `<button class="linkbtn ${confirming === "sim" ? "warn" : ""}" data-a="sim">${confirming === "sim" ? "Tap again to sim to the end" : "Sim to the end"}</button>` : ""}
     ${live && !S.season ? `<button class="linkbtn ${confirming === "end" ? "warn" : ""}" data-a="end">${confirming === "end" ? "Tap again to end this game" : "End game"}</button>` : ""}
     ${live && coordTeam() >= 0 ? `<button class="linkbtn" data-a="everyplay" aria-pressed="${!!S.everyPlay}">Hear every play</button>` : ""}
     ${live && shortenOK() ? `<button class="linkbtn" data-a="shorten" aria-expanded="${!!shortenOpen}">Shorten the game</button>` : ""}
   </div>`;
-  return foot + (live ? shortenPanel() : "");
+  return foot + (live ? simPanel() + shortenPanel() : "");
 }

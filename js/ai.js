@@ -336,6 +336,61 @@ function simToEnd() {
   S.teams[0].cpu = keep[0]; S.teams[1].cpu = keep[1];
   S.simmed = true;
 }
+/* ---------- Sim ahead: a possession, a quarter or a half ---------- */
+// The computer calls both sides for a stretch, then the game comes back to you, with each possession
+// summed up in a line (S.sum, as in a coordinator's game). Snaps count for XP like any others.
+// Nothing left over from the last play: no try, kickoff or flag still to come
+const settled = () => S.phase === "result" && !S.needPAT && !S.tryChoice && !S.retryTwo && !S.kickChoice && !S.twoPt;
+// The quarter a sim would play: the next one, if this one has just run out
+const simQuarter = () => S.quarter + (S.periodOver && settled() ? 1 : 0);
+// What can be simmed from here: [[kind, label]]. The second and fourth quarters end with their halves,
+// so they're offered once. Overtime goes a possession at a time.
+function simChoices() {
+  if (!S || !S.teams || S.phase === "final") return [];
+  const q = simQuarter(), out = [["poss", "Sim this possession"]];
+  if (q === 1 || q === 3) out.push(["quarter", `Sim to the end of the ${ord(q)} quarter`]);
+  if (q <= 4) out.push(["half", q <= 2 ? "Sim to halftime" : "Sim to the end of regulation"]);
+  return out;
+}
+function simAhead(kind) {
+  if (!simChoices().some(x => x[0] === kind)) return false;
+  const s0 = [S.teams[0].score, S.teams[1].score], q0 = simQuarter(), endQ = kind === "quarter" ? q0 : q0 <= 2 ? 2 : 4;
+  // A possession that hasn't begun: the toss, a kickoff or a new period comes first
+  let fresh = ["toss", "kickchoice"].includes(S.phase) || !!S.kickChoice || !!S.otEnd || (settled() && S.periodOver && S.quarter % 2 === 0);
+  // With only a try left, the possession ends with it
+  const otTwo = () => ncaaOT() && S.ot.n >= 3; // college's third overtime on: a two-point play is the possession
+  const tryLeft = !otTwo() && (["pat", "trychoice"].includes(S.phase) || !!(S.needPAT || S.tryChoice || S.retryTwo || S.twoPt));
+  let p0 = S.poss, sc = s0;
+  const keep = [S.teams[0].cpu, S.teams[1].cpu], tempo = (S.tempo || [false, false]).slice(), rows = [];
+  S.teams[0].cpu = S.teams[1].cpu = true;
+  S.halftimeShow = false;
+  // Asked by the engine before each snap, and before an overtime toss (startPlay, tossNext)
+  simStop = toss => {
+    // (a try belongs to its possession; from college's third overtime on, a two-point play is one)
+    if (S.twoPt && !otTwo()) return false;
+    if (q0 <= 4 && S.quarter > endQ) return true;
+    if (toss) return !fresh && !!S.toss.ot;
+    if (kind !== "poss") return false;
+    if (fresh) { fresh = false; p0 = S.poss; sc = [S.teams[0].score, S.teams[1].score]; return false; }
+    return tryLeft || S.poss !== p0 || S.teams[0].score !== sc[0] || S.teams[1].score !== sc[1];
+  };
+  try {
+    for (let i = 0; i < 4000 && S.phase !== "final" && S.phase !== "simstop"; i++) {
+      const last = S.last, mark = coordMark();
+      autoStep();
+      if (S.last !== last && S.last) rows.push(snapRow(mark));
+    }
+  } finally { simStop = null; S.teams[0].cpu = keep[0]; S.teams[1].cpu = keep[1]; S.tempo = tempo; }
+  // On to your next decision: the halftime report, an overtime toss, or the next snap
+  if (S.phase === "simstop") {
+    if (q0 <= 2 && S.quarter === 3 && !(keep[0] && keep[1])) { S.hready = null; S.phase = "halftime"; }
+    else if (S.toss) tossNext();
+    else startPlay();
+  }
+  const lines = driveLines(rows, s0);
+  S.sum = { at: S.log.length, lines: lines.length ? lines : ["Time ran out before another play."], sim: true };
+  return true;
+}
 /* ---------- A coordinator's game (Milestone 6) ---------- */
 // The snaps a coordinator doesn't call (the other side of the ball, and the head coach's kicks) are
 // played without stopping and read as one summary when his next call comes up, at halftime or at the
@@ -346,19 +401,25 @@ const gameSecs = () => (noClock() ? 0 : (S.quarter <= 4 ? (4 - S.quarter) * S.cf
 // Where the game stood before a snap: taken by cont() (and at kickoff) in a coordinator's game, so each
 // skipped play can be measured against it
 function coordMark() { return { yds: [S.teams[0].st.yds, S.teams[1].st.yds], plays: [S.teams[0].st.plays, S.teams[1].st.plays], secs: gameSecs(), q: S.quarter, score: [S.teams[0].score, S.teams[1].score] }; }
+// One skipped play, measured against where the game stood before it
+function snapRow(mark) {
+  const r = S.last, now = coordMark(), t = r.team;
+  return { t, id: r.offId, scrim: !r.pat && (!!OFFP[r.offId] || r.offId === "kneel" || r.offId === "spike"), head: r.head, text: r.text, sub: r.sub || "", inj: r.injNote || "",
+    yds: now.yds[t] - mark.yds[t], plays: now.plays[t] - mark.plays[t], secs: now.q === mark.q || now.q <= 4 ? Math.max(0, mark.secs - now.secs) : 0 };
+}
 function coordRun() {
   if (!S || !S.teams || coordTeam() < 0 || S.everyPlay) return false;
-  const rows = [];
+  // (a sim that stopped where his side of the ball isn't up runs on into the next summary)
+  const rows = [], simmed = S.sum && S.sum.sim && S.sum.at === S.log.length ? S.sum.lines : [];
   let scores = null;
   for (let i = 0; i < 600 && S.phase === "result" && !S.youCalled; i++) {
-    const r = S.last, now = coordMark(), t = r.team, mark = S.cpre || now;
+    const mark = S.cpre || coordMark();
     scores = scores || mark.score;
-    rows.push({ t, id: r.offId, scrim: !!OFFP[r.offId] || r.offId === "kneel" || r.offId === "spike", head: r.head, text: r.text, sub: r.sub || "", inj: r.injNote || "",
-      yds: now.yds[t] - mark.yds[t], plays: now.plays[t] - mark.plays[t], secs: now.q === mark.q || now.q <= 4 ? Math.max(0, mark.secs - now.secs) : 0 });
+    rows.push(snapRow(mark));
     cont();
   }
   if (!rows.length) return false;
-  const lines = driveLines(rows, scores);
+  const lines = simmed.concat(driveLines(rows, scores));
   // (the head coach's answer to "go for it", when he said no)
   if (S.askSaid) { lines.unshift(S.askSaid); S.askSaid = ""; }
   S.sum = { at: S.log.length, lines };
@@ -368,7 +429,7 @@ function coordRun() {
 // wasn't a kick, then each kick as the game told it, and the score if it changed
 const SIT_TAIL = /(?:^|\s)(?:[^.!]* ball\. )?\d(?:st|nd|rd|th) & [^.]*\.\s*$/;
 function driveLines(rows, scores) {
-  const me = coordTeam(), lines = [];
+  const me = S.teams.findIndex(t => !t.cpu), lines = [];
   const kick = r => r && !r.scrim && (r.id === "punt" || r.id === "fg");
   let d = null;
   const close = next => {

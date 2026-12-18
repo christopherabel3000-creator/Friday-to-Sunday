@@ -681,8 +681,11 @@ function tossChoose(ch) {
   S.banner = `${t.lead ? t.lead + " " : ""}${said}${recv !== w ? ` ${tname(recv)} receive.` : ""} ${kickoff(recv, false)}`;
 }
 // Lets computer coaches make their toss decisions, then starts play once the toss is settled
+// A sim ahead of one stretch of the game (ai.js: simAhead) says here when to stop
+let simStop = null;
 function tossNext() {
   const t = S.toss;
+  if (t && simStop && simStop(true)) { S.phase = "simstop"; return; }
   if (t && t.step === "call" && !youDecide(VISITOR)) tossCall(rand() < .5 ? "heads" : "tails");
   if (S.toss && S.toss.step === "choose" && !youDecide(S.toss.winner)) tossChoose(S.toss.hs ? "defense" : S.toss.ot ? "receive" : "defer");
   if (S.toss) S.phase = "toss"; else startPlay();
@@ -696,6 +699,7 @@ function kneelBase() {
 }
 const kneelAvailable = () => !!S.kneelSeries && kneelBase();
 function startPlay() {
+  if (simStop && simStop()) { S.phase = "simstop"; return; }
   // A fair catch on the last play makes a fair-catch kick possible on this one
   S.fcNow = !!S.fcKick; S.fcKick = false;
   if (S.down === 1) S.kneelSeries = !S.twoPt && kneelBase();
