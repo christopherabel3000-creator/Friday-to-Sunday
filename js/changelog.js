@@ -3,6 +3,20 @@
 "use strict";
 const CHANGELOG = [
  {
+  "v": "1.10",
+  "intro": "Press conferences, rebuilt from the ground up.",
+  "items": [
+   "Reporters ask about what really happened: the star's big day, the blown lead, the losing streak, your job. There are 96 questions, and every answer fits the one you were asked.",
+   "Three reporters cover you at each job: a friendly one, a tough one and one who loves numbers. They remember how you treat them.",
+   "Answers have trade-offs. Stand by your quarterback and the team loves it, but the boosters might not. You hear who liked it right after you say it.",
+   "What you say can come back. Promise a win, defend a coordinator or ask to be judged on your next three games, and they'll hold you to it.",
+   "New: locker room trust. Players who trust you play a little better and are less likely to quit or transfer. Winning helps, and so does what you say about them.",
+   "New: a Media rating for your coach. It grows as you answer questions, softens bad reactions, and opens stronger answers.",
+   "Regular games bring two questions, and big moments bring four. Coordinators get one.",
+   "Skip two a season for free, or turn press conferences off any time on your coach's page."
+  ]
+ },
+ {
   "v": "1.9",
   "intro": "Coordinators you hire, new ways to sim, and more choice in how you run a game.",
   "items": [

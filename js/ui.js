@@ -417,7 +417,7 @@ function vHelp() {
       "The boosters and your boss listen too. In the pros it's the owner, and if you're a coordinator it's your head coach.",
       "Reporters remember. Promise a win, stand by a player or ask for patience, and it can come back later. Dodge a hard question and you may get it again. Reporters who like you ask easier questions.",
       "Your Media rating grows as you answer, or for XP. It softens bad reactions, and at 50 and 70 it opens stronger answers to some questions.",
-      "You can skip two a season for free. After that the reporters hold it against you. Going on to play your next game without answering counts as a skip, but weeks you sim don't. You can turn press conferences off on the Career tab, for free."
+      "You can skip two a season for free. After that the reporters hold it against you. Going on to play your next game without answering counts as a skip, but weeks you sim don't. You can turn press conferences off on your coach's page, on the Career tab, for free."
     ]))}
     ${sec("Recruits and the draft", ul([
       "Every prospect's profile: hometown, high school, height and weight, rankings nationally, at his position and in his state, potential and development speed (estimates that sharpen with time on your board), personality and academics.",
