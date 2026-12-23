@@ -143,6 +143,8 @@ function upgradeSave(s) {
   if (co && co.pbd == null) co.pbd = co.bg ? COACH_START : COACH_LEVEL["1A"];
   // Version 12: college recruiting. Your coach gets Recruiting, as Program building came.
   if (co && co.rct == null) co.rct = co.bg ? COACH_START : COACH_LEVEL["1A"];
+  // Milestone 17: Media, for press conferences
+  if (co && co.med == null) co.med = co.bg ? COACH_START : COACH_LEVEL["1A"];
   if (se6 && se6.schools && !se6.summer) se6.summer = newSummer();
   // Version 9: the whole state, 1A to 6A. A state from before then gets the other five classes. (Only
   // a high school season: a college or pro season isn't the state.)
@@ -406,7 +408,16 @@ function vHelp() {
       "Polls, on the Schedule tab: a class top 10 in high school; in college the writers' poll, the coaches' poll and, from week 10, the playoff committee's ranking, which picks the playoff field; power rankings in the pros.",
       "Awards, on the Schedule tab: players and coaches of the year, all-district and all-state teams, all-conference teams and All-Americans, All-Pro, and in college the Founders Trophy, with a watch list from week 7 and four finalists. Your players' honors go on their pages.",
       "The news, on Home: a preview of your game, the recap after it, preseason predictions, the week's big games, and in college and the pros the coaches on the hot seat.",
-      "Press conferences after your games and at a new job: two questions, three answers. A confident one promises a win: your team plays fired up for the next game, and the boosters and your boss remember whether you delivered. A humble one after a loss calms the boosters a little. Skip them, or turn them off on the Career tab."
+      "The news also carries the promises you made to the press, and whether you kept them."
+    ]))}
+    ${sec("Press conferences", ul([
+      "Three reporters cover you at each job: a friendly one, a tough one, and one who loves numbers. They ask two questions after a regular game, and four after a rivalry or playoff game, at a new job, or when your job is in danger. A coordinator gets one.",
+      "Every answer pleases somebody, and many annoy somebody else. You find out who after you give it.",
+      "Locker room trust, 0 to 100, starts at 50 at each job. Players who trust you play a little better and are less likely to quit or transfer. Winning helps, and losing hurts.",
+      "The boosters and your boss listen too. In the pros it's the owner, and if you're a coordinator it's your head coach.",
+      "Reporters remember. Promise a win, stand by a player or ask for patience, and it can come back later. Dodge a hard question and you may get it again. Reporters who like you ask easier questions.",
+      "Your Media rating grows as you answer, or for XP. It softens bad reactions, and at 50 and 70 it opens stronger answers to some questions.",
+      "You can skip two a season for free. After that the reporters hold it against you. Going on to play your next game without answering counts as a skip, but weeks you sim don't. You can turn press conferences off on the Career tab, for free."
     ]))}
     ${sec("Recruits and the draft", ul([
       "Every prospect's profile: hometown, high school, height and weight, rankings nationally, at his position and in his state, potential and development speed (estimates that sharpen with time on your board), personality and academics.",

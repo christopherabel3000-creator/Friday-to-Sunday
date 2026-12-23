@@ -3,8 +3,8 @@
 
 /* ---------- Coach ratings ---------- */
 // Every coach is rated 1 to 100. Program building came with more seasons (Milestone 2); Recruiting
-// arrives with college.
-const COACH_RATINGS = [["off", "Offense"], ["def", "Defense"], ["st", "Special teams"], ["dev", "Development"], ["mot", "Motivation"], ["gm", "Game management"], ["sct", "Scouting"], ["pbd", "Program building"], ["rct", "Recruiting"]];
+// arrives with college. Media (Milestone 17) is only ever your own coach's.
+const COACH_RATINGS = [["off", "Offense"], ["def", "Defense"], ["st", "Special teams"], ["dev", "Development"], ["mot", "Motivation"], ["gm", "Game management"], ["sct", "Scouting"], ["pbd", "Program building"], ["rct", "Recruiting"], ["med", "Media"]];
 // Small-school coaches: mostly 30s to 50s, a few better or worse
 // A typical coach at each class: bigger schools hire a little better
 const COACH_LEVEL = { "1A": 42, "2A": 44, "3A": 46, "4A": 48, "5A": 50, "6A": 52, D3: 52, D2: 55, FCS: 58, G5: 61, P4: 65, PRO: 70 };
@@ -115,6 +115,7 @@ const RATING_EFFECTS = {
   mot: "An edge late in close games and comebacks.",
   gm: "Help on the call sheet. At 45 and up, your staff gives the odds of converting on fourth down as a percentage.",
   pbd: "More freshmen come out, more of your players show up for the summer program, and more of the athletes you pitch say yes.",
+  med: "Press conferences: a bad answer costs you less, and at 50 and 70 you get stronger answers to some questions. It also grows as you answer.",
   rct: "College recruiting: how much your staff's time with a prospect counts, and how prospects see you.",
   sct: "Scouting reports and the edge from film study. At 45 and up, a fuller report from the same film time. At 60 and up, your staff sometimes spots a disguised look at the line."
 };

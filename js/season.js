@@ -772,7 +772,7 @@ function recordMyGame() {
   keepMyBox(gm, SEASON.week);
   // Your program's record book (hist.js)
   rbGame(SEASON, mySchool(), S.ps, opponentIn(gm, SEASON.myId));
-  // The recap, homecoming, the rivalry and the press conference (Milestone 13: media.js)
+  // The recap, homecoming, the rivalry (Milestone 13: media.js) and the press conference (press.js)
   afterMyGame(gm, me);
   return true;
 }
@@ -782,7 +782,9 @@ function simMyGame() {
   if (!gm || played(gm) || inCamp()) return false;
   if (!isMyGame() || S.phase === "final") startMyGame();
   simToEnd();
-  return recordMyGame();
+  // (a press conference you simmed past doesn't count as a skip: press.js)
+  pressSim = true;
+  try { return recordMyGame(); } finally { pressSim = false; }
 }
 // The rest of the week, once your game is in: everyone else's games, the news, then the next week
 // (or the bracket, the next round, or the end of the season). Returns the week it finished.

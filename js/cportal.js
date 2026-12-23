@@ -107,7 +107,7 @@ function portalEntries(s) {
     if (!d3 && start && v > (p.pay || 0) * 1.3 + 5000) { ch = clamp(.2 + .25 * (v / Math.max(5000, p.pay || 0) - 1.3), .2, .6); why = "pay"; }
     else if (!start && p.yr >= 10 && o >= best - 4 && o >= LEVEL_MEDIAN[REC_LV[s.cls]] + 4) { ch = .3; why = "time"; }
     else if (!start && p.yr >= 10) { ch = .08; why = "time"; }
-    if (g() >= ch * (coachHas(s.coach, "pc") ? .7 : 1)) return;
+    if (g() >= ch * (coachHas(s.coach, "pc") ? .7 : 1) * trustStay(s)) return;
     out.push({ id: p.id, why: why || "own", ask: why === "pay" ? roundMoney(v) : p.pay || 0, start, keep: false });
   });
   return out;

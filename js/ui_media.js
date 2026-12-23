@@ -5,18 +5,30 @@
 const mList = (arr, ol) => `<${ol ? "ol" : "ul"} class="hlist">${arr.map(x => `<li>${esc(x)}</li>`).join("")}</${ol ? "ol" : "ul"}>`;
 
 /* ---------- Home: the press conference, the week's events, the scrimmage ---------- */
-// What you just said, shown in the panel (not only read out), so an answer visibly does something.
-// After the last question it stays up as the wrap-up until your next tap anywhere else (act, ui.js).
+// What you just said and who reacted, shown in the panel with focus on it; the next question comes right
+// after. After the last one it stays up as the wrap-up until your next tap anywhere else (act, ui.js).
 let pcLast = null;
+const PC_TITLES = { intro: "Your introductory press conference", title: "Championship press conference", po: "Postseason press conference", rival: "Rivalry press conference" };
 function pressPanel() {
-  const P = pressNow(), q = P && P.qs.find(x => !x.a), said = pcLast ? `<p id="pcsaid" tabindex="-1">${esc(`You: ${pcLast}`)}</p>` : "";
+  const P = pressNow(), q = pressOpen(P), said = pcLast ? `<p id="pcsaid" tabindex="-1">${esc(`You: ${pcLast}`)}</p>` : "";
   if (!q) return pcLast ? `<section class="panel"><h3>Press conference</h3>${said}</section>` : "";
-  const k = pcKind(P.kind), i = P.qs.indexOf(q);
-  return `<section class="panel"><h3>${P.kind === "intro" ? "Your introductory press conference" : "Press conference"}</h3>
-    ${said}<p class="muted">${esc(`Question ${i + 1} of ${P.qs.length}`)}</p>
-    <p id="pcq" tabindex="-1">${esc(`${reporter()} asks: ${q.q}`)}</p>
-    ${PC_TONES.map(([t, nm]) => `<button class="btn ghost" data-a="pcans" data-v="${t}">${esc(`${nm}: ${PC_SAY[t][k]}`)}</button>`).join("")}
-    <div class="choices"><button class="btn ghost" data-a="pcskip">Skip it</button><button class="btn ghost" data-a="presstoggle">Turn off press conferences</button></div></section>`;
+  const n = skipsLeft();
+  return `<section class="panel"><h3>${PC_TITLES[P.kind] || "Press conference"}</h3>
+    ${said}<p class="muted">${esc(`Question ${P.qs.indexOf(q) + 1} of ${P.qs.length}`)}</p>
+    <p id="pcq" tabindex="-1">${esc(`${pressCorps()[q.r]}: "${q.q}"`)}</p>
+    ${pressAnswers(q).map(([i, t]) => `<button class="btn ghost" data-a="pcans" data-v="${i}">${esc(`"${t}"`)}</button>`).join("")}
+    ${P.qs.some(x => x.a != null) ? "" : `<button class="btn ghost" data-a="pcskip">Skip the press conference (${n ? `${n} free` : "costs you with the reporters"})</button>`}</section>`;
+}
+// On your coach's page: the locker room's trust, the reporters, and the switch
+function mediaPanel() {
+  if (!CAREER) return "";
+  const btn = `<button class="btn ghost" data-a="presstoggle" aria-pressed="${!CAREER.noPress}">Press conferences${CAREER.noPress ? ": off" : ": on"}</button>`;
+  if (!SEASON || !SEASON.myId || !CAREER.job) return `<section class="panel"><h3>The locker room and the media</h3>${btn}</section>`;
+  const t = Math.round(trustOf()), rel = prRead().rel;
+  return `<section class="panel"><h3>The locker room and the media</h3>
+    <p>${esc(`Locker room trust: ${t} out of 100. ${lockerWord(t)}`)}</p>
+    ${CAREER.noPress ? "" : mList(pressCorps().map((nm, i) => `${nm} ${PR_KIND[i]}, and ${relWord(rel[i])}.`))}
+    ${btn}</section>`;
 }
 // This week's homecoming or senior night, with the choice to start your seniors
 function eventsPanel() {
@@ -120,9 +132,10 @@ const playerAwardsHtml = p => (p.aw || []).length ? `<section class="panel"><h3>
 function mediaAct(a, ds) {
   switch (a) {
     case "polls": case "awards": case "news": if (SEASON && SEASON.myId) { APP.screen = a; scrollTop(); } return true;
-    case "pcans": { const t = answerPress(ds.v); if (t) { pcLast = t; announce(t); focusNext = { id: SEASON.press ? "pcq" : "pcsaid" }; } return true; }
-    case "pcskip": if (SEASON) { SEASON.press = null; announce("You skipped the press conference."); } return true;
-    case "presstoggle": if (CAREER) { CAREER.noPress = !CAREER.noPress; if (CAREER.noPress && SEASON) SEASON.press = null; announce(CAREER.noPress ? "Press conferences are off. Turn them back on from the Career tab." : "Press conferences are on."); } return true;
+    // (focus on your reply reads it out, so it isn't announced as well)
+    case "pcans": { const t = answerPress(ds.v); if (t) { pcLast = t; focusNext = { id: "pcsaid" }; } return true; }
+    case "pcskip": { const t = skipPress(); if (t) announce(t); return true; }
+    case "presstoggle": if (CAREER) { CAREER.noPress = !CAREER.noPress; if (CAREER.noPress && SEASON) SEASON.press = null; announce(CAREER.noPress ? "Press conferences are off. The locker room's trust settles back to the middle." : "Press conferences are on."); } return true;
     case "senstart": if (hsSeason()) { SEASON.senStart = senStartOn() ? null : SEASON.year; announce(senStartOn() ? "Your seniors will start on senior night." : "The usual lineup on senior night."); } return true;
     case "scrim": { const X = playScrimmage(); if (X) announce(`Scrimmage: ${X.us}-${X.them} against the ${nameOf(X.opp)}.`); return true; }
   }

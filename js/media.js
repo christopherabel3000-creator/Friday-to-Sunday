@@ -1,6 +1,5 @@
 // Friday to Sunday: the season around the games (Milestone 13). High school's game-week events and the
-// preseason scrimmage, polls, all-star teams and the national player trophy, the news feed, and press
-// conferences.
+// preseason scrimmage, polls, all-star teams and the national player trophy, and the news feed. (Press conferences: press.js.)
 "use strict";
 
 /* ---------- Game-week events (high school) ---------- */
@@ -59,6 +58,8 @@ function weekEdges(gm) {
   if (gm.h === SEASON.myId && !gm.neutral) ev[me] += crowdEdge(mySchool());
   // A promise at last week's press conference fires your team up
   if (SEASON.promise && SEASON.promise.w === n) ev[me] += PC_EDGE;
+  // How much the locker room trusts you (Milestone 17: press.js)
+  ev[me] += trustEdge();
   S.teams.forEach((t, i) => { t.ev = Math.round(ev[i] * 1000) / 1000; });
 }
 
@@ -256,15 +257,8 @@ function afterMyGame(gm, me) {
   // A college home game's crowd (Milestone 15: life15.js)
   const crowd = typeof homeCrowd === "function" ? homeCrowd(gm) : null;
   if (crowd) feedAdd(n, `The crowd: ${crowd.toLocaleString("en-US")}, in a stadium that holds ${stdOf(s).cap.toLocaleString("en-US")}.`);
-  // Last week's promise comes due
-  const P = SEASON.promise;
-  if (P && P.w === n) {
-    const J = myJob();
-    if (won) { if (s.bst != null) s.bst = clamp(boostersOf(s) + 1.5, 0, 100); if (J) J.sec = clamp((J.sec || 0) + 1, 0, 100); feedAdd(n, "You promised a win, and delivered."); }
-    else { if (s.bst != null) s.bst = clamp(boostersOf(s) - 2, 0, 100); if (J) J.sec = clamp((J.sec || 0) - 1.5, 0, 100); feedAdd(n, "You promised a win, and didn't deliver. The boosters noticed."); }
-    SEASON.promise = null;
-  }
-  newPresser(gm, won);
+  // Promises come due, the locker room reacts to the result, and the reporters are waiting (press.js)
+  pressAfterGame(gm, me);
 }
 // The hot seat (college and the pros, from week 6): the computer coaches whose jobs look shakiest
 function hotSeat() {
@@ -274,65 +268,6 @@ function hotSeat() {
   const exp = id => { const e = SEASON.exp && SEASON.exp[id]; return e ? e.w * n / total : n / 2; };
   return ids.map(id => [id, ((SEASON.schools[id].coach.job || {}).sec || 60) + 8 * (lvRecord(id, n).w - exp(id))]).sort((a, b) => a[1] - b[1]).slice(0, 5)
     .map(([id]) => `Coach ${coachName(SEASON.schools[id].coach)}, ${nameOf(id)} (${recText(lvRecord(id, n))})`);
-}
-
-/* ---------- Press conferences ---------- */
-// After each of your games, and at a new job's first camp: two questions, three answers each. The
-// effects are small and short: a promised win fires the team up for the next game (and pays off or
-// costs you with the boosters and the boss), humility after a loss calms the boosters a little.
-// SEASON.press: { w, kind, qs: [{ q, a }] }. CAREER.noPress turns them off.
-const PC_EDGE = .02;
-const PC_QS = {
-  win: ["Big win today. Is this team for real?", "Who stood out for you?"],
-  loss: ["Tough loss. What went wrong?", "Are you worried about where this season is headed?"],
-  rwin: ["What does beating your rival mean to this town?", "Was this the biggest win of the year?"],
-  rloss: ["How does it feel to lose the rivalry game?", "What do you say to the fans?"],
-  intro: ["What do you bring to this program?", "What should the fans expect this year?"]
-};
-const PC_TONES = [["bold", "Confident"], ["humble", "Humble"], ["deflect", "Deflect"]];
-const PC_SAY = {
-  bold: { win: "We're just getting started. We win next week too.", loss: "We'll bounce back. Mark it down: we win next week.", intro: "We're going to win, and win right away." },
-  humble: { win: "Credit to our players. We've got a lot of work to do.", loss: "That's on me. We'll get better.", intro: "I'm here to work and to learn this place first." },
-  deflect: { win: "We're focused on the next practice.", loss: "We'll watch the film and move on.", intro: "We'll see in the fall." }
-};
-const pcKind = k => k === "intro" ? "intro" : /win$/.test(k) ? "win" : "loss";
-function newPresser(gm, won) {
-  if (!CAREER || CAREER.noPress) return;
-  const kind = rvTag(gm) ? (won ? "rwin" : "rloss") : won ? "win" : "loss";
-  SEASON.press = { w: SEASON.week, kind, qs: PC_QS[kind].map(q => ({ q, a: null })) };
-}
-// A new job's introductory press conference, in its first camp (CAREER.pcAt: the school it was for).
-// It's offered without being stored, and kept only once you answer it.
-function introPending() {
-  if (!CAREER || CAREER.noPress || !SEASON || !SEASON.myId || SEASON.phase !== "preseason" || CAREER.pcAt === SEASON.myId || SEASON.press) return null;
-  return { w: 0, kind: "intro", qs: PC_QS.intro.map(q => ({ q, a: null })) };
-}
-const pressNow = () => (SEASON && SEASON.press) || introPending();
-// The next week you play (for a promise)
-function nextGameWeek() {
-  const last = inPros() ? PRO_LAST : SEASON.lvl === "col" ? COL_LAST : LAST_WEEK;
-  for (let n = Math.max(1, SEASON.week); n <= last; n++) { const gm = myGameIn(n); if (gm && !played(gm)) return n; }
-  return 0;
-}
-// Answering the open question. Returns what to read out.
-function answerPress(tone) {
-  if (SEASON && !SEASON.press && introPending()) { SEASON.press = introPending(); CAREER.pcAt = SEASON.myId; }
-  const P = SEASON && SEASON.press, q = P && P.qs.find(x => !x.a);
-  if (!q || !PC_SAY[tone]) return "";
-  q.a = tone;
-  const k = pcKind(P.kind), s = mySchool(), J = myJob();
-  let fx = "";
-  if (tone === "bold" && !SEASON.promise) {
-    const w = P.kind === "intro" ? 1 : nextGameWeek();
-    if (w) { SEASON.promise = { w }; fx = " Your team will play fired up. Now you have to win."; }
-  } else if (tone === "humble") {
-    if (k === "loss" && s.bst != null) { s.bst = clamp(boostersOf(s) + .5, 0, 100); fx = " The boosters liked that."; }
-    else if (k === "intro" && s.bst != null) { s.bst = clamp(boostersOf(s) + 1, 0, 100); fx = " The boosters liked that."; }
-    else if (k === "win" && J) { J.sec = clamp((J.sec || 0) + .5, 0, 100); }
-  }
-  const done = P.qs.every(x => x.a);
-  if (done) SEASON.press = null;
-  return `"${PC_SAY[tone][k]}"${fx}${done ? " That's the press conference." : ""}`;
 }
 
 /* ---------- Spring practice in high school ---------- */

@@ -68,7 +68,7 @@ const playerRng = (s, p, year) => seededRandom(hashSeed(`${s.seed}:${p.id}:${yea
 // A few players don't come back: they move, take a job, or pick another sport. The ones with less work
 // ethic leave more often. Passers and kickers stay, so small rosters keep a quarterback and a kicker.
 const STAY_ARCHS = new Set(["passer", "dual", "kicker"]);
-const quitsAfter = (p, rng, s) => !STAY_ARCHS.has(p.arch) && rng() < .05 * clamp(1.5 - (p.eth || 50) / 100, .6, 1.3) * (s && coachHas(s.coach, "pc") ? .7 : 1);
+const quitsAfter = (p, rng, s) => !STAY_ARCHS.has(p.arch) && rng() < .05 * clamp(1.5 - (p.eth || 50) / 100, .6, 1.3) * (s && coachHas(s.coach, "pc") ? .7 : 1) * trustStay(s);
 // The ratings that grow over the summer: everything that counts at his two positions
 function summerAttrs(p) {
   const out = {};

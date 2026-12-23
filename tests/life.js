@@ -10,8 +10,9 @@ const bad = h => /undefined|NaN/.test(h.replace(/data-[a-z]+="undefined"/g, ""))
   const g = load().__get;
   g(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); newCareer("Chris", "Abel", "qb", "bal", "bal"); newSeason(78, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[0]);`);
   ok(g("introPending() && introPending().kind") === "intro" && !g("SEASON.press"), "a new job's press conference is offered without being stored");
-  ok(/win right away/.test(g(`answerPress("bold")`)) && g("SEASON.promise.w") === 1 && g("CAREER.pcAt") === g("SEASON.myId"), "a bold answer promises a win in week 1");
-  ok(/That's the press conference/.test(g(`answerPress("humble")`)) && !g("SEASON.press"), "two answers end it");
+  g("answerPress(1)");
+  ok(/win right away/.test(g(`answerPress(0)`)) && g("SEASON.promise.w") === 1 && g("CAREER.pcAt") === g("SEASON.myId"), "an answer can promise a win in week 1");
+  ok(!/That's the press/.test(g("answerPress(0)")) && /That's the press conference/.test(g("answerPress(0)")) && !g("SEASON.press"), "four answers end the first one");
   g("while (inCamp() && SEASON.camp < SEASON.pre) campNext();");
   ok(g("scrimOpen()"), "the scrimmage is open in the last week of camp");
   const before = g("JSON.stringify(mySchool().players)"), X = g("playScrimmage()");

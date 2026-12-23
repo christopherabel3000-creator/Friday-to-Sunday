@@ -114,6 +114,7 @@ function vCoach() {
     ${xpSpendPanel()}
     ${jobPanel()}
     ${repPanel()}
+    ${mediaPanel()}
     <section class="panel">
       <h3>Ratings</h3>
       <ul class="hlist xplist">${COACH_RATINGS.map(rate).join("")}</ul>

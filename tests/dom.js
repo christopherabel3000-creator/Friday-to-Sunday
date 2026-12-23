@@ -769,11 +769,11 @@ function checkScreen(page, label) {
   {
     const pp = await openPage(), dp = pp.d, evp = x => pp.w.eval(x), pc = () => (dp.getElementById("pcq") || {}).textContent || "";
     evp(`newCareer("Kim", "Lee", "qb", "bal", "bal"); newSeason(611, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[1]); APP.screen = "season"; render();`);
-    ok(/Question 1 of 2/.test(dp.body.textContent) && /What do you bring/.test(pc()), "the introductory press conference opens on its first question");
-    tap(pp, "pcans", "humble");
-    ok(/Question 2 of 2/.test(dp.body.textContent) && /What should the fans expect/.test(pc()) && /You: "I'm here to work/.test(dp.getElementById("pcsaid").textContent) && focused(dp) === dp.getElementById("pcq"), "the first answer shows your reply and moves on to the second question");
-    tap(pp, "pcans", "deflect");
-    ok(!btn(dp, "pcans") && /We'll see in the fall\..*That's the press conference/.test(dp.getElementById("pcsaid").textContent) && focused(dp) === dp.getElementById("pcsaid"), "the last answer leaves your reply on screen, with focus on it");
+    ok(/Question 1 of 4/.test(dp.body.textContent) && /What do you bring/.test(pc()), "the introductory press conference opens on its first question");
+    tap(pp, "pcans", "2");
+    ok(/Question 2 of 4/.test(dp.body.textContent) && /What should the fans expect/.test(pc()) && /You: "I bring people.*The team loved that\. The boosters didn't\./.test(dp.getElementById("pcsaid").textContent) && focused(dp) === dp.getElementById("pcsaid") && !btn(dp, "pcskip"), "the first answer shows your reply and who reacted, with focus on it and the second question after it");
+    ["3", "0", "0"].forEach(v => tap(pp, "pcans", v));
+    ok(!btn(dp, "pcans") && /This is home now\..*That's the press conference/.test(dp.getElementById("pcsaid").textContent) && focused(dp) === dp.getElementById("pcsaid"), "the last answer leaves your reply on screen, with focus on it");
     tap(pp, "news");
     ok(!dp.getElementById("pcsaid"), "the wrap-up goes away on the next tap");
     ok(pp.errors.length === 0, "no script errors in the press conference: " + pp.errors.slice(0, 2).join(" | "));

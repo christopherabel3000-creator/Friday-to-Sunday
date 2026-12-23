@@ -1315,7 +1315,7 @@ Built overnight December 9, 2026. Christopher asked for 13, 14 and 15 to be fini
 - Edges for a game (S.teams[i].ev, added on every snap): homecoming +0.03, senior night +0.02 (+0.01 more starting the seniors), a rivalry (Motivation − 42) × 0.002 each side, a promise from the press conference +0.02, Big-game coach +0.04, Culture builder +0.02, and a college home crowd about ±0.01.
 - High school polls are a class top 10 only: the other classes play on paper, so there's no week-by-week statewide top 25. College's committee ranking is the same ranking that has always picked the playoff field, shown from week 10; the writers' and coaches' polls are new views of the same results.
 - Awards: the all-star teams (23 players: QB, RB, 2 WR, TE, 5 OL, 4 DL, 3 LB, 2 CB, 2 S, K, P) are picked from ratings and team success, as the existing awards are, since only your games keep player stats. The national trophy is the Founders Trophy (made up), and its winner is the FBS Player of the Year. Coach of the year is worth 100 XP and 2 points of reputation.
-- Press conferences change boosters, job security and your team's fire for the next game; they don't move recruits.
+- Press conferences change boosters, job security and your team's fire for the next game; they don't move recruits. (Milestone 17 adds locker room trust and reporters.)
 - Recruit profiles come from each prospect's id, so they never change. Out-of-state prospects come from real US states (geography, not anyone's brand). Potential is shown as a range 18 wide that narrows by 2 a week on your board, to 6. Development speed shows after three weeks on your board and adds or takes 8 work ethic when he signs.
 - Early entrants: a pitch to stay halves his chance of leaving (a little more with Recruiting over 40), three pitches an offseason. Draft projection, from his rating less his level's discount (see The draft): 75 and up first round, 69 second or third, 64 mid rounds, below that late or undrafted (set in December 2026 to match where drafted players really go).
 - Workouts: the top 330 by consensus at the combine, the rest at pro days; the shuttle and the stock change are worked out from his ratings and the combine numbers when needed (storing them pushed the save past its size limit). Stock moves every team's grade by up to 2 points.
@@ -1358,6 +1358,8 @@ Built overnight December 9, 2026. Christopher asked for 13, 14 and 15 to be fini
 - Each item is one or two lines, newest first. Home shows the top five; the full feed keeps the season.
 
 ### Press conferences
+
+(Replaced in December 2026 by Milestone 17: press conferences, below. This was the first version.)
 
 - After each of your games, and when you take a new job: two or three questions, three answers each (confident, humble, or deflecting).
 - What answers do: small and short-lived. Your players' Motivation for the next game, booster enthusiasm, recruits' interest, and job security when you're on the hot seat. A bold promise that comes true helps; one that doesn't, hurts.
@@ -1514,6 +1516,43 @@ His decisions: named coordinators you hire and fire; only real fourth-down decis
 
 As built: `staff.js` has the staff, hiring and duties (`CAREER.staff`, `CAREER.duty`), `ui_staff.js` the screens, and engine.js the stops (`staffStop`, `fourthStop`, `clockStop`) and `settleDuty`, which moves a game along when the duties change under it. A game's own copy of the duties is `S.teams[me].hand`.
 
+## Milestone 17: press conferences
+
+Built December 23, 2026. The first version had ten questions and three tones, and the same line answered both questions. Now the questions come from what really happened, every answer fits its question, and answers have trade-offs that are remembered.
+
+### Christopher's decisions
+
+- After every game, and longer for the big moments. Two questions for a regular game; four for a new job, a rivalry game, the postseason, a title, or when his job is in danger. A coordinator gets one, about his side of the ball.
+- Who reacts: the boosters, the boss (the athletic director, the owner in the pros, the head coach for a coordinator), the reporter, and something new, locker room trust. Recruits don't.
+- One answer is small, and a season of them adds up. What an answer will do is never shown first; who liked it and who didn't is said right after.
+- Three named reporters at each job: a friendly one, a tough one and a stats one. A new job brings new ones.
+- Two free skips a season, then each one costs. Turning press conferences off is always free. Weeks simmed past never count as skips.
+- A Media rating that grows with answers and can be bought with XP.
+- Winning and losing move trust too.
+
+### The questions
+
+- pressq.js holds them: about 95, each with its reporter, priority, topic, when it fits, and three to five answers. The kinds: your first day, what you said before, the postseason and rivalries, players, wins, losses, the season, who's next, and your job.
+- press.js pcFacts works out the facts from the finished game (score, the biggest deficit, the lead going into the fourth quarter, turnovers, penalties, third downs, players' games, injuries to starters) and the season (record, streak, the paper favorite, the next opponent).
+- pickPress takes the most newsworthy: priority, a little chance, and how the reporter feels about you. Never two on one topic, and reporters take turns. A question isn't asked twice in a season, except one that names a player, coach or opponent, which can come back after four weeks.
+- What's remembered (SEASON.said): standing by a quarterback or opening his job, criticizing a player, defending a coordinator, and first-day talk of winning now or asking for patience. Each can bring its own question later.
+
+### The effects
+
+- Trust runs 0 to 100 and starts at 50 at each job. One answer moves it up to 2. A win adds 1.5 and a loss takes 1.3, with 0.7 more in a rivalry, a title game or the postseason, and each week it settles 8 percent of the way back to 50. In simulated seasons, always siding with the team ended around 70 to 85, always siding with the boss around 30 to 45, and mixed answers around 40 to 65.
+- Trust is worth up to 0.02 either way on every snap (what a promised win is worth), half that for a coordinator, and makes players up to 20 percent more or less likely to quit or enter the portal.
+- The boosters and job security move up to about 1 an answer, and no more than 5 each way in a season from talking. Promises are extra: a promised win pays 1.5 boosters, 1 job security and 2 trust, or costs 2, 1.5 and 1.5. "Judge me on the next three games" needs two wins: 2 boosters, 2.5 security and 2 trust, or minus 2, 2.5 and 1.
+- Reporters run from -10 to 10. At 4 one likes you and asks fewer hard questions; at -4 one doesn't trust you and asks more. Dodging a hard question brings a follow-up about half the time, and always from a reporter at -3 or worse.
+- Media: 5 answers for a point at 40, and one more for every 4 points above that. Each point over 40 takes 0.8 percent off bad reactions, to 45 percent at most. At 50 and 70, stronger answers open on some questions. Only your own coach has it.
+- Skipping past the two free ones costs 1.5 with every reporter. Starting your next game without answering any of it counts as a skip.
+- The hot seat questions come with job security under 45 after your first season, unless you're winning (three games over .500).
+
+### On screen
+
+- On Home, one question at a time, each answer a button with the words you'd say. After an answer, focus goes to your reply with who reacted, and the next question is right after it. Nothing is announced on top of that.
+- Your coach's page has The locker room and the media: trust, the three reporters, and the switch to turn press conferences off.
+- tests/press.js checks all of it.
+
 ## What's new after an update
 
 Built December 18, 2026, at Christopher's request: the first time the game opens after an update, it opens on the new version's notes (every version since the one the device last showed), with a button at each end to go on to where the player was. It shows once per version, on the web and in the app. Somebody new to the game doesn't see it. The notes are the App Store's, from appstore/listing.md.
@@ -1606,7 +1645,7 @@ Gridiron Duel rolls each snap from one edge number: the play-call matchup plus p
 
 ### Ratings
 
-Every coach is rated 1 to 100 in Offense, Defense, Special teams, Development, Motivation, Game management and Scouting. Program building and Recruiting are added with the milestones that use them. A first-year high school head coach starts mostly in the 30s and 40s.
+Every coach is rated 1 to 100 in Offense, Defense, Special teams, Development, Motivation, Game management and Scouting. Program building, Recruiting and, for your own coach, Media are added with the milestones that use them. A first-year high school head coach starts mostly in the 30s and 40s.
 
 ### What the ratings do
 

@@ -141,7 +141,7 @@ function godTeamPanel(id) {
   return `<section class="panel god"><h3>God mode</h3>
       <div class="godgrid">${godBox("gt-trad", "Prestige", s.trad == null ? 50 : s.trad, "t|trad")}</div>
       ${isYou(c) ? `<p>Your own ratings and skills are on your coach's screen.</p><button class="btn ghost" data-a="coach">Your coach</button>`
-        : `<p class="sechead" role="heading" aria-level="4">${esc(`Coach ${coachName(c)}`)}</p><div class="godgrid">${COACH_RATINGS.map(([k, nm]) => godBox(`gt-${k}`, nm, rate(k), `t|c|${k}`)).join("")}</div>`}
+        : `<p class="sechead" role="heading" aria-level="4">${esc(`Coach ${coachName(c)}`)}</p><div class="godgrid">${COACH_RATINGS.filter(([k]) => k !== "med").map(([k, nm]) => godBox(`gt-${k}`, nm, rate(k), `t|c|${k}`)).join("")}</div>`}
     </section>`;
 }
 // Your coach's ratings, set outright, and every perk for nothing
