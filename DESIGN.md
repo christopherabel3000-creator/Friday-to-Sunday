@@ -1553,6 +1553,33 @@ Built December 23, 2026. The first version had ten questions and three tones, an
 - Your coach's page has The locker room and the media: trust, the three reporters, and the switch to turn press conferences off.
 - tests/press.js checks all of it.
 
+## Milestone 18: ratings, sharing and more apps
+
+Built December 25, 2026, to bring in more players. The code is js/share.js.
+
+### Christopher's decisions
+
+- Share championships, undefeated seasons, new jobs, and a career when the coach retires. Text and a picture card. No reward for sharing or rating.
+- The post never has the coach's name unless the player turns it on. Several versions of each post, proud and short, with no hashtags or emoji. The player can change the words.
+- The card: a dark green field with yard lines, the headline in large gold letters, then the school, the record and the game's name. The post says everything the card says.
+- The rating prompt comes after a player's first season, then after each title, until he rates the game or turns it off. "Not Now" waits for the next title. A title in the first season asks once.
+- More apps by me: a button on the main menu, never a pop-up, with the six other apps, What If I'd Invested last.
+
+### The rating prompt
+
+- Apple only allows its own prompt (App Review Guideline 5.6.1), so there are no buttons of ours on it. Apple shows it at most three times in 365 days, shows nothing in a TestFlight copy, and never tells the game whether the player rated.
+- It's asked for as the player goes from the season summary to the offseason, a moment after the new screen opens, so it's never on top of the title or the Share screen. It isn't asked for as a coach is fired; the first season's turn waits for the next one.
+- "Ask me to rate the game", in Settings, is the don't-ask-again. The Rate Friday to Sunday button there opens the App Store's review page and turns the asking off.
+- Players from before this update are asked after their next season.
+- App only. The website never asks.
+
+### Sharing
+
+- Share buttons: on the season summary, in Your new job, on the retirement screen, by each moment in Season by season on the coach's page, and on the coaches page's records. A moment is found again from the career's own seasons, so nothing extra is saved. A past season's post starts "Throwback to 2027:".
+- The Share screen: the post in a text box, Try different words, Share, Copy the text, and the card with its words as its description. The iPhone app uses the share sheet; a browser without one copies the text and downloads the picture.
+- Info.plist says why the app may add to Photos, which Save Image on the share sheet needs.
+- tests/share_dom.js checks all of it but the drawing.
+
 ## What's new after an update
 
 Built December 18, 2026, at Christopher's request: the first time the game opens after an update, it opens on the new version's notes (every version since the one the device last showed), with a button at each end to go on to where the player was. It shows once per version, on the web and in the app. Somebody new to the game doesn't see it. The notes are the App Store's, from appstore/listing.md.

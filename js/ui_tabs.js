@@ -301,6 +301,7 @@ function careerLinks() {
     ${tipsOn() ? `<button class="btn ghost" data-a="tips">Leave a tip</button>` : ""}
     <div class="choices"><button class="btn ghost" data-a="alumni">Your players in the pros</button><button class="btn ghost" data-a="hof">Hall of Fame</button></div>
     <div class="choices"><button class="btn ghost" data-a="names">Names</button><button class="btn ghost" data-a="saves">Saves</button></div>
+    <button class="btn ghost" data-a="settings">Settings</button>
     <button class="btn ghost" data-a="gohome">Main menu</button></section>`;
 }
 

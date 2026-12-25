@@ -119,6 +119,16 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.11: What's New (4,000 characters)
+
+Share your biggest moments.
+- Share a title, an undefeated season, a new job or a whole career when your coach retires. You get a post you can change and a picture card to go with it, and the share sheet sends them to any app you like.
+- Look for the Share button on the season summary, when you take a new job, and when a coach retires. Past titles, moves and careers can be shared too, from your coach's page and the coaches page.
+- Your coach's name stays off what you share unless you turn it on in Settings.
+- New: Settings, from the main menu and the Career tab.
+- New: More apps by me, on the main menu.
+- After your first season, and after a title, the App Store may ask you to rate the game. You can turn that off in Settings.
+
 ## Version 1.10: What's New (4,000 characters)
 
 Press conferences, rebuilt from the ground up.

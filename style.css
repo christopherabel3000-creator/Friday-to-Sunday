@@ -320,3 +320,6 @@ body.hastabs, body.hasgtabs { padding-bottom: calc(92px + env(safe-area-inset-bo
 .hastabs .panel h3 { border-left: 5px solid var(--tabcolor, var(--accent)); padding-left: 8px; }
 /* The Sim Week button: yellow, with dark text (about 11 to 1) */
 .btn.sim, .hastabs .btn.sim { background: #F2C230; color: #14201A; border: 2px solid #8A6A00; margin-block: 4px; }
+/* The picture card on the Share screen (share.js) */
+.sharecard { display: block; width: 100%; max-width: 420px; height: auto; aspect-ratio: 1; border-radius: 12px; margin: 0 auto; background: #11201B; }
+#sharetext { font-family: inherit; font-size: 17px; line-height: 1.4; min-height: 190px; word-break: normal; overflow-wrap: anywhere; }

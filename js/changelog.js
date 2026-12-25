@@ -3,6 +3,18 @@
 "use strict";
 const CHANGELOG = [
  {
+  "v": "1.11",
+  "intro": "Share your biggest moments.",
+  "items": [
+   "Share a title, an undefeated season, a new job or a whole career when your coach retires. You get a post you can change and a picture card to go with it, and the share sheet sends them to any app you like.",
+   "Look for the Share button on the season summary, when you take a new job, and when a coach retires. Past titles, moves and careers can be shared too, from your coach's page and the coaches page.",
+   "Your coach's name stays off what you share unless you turn it on in Settings.",
+   "New: Settings, from the main menu and the Career tab.",
+   "New: More apps by me, on the main menu.",
+   "After your first season, and after a title, the App Store may ask you to rate the game. You can turn that off in Settings."
+  ]
+ },
+ {
   "v": "1.10",
   "intro": "Press conferences, rebuilt from the ground up.",
   "items": [

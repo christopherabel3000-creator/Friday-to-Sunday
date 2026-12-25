@@ -162,6 +162,7 @@ The scripts in `js/` load in order from `index.html` and share their top-level n
 - `coord.js`: the coordinator path: coordinator jobs and who wants you, taking one and leaving one, your side's expectation and grade, and what happens when the head coach leaves
 - `staff.js`: your own coordinators as a head coach: who they are, hiring and firing, their year, following you to a new job, and who calls the plays (screens in `ui_staff.js`)
 - `cloud.js`: save codes, cloud saves and backups
+- `share.js`: sharing big moments, Apple's rating prompt, Settings and More apps by me
 - `sound.js`: crowd and horn, synthesized in the browser
 - `ui_game.js`, `ui_depth.js`, `ui_practice.js`, `ui_season.js`, `ui_career.js`, `ui_offseason.js`, `ui_jobs.js`, `ui_coord.js`, `ui_money.js`, `ui_college.js`, `ui_board.js`, `ui_pros.js`, `ui_draft.js`, `ui_fa.js`, `ui_trade.js`, `ui_names.js`, `ui_schemes.js`, `ui_plan.js`, `ui_legacy.js`, `ui_hist.js`, `ui_sched.js` and `ui.js`: the screens (the game and key moments; rosters and the depth chart; practice and scouting reports; the season and camp; creating your coach, your coach's page, the season summary and saves; the offseason, hallway recruiting and how the team changed; the athletic director's review, the coaching changes and the job market; the program fund, signing day and college recruiting; the college season, standings, top 25, postseason and offseason; the recruiting board and the transfer portal; the pro season, standings, playoff, cap and GM; the draft board and draft room; free agency; trades; the names screen; the schemes screen; the game plan; careers, worlds, the coaches page and starting anywhere; the history, program pages and record books; next season's schedule; the main menu, the exhibition, help and screen reader support)
 
@@ -185,6 +186,7 @@ The scripts in `js/` load in order from `index.html` and share their top-level n
 - `node tests/schemes.js`: scheme plays and the matchup chart, strengths that grow with install, changing schemes, the install pace, the offseason, the Option, roster fit, your coach's seasons in a scheme, looks, tempo, and saves from before the milestone
 - `node tests/gameplan.js`: plans and how many count, the edge, leans, the computer's plans, halftime swaps, the install focus, the call sheet and the plan screen
 - `node tests/universe.js`: the fill-in template and its loader, prestige, colors, rivalries on every schedule, swaps, the history after a season (records, coaches, awards, series, record books), your non-conference picks, starting anywhere, and the 2026 playoff
+- `node tests/share_dom.js`: sharing big moments, the rating prompt's timing, Settings and the other apps, in the app and on the website
 - `node tests/universe_dom.js`: Milestone 10's screens in a simulated browser, played by tapping, with focus and accessibility checks
 - `node tests/stuck_dom.js`: player-reported dead ends, by tapping: Home in the offseason, the job market's filters, and an error in the middle of a sim
 - `node tests/roles.js`: the job market's Role filter and the coordinator jobs that are a step down, at all three levels

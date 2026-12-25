@@ -208,7 +208,7 @@ function vCoachRec() {
       <h2 data-focus tabindex="-1">${esc(hallName(h))}</h2>
       <p class="muted">${esc(hallLine(h))}</p>
     </div>
-    <section class="panel"><h3>Season by season</h3><ul class="hlist">${h.seasons.map((x, i) => `<li>${esc(careerLine(x, i))}</li>`).join("")}</ul></section>
+    <section class="panel"><h3>Season by season</h3>${seasonList(v, h.seasons)}${h.now ? "" : `<p>${shareBtn(`${v}|retire|0`, "Share this career")}</p>`}</section>
     <button class="btn ghost" data-a="back">Back</button>`;
 }
 
@@ -233,6 +233,7 @@ function vRetired() {
       <p class="eyebrow">Retirement · ${SEASON.year}</p>
       <h2 data-focus tabindex="-1">${esc(hallName(h))} retires</h2>
       <p class="muted">${esc(hallLine(h))}</p>
+      ${h.seasons.length ? shareBtn(`${CAREER.hall.length - 1}|retire|0`, "Share this career") : ""}
     </div>
     <section class="panel">
       <h3>The next coach</h3>

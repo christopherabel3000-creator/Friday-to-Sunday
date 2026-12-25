@@ -137,7 +137,7 @@ function vCoach() {
       ${coordCareerLine() ? `<p>${esc(coordCareerLine())}</p>` : ""}
       ${CAREER.job ? `<p>${esc(`Your ${CAREER.job.yrs ? "salary" : "stipend"} this season: ${moneyText(CAREER.job.pay)}. Career earnings: ${moneyText(CAREER.earned || 0)}${CAREER.spent ? `, ${moneyText(myCash())} of it unspent` : ""}. ${SEASON && SEASON.lvl === "col" ? "In the offseason, your own money pays for clinics and consultants, for XP, and can go to the NIL collective, on the offseason screen." : SEASON && SEASON.lvl === "pro" ? "In the offseason, your own money pays for clinics and consultants, for XP, on the offseason screen." : "In the offseason, your own money pays for coaching clinics, on the program fund screen."}`)}</p>` : ""}
       <p>${esc(sentText())}</p></section>
-    <section class="panel"><h3>Season by season</h3><ul class="hlist">${CAREER.seasons.map((x, i) => `<li>${esc(careerLine(x, i))}</li>`).join("")}</ul></section>` : ""}
+    <section class="panel"><h3>Season by season</h3>${seasonList("now", CAREER.seasons)}</section>` : ""}
     ${careerLinks()}
     <button class="btn ghost" data-a="back">Back</button>`;
 }
@@ -155,6 +155,7 @@ function typed(k, v) {
   else if (k === "nmsearch") nmSearch = String(v);
   else if (k === "nmimport") nmImport = String(v);
   else if (k === "importtext") importText = String(v);
+  else if (k === "sharetext") shareNow.text = String(v);
   else if (k === "cloudkey") cloudKeyText = String(v);
 }
 
@@ -252,7 +253,7 @@ function vSummary() {
       <h2 data-focus tabindex="-1">${esc(nameOf(me))}</h2>
       <p class="muted">${esc(`${recText(x.all)}. ${x.finish}.`)}</p>
     </div>
-    ${x.champ ? `<section class="panel teamcard" style="--team:${s.color}"><p class="eyebrow">${inPros() ? `${PRO_BOWL} champions` : col ? `${DIVS[divOf(s)].name} national champions` : `Class ${SEASON.cls} state champions`}</p><h3>You won it all</h3></section>` : ""}
+    ${x.champ ? `<section class="panel teamcard" style="--team:${s.color}"><p class="eyebrow">${inPros() ? `${PRO_BOWL} champions` : col ? `${DIVS[divOf(s)].name} national champions` : `Class ${SEASON.cls} state champions`}</p><h3>You won it all</h3>${summaryShare(true)}</section>` : summaryShare(false)}
     <section class="panel"><h3>The record</h3>${list(record)}</section>
     ${gradePanel()}
     ${memorable.length ? `<section class="panel"><h3>Games to remember</h3>${list(memorable)}</section>` : ""}
