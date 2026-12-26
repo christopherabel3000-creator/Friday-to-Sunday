@@ -521,15 +521,15 @@ function plain(g, extra) {
   g(`typed("nm|s|a|c0", "lt-u!")`);
   ok(g("OTHER.schools.c0.abbr") === "LTU" && g("NAMES.s.c0.a") === "LTU" && /school c0: Lakeshore Tech \/ Herons \/ LTU/.test(g("namesText()")), "your own abbreviation, in capitals, up to five letters, and in the list");
   ok(g(`(() => { const k = loadNamesText("school c1: Ridge State / Owls / RSU\\nschool c2: Bay Tech / Gulls"); return [k, OTHER.schools.c1.abbr, OTHER.schools.c2.abbr, OTHER.schools.c2.mascot].join(); })()`) === "2,RSU,BTE,Gulls", "a list with and without abbreviations loads");
-  ok(g(`(() => { const keep = JSON.stringify(NAMES); adoptNames({ s: { c0: { t: "Other Name", a: "ZZZ" }, c3: { t: "Glen College" } }, c: {}, b: {}, l: {} }); const r = [NAMES.s.c0.t, NAMES.s.c0.a, NAMES.s.c3 && NAMES.s.c3.t].join(); NAMES = JSON.parse(keep); nameAll(); return r; })()`) === "Lakeshore Tech,LTU,Glen College", "a loaded save adds the names a device doesn't have, and keeps the ones it does");
+  ok(g(`(() => { const keep = JSON.stringify(NAMES), d = currentSave(); d.names = { s: { c0: { t: "Other Name", a: "ZZZ" }, c3: { t: "Glen College" } }, c: {}, b: {}, l: {} }; applySave(d); const r = [NAMES.s.c0.t, NAMES.s.c0.a, NAMES.s.c0.m, NAMES.s.c3.t, OTHER.schools.c0.town, OTHER.schools.c3.town].join(); NAMES = normNames(JSON.parse(keep)); nameAll(); return r; })()`) === "Other Name,ZZZ,,Glen College,Other Name,Glen College", "a loaded save has its own names, and only its own");
   g(`typed("nm|s|a|c0", ""); typed("nm|s|t|c0", "")`);
   ok(g("OTHER.schools.c0.town") === own && g("NAMES.s.c0.m") === "Herons" && !g("NAMES.s.c0.t"), "clearing a box goes back to the game's name");
-  // A new career on another device: the list loads, and a new world takes the names
+  // A new career on another device: the list loads, and the career after it takes the names
   const sb2 = load(), g2 = sb2.__get;
   g2(`APP = { v: 1, screen: "home", ex: null, view: null }; newExhibition(); newCareer("Kim", "Lee", "qb", "bal", "bal"); newSeason(91, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[1]);`);
   ok(g2(`loadNamesText(${JSON.stringify(list + "\nnot a name line")})`) === 4 && g2("OTHER.schools.c0.town") === "Lakeshore Tech" && g2("SEASON.schools.d1s1.town") === "Riverbend", "a list loads on another device, into another career");
   g2(`newSeason(92, 2026)`);
-  ok(g2("OTHER.schools.c0.town") === "Lakeshore Tech" && g2("OTHER.confs[0].name") === "Northern League", "and a brand-new world takes the names you've chosen");
+  ok(g2("OTHER.schools.c0.town") === "Lakeshore Tech" && g2("OTHER.confs[0].name") === "Northern League", "and a brand-new season's schools take the names you've chosen");
   // Bowls in a season use the new names
   g2(`(() => { const W = OTHER; const H = SEASON; SEASON = W; OTHER = H; colSeasonOnPaper(); })()`);
   ok(g2(`SEASON.weeks[COL_POST].games.some(gm => gm.bowl === "Granite Bowl" && gm.b0 === "Lone Pine Bowl") || !SEASON.weeks[COL_POST].games.some(gm => gm.b0 === "Lone Pine Bowl")`) && g2(`SEASON.weeks.flat ? true : true`), "bowls are played under your names");

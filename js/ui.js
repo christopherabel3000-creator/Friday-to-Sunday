@@ -72,8 +72,8 @@ const liveSeasonGame = () => liveGame() && !!S.season;
 // third: the world left (the pro league, or the high school state while you coach in the pros)
 // at: when it was saved, so loading can take the newer of the two copies (store.js). It comes right
 // after v, near the start of the text, where newerSave() looks for it.
-// world: the career's world, so a save code brings it along (Milestone 9)
-const currentSave = () => ({ v: 1, at: Date.now(), build: BUILD, app: APP, game: S, season: SEASON, career: CAREER, other: OTHER, third: THIRD, names: NAMES, world: worldInfo() });
+// names: the names you've given this career's teams (names.js), so a save code brings them along
+const currentSave = () => ({ v: 1, at: Date.now(), build: BUILD, app: APP, game: S, season: SEASON, career: CAREER, other: OTHER, third: THIRD, names: namesNow() });
 // (returns the text it saved)
 function save() {
   let text;
@@ -261,7 +261,7 @@ function vHome() {
     </section>
     <section class="panel">
       <span class="eyebrow">Players</span>
-      <p class="muted">Talk about the game with other players, share worlds, and suggest what comes next.</p>
+      <p class="muted">Talk about the game with other players, share names files, and suggest what comes next.</p>
       <div class="choices"><a class="btn ghost" href="${DISCORD_URL}" target="_blank" rel="noopener">Join the Discord</a><a class="btn ghost" href="${CONTACT_URL}" target="_blank" rel="noopener">Send feedback</a></div>
       <button class="btn ghost" data-a="changelog">What's new in version ${esc(CHANGELOG[0].v)}</button>
     </section>
@@ -271,9 +271,9 @@ function vHome() {
       <div class="choices"><button class="btn ghost" data-a="moreapps">More apps by me</button><button class="btn ghost" data-a="settings">Settings</button></div>
     </section>
     <section class="panel">
-      <span class="eyebrow">Careers and worlds</span>
-      <p class="muted">Keep up to five careers. Save a world, with your names, to start other careers in it or share it.</p>
-      <div class="choices"><button class="btn ghost" data-a="careers">Careers and worlds</button>${CAREER ? `<button class="btn ghost" data-a="coaches">Coaches page</button>` : ""}</div>
+      <span class="eyebrow">Careers</span>
+      <p class="muted">Keep up to five careers, each with its own teams, names and history.</p>
+      <div class="choices"><button class="btn ghost" data-a="careers">Careers</button>${CAREER ? `<button class="btn ghost" data-a="coaches">Coaches page</button>` : ""}</div>
     </section>
     ${CAREER ? `<section class="panel">
       <span class="eyebrow">History</span>
@@ -282,7 +282,7 @@ function vHome() {
     </section>` : ""}
     <section class="panel">
       <span class="eyebrow">Names</span>
-      <p class="muted">Rename any school, conference or bowl, set prestige, colors and rivalries, move colleges between conferences, or fill in a template of every slot in the world.</p>
+      <p class="muted">Upload a names file, use the names from another save slot, or rename any school, conference or bowl yourself. Prestige, colors, rivalries and conference moves are here too.</p>
       <button class="btn ghost" data-a="names">Rename schools and teams</button>
     </section>
     ${godMenuPanel()}`;
@@ -442,7 +442,7 @@ function vHelp() {
       "Home is the week ahead. The yellow button right after its heading moves the season on: Sim this week, or the next week of camp. Under it are the starters who can't play and anything else waiting for you, then last week's news.",
       "Schedule has your games and stats, with the standings and the playoff picture (who'd be in if the season ended today, and your path), which becomes the bracket once the playoffs start. In college it has the top 25 too.",
       "Roster has your players by position, with practice, the game plan and your schemes. Building is how players come in: college offers, the program fund and hallway recruiting in high school; recruiting and the portal in college; the cap, the GM, the draft and free agency in the pros.",
-      "Career is your coach, with history, the coaches page, your careers and worlds, names, saves and the main menu.",
+      "Career is your coach, with history, the coaches page, your careers, names, saves and the main menu.",
       "Each tab remembers the last screen you opened in it. Tap the tab you're on to go back to its first screen."
     ]))}
     ${sec("The season", ul([
@@ -484,7 +484,7 @@ function vHelp() {
     ${sec("College", ul([
       "Get to a high school reputation of 80 and small colleges call: Division III and Division II head coaching jobs. From there the climb is the FCS, then the rest of FBS, then the power conferences, on a separate college reputation. You can go back to high school any time a school wants you.",
       "College jobs come with a contract: a salary in real dollars, a number of years, a buyout if you're fired with years left, and sometimes a counteroffer when you're about to leave.",
-      "The college world has about 670 programs in five levels, with made-up names. A season is fall camp, 12 games, conference title games, a weekly top 25, bowls and a 12-team national playoff, and playoffs for the FCS, Division II and Division III. The national playoff takes the four power conference champions, the best-ranked team from the other FBS conferences, a power-conference independent in the top 12, and the best-ranked teams left.",
+      "College football has about 670 programs in five levels, with made-up names. A season is fall camp, 12 games, conference title games, a weekly top 25, bowls and a 12-team national playoff, and playoffs for the FCS, Division II and Division III. The national playoff takes the four power conference champions, the best-ranked team from the other FBS conferences, a power-conference independent in the top 12, and the best-ranked teams left.",
       "College rules: 15-minute quarters, a two-minute timeout in each half, the clock stopping for a first down only in the last two minutes of a half, kickoffs from the 35 with touchbacks at the 25 (a fair catch inside the 25 counts as one), no kicking tees, a missed field goal coming back to the line of scrimmage, and tries from the 3 that the defense can return for two points. In a blowout (a lead of 28 or more in the second half), Shorten the game lets the coaches and the referee agree to 12, 10 or 8-minute quarters for the rest of the game.",
       "College overtime: each team gets the ball at the 25. In the second overtime you must go for two, and from the third on it's one two-point play each.",
       "Rosters go up to 105, and nobody plays both ways. Every player has five years: freshman, sophomore, junior, senior and fifth-year senior, with no redshirts. Juniors and seniors who'd be drafted high may leave early for the pros, so it's rare in the lower divisions. Spring practice is four weeks with your practice plan.",
@@ -501,7 +501,7 @@ function vHelp() {
       "The salary cap is real money: about $301 million in 2026, growing each year. A contract has a cap hit each year and guaranteed money, which becomes dead money if you cut him. Rookies are paid by where they were drafted.",
       "At first a general manager runs the roster: the draft, free agency, re-signing, trades and cuts. You call the plays, run practice and set the depth chart, and you can ask him for things: your needs, players to keep or let go, a free agent, a trade at one position. He goes along more often as your standing with him grows.",
       "Some contracts come with control of the roster, more often the bigger your pro reputation and the worse the team. With control, every move is yours, and your staff can handle cutdown day, the draft board, the late picks, undrafted free agents and trade offers.",
-      "The draft: about 400 prospects from the college world, including players you coached. Each one is a range of ratings that narrows as your staff scouts him and again at the combine. Set priorities for who gets scouted most, order your board, and make your picks in the draft room, or trade down.",
+      "The draft: about 400 prospects from college football, including players you coached. Each one is a range of ratings that narrows as your staff scouts him and again at the combine. Set priorities for who gets scouted most, order your board, and make your picks in the draft room, or trade down.",
       "The offseason runs in the real pro order: re-signing, the franchise tag and fifth-year options; the new league year; five days of free agency; compensatory picks; the draft; and camp.",
       "Trades: players and picks for the next three drafts, from the offseason through the deadline, the Tuesday after week 9. Pick a team, add players and picks from both sides, and their answer reads out as you go: not close, they'd want more, a bit more, or they'd take that. Teams call with offers now and then, and trade with each other."
     ]))}
@@ -617,9 +617,11 @@ function vHelp() {
       "Leading late with the other team out of timeouts, you can kneel to run out the clock.",
       "After your team scores, you can call an onside kick before the kickoff. High school teams don't have to announce one, so a surprise works a lot more often. Trailing in the last two minutes, you're asked every time."
     ]))}
-    ${sec("Your universe", ul([
-      "The names screen renames any school, conference, bowl or pro team, and sets each school's prestige (its tradition, 1 to 99) and color. Prestige sets a new career's talent, boosters and facilities, and moves them in a career under way, except at your own school.",
-      "Share, on the names screen, copies the fill-in template: every slot in the world, with notes on each line. Fill it in, or ask an AI chatbot to fill it in with the ids kept, then paste it back or open it as a file. The game lists any line it couldn't read, and why.",
+    ${sec("Names, rivalries and history", ul([
+      "Rename schools and teams, on the main menu, starts with Upload a names file: a text file, from another player or made from the template, that changes as many names as you like at once. Under it you can use the names from another save slot. Names belong to the career you're in, and starting a career, Team names picks the names it begins with.",
+      "Download my names, on that screen, makes a file of every name you've changed, to keep or share. In the iPhone app, a download opens the share sheet: choose Save to Files.",
+      "The same screen renames any school, conference, bowl or pro team by hand, and sets each school's prestige (its tradition, 1 to 99) and color. Prestige sets a new career's talent, boosters and facilities, and moves them in a career under way, except at your own school.",
+      "Download the template to get every team, conference, bowl and rivalry in one file, with notes on each line. Fill it in, or ask an AI chatbot to fill it in with the ids kept, then upload it. The game lists any line it couldn't read, and why.",
       "Rivalries: every school starts with a rival. Rivals play every year: high schools in a non-district week, college rivals in one conference in the last week of conference play, and others early in the season. Name, start or end rivalries on the names screen. Every game counts in the series.",
       "Realignment: two college programs can swap places, conference and level, from the next season.",
       "In the college offseason, Next season's schedule lets you pick your non-conference opponents for the weeks before conference play. A lower level comes to you and a higher level only hosts. Your athletic director fills whatever you leave open.",
@@ -629,17 +631,16 @@ function vHelp() {
     ${sec("God mode", ul([
       "God mode is an extra for players who like full control. It's off unless you turn it on from the main menu, each career has its own, and nothing in the game needs it.",
       "On, it adds boxes to set any player's ratings, potential, work ethic, stamina and health, any team's prestige, and any coach's ratings. Your own coach's ratings and skills are set on his screen, for no XP.",
-      "God mode tools, on the main menu and the week ahead, open any team in the world, by group or by searching.",
+      "God mode tools, on the main menu and the week ahead, open any team, by group or by searching.",
       "Sim a win and Sim a loss play your game until it ends that way. This week's other games lets you pick who wins any game before it's played.",
       "In the pros, Force a trade makes any trade go through, for your team or between two others, whether or not the other team would take it, at any time of year."
     ]))}
-    ${sec("Careers, worlds and retiring", ul([
-      "Keep up to five careers, from Careers and worlds on the main menu: choose a world, then a career in it. Switching puts the one you're playing away first, so nothing is lost.",
-      "A world is every high school, college and pro team, with the names you've given them. Every career in a world starts with the same schools, and renaming a school renames it for the whole world. Download a world, or copy its code, from Careers and worlds to keep it or share it, and load one there. In the iPhone app, a download opens the share sheet: choose Save to Files.",
+    ${sec("Careers and retiring", ul([
+      "Keep up to five careers, from Careers on the main menu, each with its own teams, names and history. Switching puts the one you're playing away first, so nothing is lost.",
       "Your coach gets a year older every season. His age never changes his ratings or his jobs.",
-      "Retire from your coach's page, any time. The season and the offseason finish first. Then he goes on the coaches page, and the next coach starts at a small 1A high school in the same world, with every school where it stands."
+      "Retire from your coach's page, any time. The season and the offseason finish first. Then he goes on the coaches page, and the next coach starts at a small 1A high school, with every school where it stands."
     ]))}
-    ${sec("Other players", `<p>Join the <a href="${DISCORD_URL}" target="_blank" rel="noopener">Friday to Sunday Discord</a> to talk about the game, share your worlds, and suggest what comes next. Bugs and ideas can also go through the <a href="${CONTACT_URL}" target="_blank" rel="noopener">contact form</a>.</p>`)}
+    ${sec("Other players", `<p>Join the <a href="${DISCORD_URL}" target="_blank" rel="noopener">Friday to Sunday Discord</a> to talk about the game, share your names files, and suggest what comes next. Bugs and ideas can also go through the <a href="${CONTACT_URL}" target="_blank" rel="noopener">contact form</a>.</p>`)}
     ${sec("Saves", ul([
       "The game saves on this device after every tap.",
       "Save to the cloud to get a 12-character cloud save code. Enter it on another device to load your game there. Anyone with the code can load or replace that save, so keep it like a password.",
@@ -666,7 +667,7 @@ const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
-  careers: vCareers, worlds: vWorlds, changelog: vChangelog, whatsnew: vWhatsNew, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus, tips: vTips, share: vShare, settings: vSettings, moreapps: vMoreApps, staff: vStaff, duties: vDuties };
+  careers: vCareers, changelog: vChangelog, whatsnew: vWhatsNew, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus, tips: vTips, share: vShare, settings: vSettings, moreapps: vMoreApps, staff: vStaff, duties: vDuties };
 // Standings, the top 25, the playoff picture and the bracket (APP.subBack: where they were opened from)
 const SUB_SCREENS = ["standings", "top25", "picture", "bracket", "polls", "awards"];
 // The program's screens: the head coach's, so a coordinator never lands on one
@@ -863,7 +864,7 @@ function act(a, ds) {
       else APP.screen = seasonScreen();
       scrollTop(); break;
     case "cbg": if (BACKGROUNDS[ds.v] && APP.coachDraft) { APP.coachDraft.bg = ds.v; announce(`${BACKGROUNDS[ds.v].name}: ${raisedLine(makeCoach("", "", ds.v))}.`); } break;
-    case "makecoach": if (makeCoachNow()) { APP.screen = APP.pickAny ? "pickany" : "pick"; APP.pickAny = false; scrollTop(); } break;
+    case "makecoach": if (!lgBusy && makeCoachNow()) { APP.screen = APP.pickAny ? "pickany" : "pick"; APP.pickAny = false; scrollTop(); } break;
     case "cstart": if (APP.coachDraft && (ds.v === "climb" || ds.v === "any")) { APP.coachDraft.start = ds.v; announce(ds.v === "any" ? "Anywhere: you'll pick any high school, college program or pro team." : "The full climb, from a 1A school."); } break;
     case "coach": if (CAREER && CAREER.wait) { APP.screen = "retired"; scrollTop(); } else if (CAREER) { if (APP.screen !== "coach") APP.coachBack = APP.screen; APP.screen = "coach"; scrollTop(); } break;
     // Spending XP: a rating point, or a perk. Focus stays on the button; the result is read out.
@@ -913,6 +914,7 @@ function act(a, ds) {
       keepBackup();
       if (S && S.season) S = null;
       CAREER = null; SEASON = null; OTHER = null; THIRD = null; APP.coachDraft = newDraft(); draftErr = false; APP.cloud = null;
+      keepNames();
       APP.screen = "newcoach"; scrollTop(); break;
     case "takejob": if (pickSchool(ds.v)) { APP.screen = "season"; scrollTop(); } break;
     // Key moments: practice, then the computer calls the game until it's close late (ai.js)
@@ -1020,7 +1022,7 @@ function act(a, ds) {
       else if (APP.screen === "tips") APP.screen = SCREENS[APP.tipsBack] && APP.tipsBack !== "tips" ? APP.tipsBack : "home";
       else if (APP.screen === "share" || APP.screen === "settings" || APP.screen === "moreapps") APP.screen = extraBack(APP.screen + "Back");
       else if (APP.screen === "changelog") APP.screen = SCREENS[APP.clBack] && APP.clBack !== "changelog" ? APP.clBack : "home";
-      else if (APP.screen === "careers" || APP.screen === "worlds") APP.screen = SCREENS[APP.lgBack] && !["careers", "worlds"].includes(APP.lgBack) ? APP.lgBack : "home";
+      else if (APP.screen === "careers") APP.screen = SCREENS[APP.lgBack] && APP.lgBack !== "careers" ? APP.lgBack : "home";
       else if (APP.screen === "coachrec") APP.screen = "coaches";
       else if (APP.screen === "coaches") APP.screen = SCREENS[APP.coachesBack] && !["coaches", "coachrec"].includes(APP.coachesBack) ? APP.coachesBack : "home";
       else if (APP.screen === "board") APP.screen = ["season", "week"].includes(APP.boardBack) ? APP.boardBack : seasonScreen();
@@ -1128,7 +1130,7 @@ function startScreen() {
   if (sc === "pick") return SEASON && SEASON.phase === "pick" && CAREER && !CAREER.wait ? sc : "home";
   if (sc === "newcoach") return APP.coachDraft ? sc : "home";
   if (sc === "coach") return CAREER && !CAREER.wait ? sc : "home";
-  if (sc === "careers" || sc === "worlds" || sc === "changelog") return sc;
+  if (sc === "careers" || sc === "changelog") return sc;
   if (sc === "tips") return tipsOn() ? sc : "home";
   if (sc === "share") return shareMoment(APP.share) ? sc : "home";
   if (sc === "gbox") return SEASON && APP.gbox && findGame(SEASON, APP.gbox.wk, APP.gbox.h, APP.gbox.a) ? sc : SEASON ? seasonScreen() : "home";
@@ -1178,9 +1180,9 @@ function startNow() {
   const saved = loadSaved();
   loadNames();
   if (saved) { APP = saved.app; S = saved.game && saved.game.teams ? saved.game : null; SEASON = saved.season || null; CAREER = saved.career || null; OTHER = saved.other || null; THIRD = saved.third || null; }
-  // Your worlds and careers (legacy.js): the career belongs to a world, whose names are the ones in play
-  readWorlds(); readSlots();
-  settleWorld(saved ? saved.names : null, saved ? saved.world : null);
+  // Your careers, and the names this one keeps (legacy.js)
+  readOldWorlds(); readSlots(); sortOldWorlds();
+  if (saved) settleNames(saved.names, !saved.app.slot);
   nameAll();
   if (!APP || !APP.ex) { APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); }
   if (!APP.slot) APP.slot = 1;
@@ -1220,7 +1222,7 @@ if (typeof document !== "undefined") {
     else if (el.dataset.enter) { e.preventDefault(); tapAct(el.dataset.enter, el.dataset); }
   });
   // (a God mode box takes effect when you leave it or press Return: ui_god.js)
-  document.addEventListener("change", e => { const el = e.target; if (el && el.dataset && el.dataset.god != null) godTyped(el.dataset.god, el.value); if (el && el.id === "importfile" && el.files && el.files[0]) openSaveFile(el.files[0]); if (el && el.id === "worldfile" && el.files && el.files[0]) openWorldFile(el.files[0]); if (el && el.id === "namesfile" && el.files && el.files[0]) openNamesFile(el.files[0]); });
+  document.addEventListener("change", e => { const el = e.target; if (el && el.dataset && el.dataset.god != null) godTyped(el.dataset.god, el.value); if (el && el.id === "importfile" && el.files && el.files[0]) openSaveFile(el.files[0]); if (el && el.id === "newnames" && el.files && el.files[0]) openNewNames(el.files[0]); if (el && el.id === "namesfile" && el.files && el.files[0]) openNamesFile(el.files[0]); });
   start();
 } else {
   // Headless test hook (tests/ load the scripts into Node)

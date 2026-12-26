@@ -127,7 +127,7 @@ function rvCheckPair(a, b) {
   const lv = rvLvlOf(a);
   if (!lv || lv !== rvLvlOf(b)) return "rivals must both be high schools, both colleges or both pro teams";
   const W = worldOfLvl(lv);
-  if (W && (!W.schools[a] || !W.schools[b])) return `there's no school ${!W.schools[a] ? a : b} in this world`;
+  if (W && (!W.schools[a] || !W.schools[b])) return `there's no school ${!W.schools[a] ? a : b}`;
   if (lv === "hs") {
     const x = hsParts(a), y = hsParts(b);
     if (x.cls !== y.cls || !districtsMeet(x.d, y.d)) return "high school rivals must be in one class, in districts that play each other: the same district, districts 1 to 4, or districts 5 to 8";
@@ -172,7 +172,7 @@ function rvGamesIn(W) {
 // "You lead the series 5-3" from school id's side
 function rvSeriesText(W, id, o) {
   const se = rvSeries(W, id, o), mine = se.x === id ? se.a : se.b, theirs = se.x === id ? se.b : se.a, n = mine + theirs + se.t;
-  if (!n) return "They haven't met yet in this world.";
+  if (!n) return "They haven't met yet.";
   const rec = `${mine}-${theirs}${se.t ? `-${se.t}` : ""}`;
   const lead = mine > theirs ? `The ${schoolName(W.schools[id])} lead the series ${rec}` : mine < theirs ? `The ${schoolName(W.schools[o])} lead the series ${theirs}-${mine}${se.t ? `-${se.t}` : ""}` : `The series is tied, ${rec}`;
   return `${lead}. Last met in ${se.ly}: ${se.lw ? `the ${schoolName(W.schools[se.lw])} won ${se.ls}` : `a ${se.ls} tie`}.`;

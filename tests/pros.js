@@ -685,7 +685,7 @@ function plain(g, extra) {
   ok(g("PRO_LEAGUE") === "the Big Show League" && g("levelName('PRO')") === "The Big Show League" && g("PRO_BOWL") === "Big Show" && g("PRO_ROUND_NAMES[4]") === "Big Show", "the league and its championship game");
   ok(g("PRO_CONF_NAMES.A") === "Eastern Conference" && g("proWorld().confs[0].name") === "Eastern North" && g("proWorld().confs[1].name") === "Iron Division", "a conference, with its divisions going along unless you've named them");
   const list = g("namesText()");
-  ok(/league league: Big Show League/.test(list) && /league bowl: Big Show/.test(list) && /league A: Eastern/.test(list) && /conference pd1: Iron Division/.test(list), "the pro names in the list to copy out");
+  ok(/league league: Big Show League/.test(list) && /league bowl: Big Show/.test(list) && /league A: Eastern/.test(list) && /division pd1: Iron Division/.test(list), "the pro names in the list to copy out");
   g(`resetNames()`);
   ok(g("PRO_LEAGUE") === "the Sunday League" && g("PRO_CONF_NAMES.A") === "Atlantic Conference" && g("proWorld().confs[0].name") === "Atlantic North" && g("proWorld().confs[1].name") === "Atlantic South", "going back to the game's names");
   ok(g(`loadNamesText("league bowl: Big Show\\nleague P: Western")`) === 2 && g("PRO_BOWL") === "Big Show" && g("proWorld().confs[4].name") === "Western North", "loading a list");

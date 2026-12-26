@@ -5,12 +5,14 @@ Run by .github/workflows/submit.yml. It:
      appstore/listing.md (the "## Version X: What's New" section),
   2. makes that version in App Store Connect if it isn't there yet (released as soon as Apple approves it),
   3. fills in What's New for every language the version has,
-  4. waits for the newest processed build of that version and attaches it,
-  5. copies the review contact and notes from the last version if the new one has none,
-  6. submits it for review.
+  4. sets the app's name from the "## Name" section of appstore/listing.md, if it changed,
+  5. replaces the screenshots with the ones in appstore/screenshots/, if they changed,
+  6. waits for the newest processed build of that version and attaches it,
+  7. copies the review contact and notes from the last version if the new one has none,
+  8. submits it for review.
 Each step checks what's already done, so running it again is safe.
 """
-import os, re, sys, time
+import glob, hashlib, os, re, struct, sys, time
 import jwt, requests
 
 API = "https://api.appstoreconnect.apple.com"
@@ -72,6 +74,85 @@ for loc in call("GET", f"/v1/appStoreVersions/{ver_id}/appStoreVersionLocalizati
     call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {
         "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": whats_new}}})
     print(f"What's New set for {loc['attributes']['locale']}.")
+
+# The app's name. It belongs to the app's own page, which gets a copy to edit along with each new version;
+# the copies in LOCKED are live, or already with Apple.
+LOCKED = ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE", "REPLACED_WITH_NEW_INFO", "REPLACED_WITH_NEW_VERSION", "ACCEPTED",
+          "WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_RELEASE", "PENDING_DEVELOPER_RELEASE", "PENDING_APPLE_RELEASE")
+name = re.search(r"^## Name[^\n]*\n+([^\n]+)", listing, re.M).group(1).strip()
+if len(name) > 30:
+    sys.exit(f"::error::The name in appstore/listing.md is {len(name)} characters; Apple allows 30.")
+infos = call("GET", f"/v1/apps/{app_id}/appInfos")["data"]
+info = next((i for i in infos if (i["attributes"].get("state") or i["attributes"].get("appStoreState")) not in LOCKED), None)
+for loc in call("GET", f"/v1/appInfos/{(info or infos[0])['id']}/appInfoLocalizations")["data"]:
+    if loc["attributes"].get("name") == name:
+        print(f"The name is already {name} ({loc['attributes']['locale']}).")
+        continue
+    if not info:
+        sys.exit(f"::error::The name can't be changed to {name}: App Store Connect has no page to edit right now.")
+    call("PATCH", f"/v1/appInfoLocalizations/{loc['id']}", {"data": {
+        "type": "appInfoLocalizations", "id": loc["id"], "attributes": {"name": name}}})
+    print(f"The name is now {name} ({loc['attributes']['locale']}).")
+
+
+# The screenshots. A new version starts with the last one's, in a set for each kind of screen; each set is
+# matched to our files by its pictures' size, and replaced when they aren't the same files in the same order.
+def png_size(data):
+    return struct.unpack(">II", data[16:24])
+
+
+shots = {}  # (width, height): [(file name, its bytes)], in order
+for path in sorted(glob.glob(os.path.join(ROOT, "appstore", "screenshots", "*.png"))):
+    data = open(path, "rb").read()
+    shots.setdefault(png_size(data), []).append((os.path.basename(path), data))
+SCREENS = {(1206, 2622): "APP_IPHONE_61", (2064, 2752): "APP_IPAD_PRO_3GEN_129"}
+for loc in call("GET", f"/v1/appStoreVersions/{ver_id}/appStoreVersionLocalizations")["data"]:
+    where = loc["attributes"]["locale"]
+    sets = {}  # (width, height): (the set's id, its screenshots)
+    for st in call("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]:
+        have = call("GET", f"/v1/appScreenshotSets/{st['id']}/appScreenshots")["data"]
+        size = next((k for k, v in SCREENS.items() if v == st["attributes"]["screenshotDisplayType"]), None)
+        pic = (have[0]["attributes"].get("imageAsset") or {}) if have else {}
+        sets[(pic["width"], pic["height"]) if pic.get("width") else size] = (st["id"], have)
+    for size, files in shots.items():
+        if size not in sets:
+            if size not in SCREENS:
+                sys.exit(f"::error::{files[0][0]} is {size[0]} x {size[1]}, which isn't a size this script knows.")
+            made = call("POST", "/v1/appScreenshotSets", {"data": {
+                "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": SCREENS[size]},
+                "relationships": {"appStoreVersionLocalization": ref("appStoreVersionLocalizations", loc["id"])}}})["data"]
+            sets[size] = (made["id"], [])
+        set_id, have = sets[size]
+        if [s["attributes"].get("sourceFileChecksum") for s in have] == [hashlib.md5(d).hexdigest() for _, d in files]:
+            print(f"The {size[0]} x {size[1]} screenshots are up to date ({where}).")
+            continue
+        for s in have:
+            call("DELETE", f"/v1/appScreenshots/{s['id']}")
+        ids = []
+        for fname, data in files:
+            res = call("POST", "/v1/appScreenshots", {"data": {
+                "type": "appScreenshots", "attributes": {"fileName": fname, "fileSize": len(data)},
+                "relationships": {"appScreenshotSet": ref("appScreenshotSets", set_id)}}})["data"]
+            for op in res["attributes"]["uploadOperations"]:
+                r = requests.request(op["method"], op["url"], data=data[op["offset"]:op["offset"] + op["length"]],
+                                     headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])}, timeout=120)
+                if r.status_code >= 400:
+                    sys.exit(f"::error::Uploading {fname} failed ({r.status_code}). Run this again.")
+            call("PATCH", f"/v1/appScreenshots/{res['id']}", {"data": {
+                "type": "appScreenshots", "id": res["id"],
+                "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+            ids.append(res["id"])
+        for i, (fname, _) in zip(ids, files):
+            for attempt in range(40):
+                state = (call("GET", f"/v1/appScreenshots/{i}")["data"]["attributes"].get("assetDeliveryState") or {}).get("state")
+                if state in ("COMPLETE", "FAILED"):
+                    break
+                time.sleep(5)
+            if state != "COMPLETE":
+                sys.exit(f"::error::Apple didn't take {fname} ({state}). Run this again.")
+        call("PATCH", f"/v1/appScreenshotSets/{set_id}/relationships/appScreenshots",
+             {"data": [{"type": "appScreenshots", "id": i} for i in ids]})
+        print(f"{len(ids)} new {size[0]} x {size[1]} screenshots are up ({where}).")
 
 # The newest build of this version, once Apple has finished processing it
 build = None

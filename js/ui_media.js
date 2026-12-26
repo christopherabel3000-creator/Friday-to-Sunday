@@ -16,7 +16,7 @@ function pressPanel() {
   return `<section class="panel"><h3>${PC_TITLES[P.kind] || "Press conference"}</h3>
     ${said}<p class="muted">${esc(`Question ${P.qs.indexOf(q) + 1} of ${P.qs.length}`)}</p>
     <p id="pcq" tabindex="-1">${esc(`${pressCorps()[q.r]}: "${q.q}"`)}</p>
-    ${pressAnswers(q).map(([i, t]) => `<button class="btn ghost" data-a="pcans" data-v="${i}">${esc(`"${t}"`)}</button>`).join("")}
+    ${pressAnswers(q).map(([i, t]) => `<button class="btn ghost say" data-a="pcans" data-v="${i}">${esc(`"${t}"`)}</button>`).join("")}
     ${P.qs.some(x => x.a != null) ? "" : `<button class="btn ghost" data-a="pcskip">Skip the press conference (${n ? `${n} free` : "costs you with the reporters"})</button>`}</section>`;
 }
 // On your coach's page: the locker room's trust, the reporters, and the switch

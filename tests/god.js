@@ -223,7 +223,7 @@ const shown = (g, team, pid, k) => g(`(() => { const p = playerById(seasonSchool
 // ---- Retiring: the next coach keeps the switch ----
 {
   const { g, F } = fresh();
-  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); readWorlds(); readSlots(); CAREER = null; newCareer("Sam", "Hale", "qb", "bal", "bal"); newSeason(91, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[0]);`);
+  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); readOldWorlds(); readSlots(); CAREER = null; newCareer("Sam", "Hale", "qb", "bal", "bal"); newSeason(91, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[0]);`);
   F.act("godmode");
   g(`setRetire(true); simSeason(); act("offseason"); autoMarket(); runNextYear()`);
   ok(g("APP.screen") === "retired" && g("godOn()"), "a retired coach's career keeps God mode on");

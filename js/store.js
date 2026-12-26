@@ -118,7 +118,7 @@ if (typeof document !== "undefined" && document.addEventListener) {
 }
 
 /* ---------- Saving a file for the player (Dec 2026) ---------- */
-// A save file, a world or a names template, as a text file the player keeps. In a browser it downloads.
+// A save file, a names file or the template, as a text file the player keeps. In a browser it downloads.
 // In the iPhone app a download link does nothing, so the file is written to the app's cache folder and
 // handed to iOS's share sheet, where Save to Files picks where it goes (or it can be sent in a message
 // or email). Resolves to "shared" (the sheet was used), "canceled" (closed without saving), "download"
@@ -152,7 +152,7 @@ function idbLoadAll() {
     // The app's own file counts too, whichever is newer
     const s = newerSave(s0, sf), b = newerSave(b0, bf);
     idbLoaded.save = s; idbLoaded.backup = b;
-    // Your worlds and the list of your careers (legacy.js)
+    // The worlds from before version 1.12, for their names, and the list of your careers (legacy.js)
     idbLoaded.worlds = newerSave(w0, wf); idbLoaded.slots = newerSave(k0, kf);
     // A backup from before this change is only in localStorage: copy it over, since a full
     // localStorage lets go of it first

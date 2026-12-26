@@ -57,6 +57,11 @@ function checkScreen(page, label) {
   const d = page.d;
   ok(page.errors.length === 0, `${label}: no script errors (${page.errors.slice(0, 2).join(" | ")})`);
   [...d.querySelectorAll("button")].forEach(b => ok((b.textContent || "").trim().length > 0 || b.getAttribute("aria-label"), `${label}: every button has a name`));
+  // Written like a sentence (DESIGN.md, Accessibility)
+  [...d.querySelectorAll("button, a.btn, h1, h2, h3, [role=heading], summary, th, caption, label, .eyebrow")].forEach(e => {
+    const t = (e.getAttribute("aria-label") || e.textContent).trim();
+    ok(!/^[^A-Za-z0-9]*[a-z]/.test(t) && !/^[^a-z]*[A-Z]{6}[^a-z]*$/.test(t), `${label}: "${t.slice(0, 50)}" starts with a capital and isn't all capitals`);
+  });
   const ids = [...d.querySelectorAll("[id]")].map(e => e.id);
   ok(new Set(ids).size === ids.length, `${label}: no duplicate ids`);
   [...d.querySelectorAll("table")].forEach(t => ok(t.querySelectorAll("th").length > 0, `${label}: tables have headers`));
@@ -770,6 +775,7 @@ function checkScreen(page, label) {
     const pp = await openPage(), dp = pp.d, evp = x => pp.w.eval(x), pc = () => (dp.getElementById("pcq") || {}).textContent || "";
     evp(`newCareer("Kim", "Lee", "qb", "bal", "bal"); newSeason(611, 2026); pickSchool(SEASON.districts[SEASON.district - 1].ids[1]); APP.screen = "season"; render();`);
     ok(/Question 1 of 4/.test(dp.body.textContent) && /What do you bring/.test(pc()), "the introductory press conference opens on its first question");
+    checkScreen(pp, "press conference");
     tap(pp, "pcans", "2");
     ok(/Question 2 of 4/.test(dp.body.textContent) && /What should the fans expect/.test(pc()) && /You: "I bring people.*The team loved that\. The boosters didn't\./.test(dp.getElementById("pcsaid").textContent) && focused(dp) === dp.getElementById("pcsaid") && !btn(dp, "pcskip"), "the first answer shows your reply and who reacted, with focus on it and the second question after it");
     ["3", "0", "0"].forEach(v => tap(pp, "pcans", v));
@@ -879,9 +885,9 @@ function checkScreen(page, label) {
   tap(p9, "nmpdiv", "pd0");
   ok(d9.activeElement && d9.activeElement.id === "nmconfhead", "a division's teams, with focus on its heading");
   checkScreen(p9, "pro names");
-  tap(p9, "nmtab", "share");
+  tap(p9, "nmcopy"); await settle(); await settle();
   ok(/Lakeshore Tech/.test(d9.getElementById("nmout").value || d9.getElementById("nmout").textContent), "the list to copy out");
-  checkScreen(p9, "share names");
+  checkScreen(p9, "names, copied");
   tap(p9, "back");
   ok(ev9("APP.screen") === "home", "and back to the main menu");
   ok(p9.errors.length === 0, "no script errors in college: " + p9.errors.slice(0, 2).join(" | "));

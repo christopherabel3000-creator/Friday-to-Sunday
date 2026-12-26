@@ -1,122 +1,41 @@
-// Friday to Sunday: the Careers, Worlds and coaches screens, retirement on your coach's page, and the
-// screen after a coach retires (Milestone 9). The logic is in legacy.js.
+// Friday to Sunday: the Careers and coaches screens, retirement on your coach's page, the screen after a
+// coach retires (Milestone 9), and the names a new career starts with (Milestone 19). The logic is in
+// legacy.js.
 "use strict";
 
-// The last message on these screens, a world code being loaded, and world codes made when the Worlds
-// screen opens (so Copy can put one on the clipboard during the tap). None of it is saved.
-let lgMsg = "", lgBusy = false, worldImport = "", worldCodes = {}, worldShown = null;
+// The last message on these screens (not saved)
+let lgMsg = "", lgBusy = false;
 const lgBanner = () => (lgMsg ? `<p class="banner" id="lgmsg" tabindex="-1">${esc(lgMsg)}</p>` : "");
 function lgSay(msg) { lgMsg = msg; lgBusy = false; focusNext = { id: "lgmsg" }; }
 const ageText = a => (a != null ? `, ${a}` : "");
 
-/* ---------- Careers and worlds (one screen, Dec 2026) ---------- */
-// Pick a world (the one you're playing in is picked to start), then a career in it: play it, delete it,
-// or start a new one there. The world's own tools (its name, download, code, delete) are under its
-// careers, then a career in a brand-new world, and loading a world. APP.lgw: the world picked.
-function prepWorldCodes() {
-  worldCodes = {};
-  WORLDS.forEach(W => { encodeWorld(W).then(c => { worldCodes[W.id] = c; }, () => {}); });
-}
+/* ---------- Careers ---------- */
+// Five save slots, in order: play the career in one, delete it, or start a new one in an empty slot
 const slotInfo = n => (n === APP.slot ? slotSummaryNow() : SLOTS[n]);
-const freeSlot = () => { for (let n = 1; n <= SLOT_COUNT; n++) { const x = slotInfo(n); if (n !== APP.slot && (!x || x.empty)) return n; } return 0; };
-// The world picked: yours, else the first
-function lgWorld() {
-  if (APP.lgw && worldById(APP.lgw)) return worldById(APP.lgw);
-  return curWorld() || WORLDS[0] || null;
-}
+const namesWord = n => (n ? `${plural(n, "name")} of its own` : "The game's own names");
 function careerCard(n) {
-  const now = n === APP.slot, x = slotInfo(n);
-  const who = x.coach ? `${x.coach}${ageText(x.age)}` : "A new coach";
+  const now = n === (APP.slot || 1), x = slotInfo(n);
+  if (!x || x.empty) return now
+    ? `<section class="panel"><h3>Career ${n}</h3><p>${APP.coachDraft ? "A new career, being set up." : "Empty."}</p><button class="btn" data-a="career">${APP.coachDraft ? "Finish creating your coach" : `Start career ${n}`}</button></section>`
+    : `<section class="panel"><h3>Career ${n}</h3><p>Empty.</p><button class="btn ghost" data-a="lgnew" data-v="${n}">Start career ${n}</button></section>`;
+  const who = x.coach ? `${x.coach}${ageText(x.age)}` : "A new coach", names = now ? namesCount() : slotNameCount(n);
   const where = x.wait ? "between coaches" : x.school ? `${x.school}${x.year ? `, ${x.year}` : ""}` : "looking for a job";
-  const line = `${who}, ${where}. ${plural(x.seasons || 0, "season")}.${!now && x.at ? ` Last played ${dateText(x.at)}.` : ""}`;
-  return `<section class="panel"><h4>Career ${n}${now ? ", playing now" : ""}</h4><p>${esc(line)}</p>${now ? ""
-    : `<div class="choices"><button class="btn" data-a="lgplay" data-v="${n}"${lgBusy ? " disabled" : ""}>Play career ${n}</button><button class="btn ghost" data-a="lgdel" data-v="${n}">${confirming === `lgdel${n}` ? `Tap again to delete career ${n}` : `Delete career ${n}`}</button></div>`}</section>`;
+  const line = `${who}, ${where}. ${plural(x.seasons || 0, "season")}. ${namesWord(names)}.${!now && x.at ? ` Last played ${dateText(x.at)}.` : ""}`;
+  return `<section class="panel"><h3>Career ${n}${now ? ", playing now" : ""}</h3><p>${esc(line)}</p>${now ? ""
+    : `<div class="choices"><button class="btn" data-a="lgplay" data-v="${n}"${lgBusy ? " disabled" : ""}>Play career ${n}</button><button class="btn ghost" data-a="lgdel" data-v="${n}">${confirming === `lgdel${n}` ? `Tap again to delete career ${n}${names ? ` and its ${plural(names, "name")}` : ""}` : `Delete career ${n}`}</button></div>`}</section>`;
 }
 function vCareers() {
-  const mine = curWorld(), W = lgWorld(), free = freeSlot();
-  const used = []; for (let n = 1; n <= SLOT_COUNT; n++) { const x = slotInfo(n); if (x && !x.empty) used.push(n); }
-  // (a career being set up in the slot you're on)
-  const draft = !slotInfo(APP.slot) || slotInfo(APP.slot).empty ? `<section class="panel"><h3>Career ${APP.slot || 1}</h3><p>${APP.coachDraft ? "A new career, being set up." : "Empty."}</p><button class="btn" data-a="career">${APP.coachDraft ? "Finish creating your coach" : "Start a career here"}</button></section>` : "";
-  const pick = WORLDS.length ? `<section class="panel"><h3>Choose a world</h3><ul class="hlist">${WORLDS.map(w => {
-      const c = careersIn(w.id);
-      return `<li><button class="rowbtn" data-a="lgwsel" data-v="${w.id}" aria-pressed="${W === w}">${esc(`${w.name}${w === mine ? ", the world you're playing" : ""}: ${c.length ? plural(c.length, "career") : "no careers"}`)}</button></li>`;
-    }).join("")}</ul></section>` : `<section class="panel"><p>No worlds yet. Starting a career makes one.</p></section>`;
-  let world = "";
-  if (W) {
-    const c = careersIn(W.id), n = namesCountOf(W.names);
-    world = `<section class="panel">
-      <h3 id="lgwhead" tabindex="-1">${esc(W.name)}</h3>
-      <p>${esc(`${c.length ? `${c.length === 1 ? "Career" : "Careers"} ${andList(c.map(String))}.` : "No careers in it."} ${plural(n, "name")} given.`)}</p>
-      ${c.map(careerCard).join("")}
-      ${free ? `<button class="btn ghost" data-a="lgnewin" data-v="${W.id}">Start a new career in ${esc(W.name)}</button>` : ""}
-      <h4>About ${esc(W.name)}</h4>
-      <div class="form"><label for="wn-${W.id}">World name</label><input type="text" id="wn-${W.id}" data-in="wname|${W.id}" value="${esc(W.name)}" maxlength="${WORLD_NAME_LEN}" autocomplete="off" autocapitalize="words" spellcheck="false"></div>
-      <div class="choices"><button class="btn ghost" data-a="lgwfile" data-v="${W.id}">Download ${esc(W.name)}</button><button class="btn ghost" data-a="lgwcopy" data-v="${W.id}">Copy the code for ${esc(W.name)}</button>${c.length ? "" : `<button class="btn ghost" data-a="lgwdel" data-v="${W.id}">${confirming === `lgwdel${W.id}` ? `Tap again to delete ${esc(W.name)}` : `Delete ${esc(W.name)}`}</button>`}</div>
-      ${worldShown && worldShown.id === W.id ? `<div class="form"><label for="wcode-${W.id}">World code for ${esc(W.name)}</label><textarea id="wcode-${W.id}" readonly>${esc(worldShown.code)}</textarea></div>` : ""}
-    </section>`;
-  }
-  // Careers saved before worlds, in no world you have
-  const lost = used.filter(n => { const x = slotInfo(n); return !x.world || !worldById(x.world); });
+  const slots = [];
+  for (let n = 1; n <= SLOT_COUNT; n++) slots.push(careerCard(n));
   return `
     <div class="masthead">
-      <p class="eyebrow">Careers and worlds</p>
-      <h2 data-focus tabindex="-1">Your careers and worlds</h2>
-      <p class="muted">A world is every high school, college and pro team, with the names you've given them, and every career in it starts with the same schools. Choose a world, then a career in it. You can keep up to ${SLOT_COUNT} careers in all (${used.length} now); switching puts the one you're playing away first, so nothing is lost.</p>
+      <p class="eyebrow">Careers</p>
+      <h2 data-focus tabindex="-1">Your careers</h2>
+      <p class="muted">Keep up to five careers, each with its own teams, names and history. Switching puts the one you're playing away first, so nothing is lost.</p>
     </div>
     ${lgBanner()}
-    ${draft}
-    ${pick}
-    ${world}
-    ${lost.length ? `<section class="panel"><h3>Careers in no saved world</h3>${lost.map(careerCard).join("")}</section>` : ""}
-    <section class="panel">
-      <h3>A new world</h3>
-      ${free ? `<button class="btn ghost" data-a="lgnewin" data-v="new">Start a career in a brand-new world</button>` : `<p>All ${SLOT_COUNT} career slots are in use. Delete a career to start another.</p>`}
-      <div class="form"><label for="wimport">Paste a world code</label><textarea id="wimport" data-in="wimport" spellcheck="false" autocomplete="off">${esc(worldImport)}</textarea></div>
-      <button class="btn ghost" data-a="lgwload"${lgBusy ? " disabled" : ""}>Load this world code</button>
-      <div class="form"><label for="worldfile">Or open a world file</label><input type="file" id="worldfile" accept=".txt,text/plain"></div>
-    </section>
+    ${slots.join("")}
     <button class="btn ghost" data-a="back">Back</button>`;
-}
-const vWorlds = vCareers;
-function worldFileName(W) {
-  const slug = W.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "world";
-  return `friday-to-sunday-world-${slug}.txt`;
-}
-function downloadWorld(id) {
-  const W = worldById(id);
-  if (!W) return;
-  encodeWorld(W).then(code => saveTextFile(worldFileName(W), code)).then(r => {
-    lgSay(r === "shared" ? `${W.name} is saved as a file. Open it on the Careers and worlds screen on any device, or send it to another player.`
-      : r === "canceled" ? `No file was saved. Tap Download ${W.name} again when you're ready.`
-      : r === "download" ? `${W.name} should be downloading as a file. Open it on the Careers and worlds screen on any device, or send it to another player. If nothing downloads, copy the code instead.`
-      : "The world file couldn't be made. Copy the code instead.");
-    render();
-  }, () => { lgSay("The world file couldn't be made."); render(); });
-}
-function copyWorld(id) {
-  const W = worldById(id);
-  if (!W) return;
-  const put = code => {
-    worldShown = { id, code };
-    let p = null;
-    try { if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) p = navigator.clipboard.writeText(code); } catch (e) { p = null; }
-    const by = `The code for ${W.name} is in the box under it. Select all of its text and copy it.`;
-    if (p && p.then) p.then(() => { lgSay(`The code for ${W.name} is copied. It's also in the box under it.`); render(); }, () => { lgSay(by); render(); });
-    else lgSay(by);
-  };
-  if (worldCodes[id]) put(worldCodes[id]); else encodeWorld(W).then(c => { worldCodes[id] = c; put(c); render(); }, () => { lgSay("The world code couldn't be made."); render(); });
-}
-function loadWorldText(text) {
-  lgBusy = true;
-  decodeWorld(text).then(r => {
-    if (r.err) lgSay(r.err);
-    else { const t = takeWorld(r.world); worldImport = ""; if (t.id) APP.lgw = t.id; prepWorldCodes(); lgSay(t.msg); save(); }
-    render();
-  }, () => { lgSay("That world couldn't be read."); render(); });
-}
-function openWorldFile(file) {
-  if (!file || !file.text || !["careers", "worlds"].includes(APP.screen)) return;
-  file.text().then(loadWorldText, () => { lgSay("That file couldn't be read."); render(); });
 }
 
 /* ---------- What's new (Dec 2026) ---------- */
@@ -187,14 +106,14 @@ function hallLine(h) {
 }
 const hallName = h => `Coach ${h.first ? h.first + " " : ""}${h.last}`;
 function vCoaches() {
-  const W = curWorld(), all = allCoaches(), retired = (CAREER.hall || []).length;
+  const all = allCoaches(), retired = (CAREER.hall || []).length;
   const card = h => `<section class="panel"><h3>${esc(hallName(h))}</h3><p>${esc(hallLine(h))}</p>
     ${h.seasons.length ? `<button class="btn ghost" data-a="lgrec" data-v="${h.now ? "now" : h.idx}">Season by season for ${esc(hallName(h))}</button>` : ""}</section>`;
   return `
     <div class="masthead">
-      <p class="eyebrow">Coaches${W ? ` · ${esc(W.name)}` : ""}</p>
-      <h2 data-focus tabindex="-1">Every coach in this world</h2>
-      <p class="muted">${retired ? `${plural(retired, "coach", "coaches")} retired so far. The one coaching now comes first, then the retired ones, latest first.` : "When your coach retires, from his page, he's listed here, and the next coach starts at a small high school in this world."}</p>
+      <p class="eyebrow">Coaches</p>
+      <h2 data-focus tabindex="-1">Every coach so far</h2>
+      <p class="muted">${retired ? `${plural(retired, "coach", "coaches")} retired so far. The one coaching now comes first, then the retired ones, latest first.` : "When your coach retires, from his page, he's listed here, and the next coach starts at a small high school, with every team where it stands."}</p>
     </div>
     ${all.map(card).join("")}
     <button class="btn ghost" data-a="back">Back</button>`;
@@ -218,10 +137,10 @@ function retirePanel() {
   if (!CAREER || !SEASON || CAREER.wait) return "";
   const c = CAREER.coach;
   if (retiring()) return `<section class="panel"><h3>Retirement</h3>
-    <p>${esc(`${coachFullName(c)} retires after the ${CAREER.retire} season. When that offseason is over, the next coach starts at a small high school in this world.`)}</p>
+    <p>${esc(`${coachFullName(c)} retires after the ${CAREER.retire} season. When that offseason is over, the next coach starts at a small high school, with every team where it stands.`)}</p>
     <div class="choices"><button class="btn ghost" data-a="lgunretire">Keep coaching instead</button><button class="btn ghost" data-a="coaches">Coaches page</button></div></section>`;
   return `<section class="panel"><h3>Retirement</h3>
-    <p class="muted">Retire whenever you like. The season and the offseason finish first, then the next coach starts at a small high school in this world, and this coach goes on the coaches page.</p>
+    <p class="muted">Retire whenever you like. The season and the offseason finish first, then this coach goes on the coaches page, and the next coach starts at a small high school, with every team where it stands.</p>
     <div class="choices"><button class="btn ghost" data-a="lgretire">${confirming === "lgretire" ? `Tap again to retire after the ${SEASON.year} season` : "Retire at the end of this season"}</button><button class="btn ghost" data-a="coaches">Coaches page</button></div></section>`;
 }
 // After the year turns over with your coach retiring
@@ -237,25 +156,89 @@ function vRetired() {
     </div>
     <section class="panel">
       <h3>The next coach</h3>
-      <p>${esc(`The next coach starts at the bottom: a 1A school in District ${SEASON.district}, in ${SEASON.year}. The world keeps going as it is, with every school where it stands now.`)}</p>
+      <p>${esc(`The next coach starts at the bottom: a 1A school in District ${SEASON.district}, in ${SEASON.year}. Every school stays where it stands now.`)}</p>
       <div class="choices"><button class="btn" data-a="lgnext">Create the next coach</button><button class="btn ghost" data-a="coaches">Coaches page</button></div>
     </section>`;
 }
 
-/* ---------- Creating a coach: his age and his world ---------- */
+/* ---------- Creating a coach: his age and his teams' names ---------- */
 function ageField(id, k, val) {
   return `<div class="form"><label for="${id}">Age</label><input type="text" id="${id}" data-in="${k}" value="${esc(val == null ? "" : String(val))}" inputmode="numeric" maxlength="2" autocomplete="off"></div>`;
 }
-// The world a new career starts in: one of yours, or a brand-new one
-function worldPickPanel(d) {
+// The names a new career starts with (Milestone 19). The draft's pick, d.nm: "keep" (the names in play: this
+// slot's last career had them, or a file loaded before a career), "own" (the game's), or "got", names read
+// from another slot or a file, which the draft holds (d.names, d.from: { v, nm, n, moved, lost }, with the
+// colleges that change conference or have no spot, in words). d.kept has those for "keep", and d.file is the last
+// file opened, so it can be picked again.
+const draftNm = d => (d.nm === "got" && d.names ? "got" : d.nm === "own" || !namesCount() ? "own" : "keep");
+const movedText = x => (x && (x.moved.length || x.lost.length) ? ` These names came from the older college setup: ${andList([x.moved.length ? `${plural(x.moved.length, "college lands", "colleges land")} in another conference` : "", x.lost.length ? `${plural(x.lost.length, "college has", "colleges have")} no spot` : ""].filter(Boolean))}.` : "");
+// "Lakeshore State, now in the Heartland Conference", or, for a conference with no name of its own in the list,
+// "now in another FCS conference"
+function movedNames(names, moved) {
+  const L = colBase(NEW_LAYOUT);
+  return moved.map(([, id]) => `${nameIn(names, id)}, now ${!L.conf[id] ? "independent" : names.c[L.conf[id]] ? `in the ${names.c[L.conf[id]].replace(/^the /i, "")}` : `in another ${TEMPLATE_LEVEL[L.cls[id]]} conference`}`);
+}
+// The last message, and the lines of the file just opened that couldn't be read (not saved)
+let nmPickMsg = "", nmPickBad = [];
+const nmPickClear = () => { nmPickMsg = ""; nmPickBad = []; };
+function namePickPanel(d) {
   if (CAREER && CAREER.wait) return "";
-  if (!worldsRead) readWorlds();
-  const pick = d.world && (d.world === "new" || worldById(d.world)) ? d.world : "new";
-  const btn = (v, nm, ds) => `<button class="play" data-a="lgworldpick" data-v="${v}" aria-pressed="${pick === v}"><span class="nm">${esc(nm)}</span><span class="sr-only">. </span><span class="ds">${esc(ds)}</span></button>`;
+  const pick = draftNm(d), from = (pick === "got" ? d.from : pick === "keep" ? d.kept : null) || { moved: [], lost: [] }, kept = namesCount(), setup = movedText(from);
+  const btn = (v, on, nm, ds) => `<button class="play" data-a="lgnames" data-v="${esc(v)}" aria-pressed="${on}"><span class="nm">${esc(nm)}</span><span class="sr-only">. </span><span class="ds">${esc(ds)}</span></button>`;
+  const src = nameSources().map(x => btn(x.v, from.v === x.v, `Names from ${x.nm}`, `${x.who ? `${x.who}. ` : "Saved before each career kept its own names. "}${plural(x.n, "name")}.`));
   return `<section class="panel">
-      <h3>World</h3>
-      <div class="plays one" role="group" aria-label="World">${WORLDS.map(W => btn(W.id, W.name, `The same schools as every career in it, with ${plural(namesCountOf(W.names), "name")} you've given.`)).join("")}${btn("new", "A brand-new world", "New schools everywhere, with the game's made-up names. It's saved as a world of its own.")}</div>
+      <h3>Team names</h3>
+      <div class="plays one" role="group" aria-label="Team names">${kept ? btn("keep", pick === "keep", "The names you have now", `${plural(kept, "name")}.`) : ""}${btn("own", pick === "own", "The game's own names", "Made-up names for every school and team.")}${src.join("")}${d.file ? btn("file", from.v === "file", "The file you uploaded", `${plural(d.file.from.n, "name")}.`) : ""}</div>
+      ${nmPickMsg ? `<p class="banner" id="lgnmsg" tabindex="-1">${esc(nmPickMsg)}</p>` : setup ? `<p>${esc(setup.trim())}</p>` : ""}
+      ${nameFold(`${plural(nmPickBad.length, "line")} the game couldn't read`, nmPickBad.map(badLine))}${movedFolds(from.moved, from.lost)}
+      <div class="form"><label for="newnames">Upload a names file</label><input type="file" id="newnames" accept="${NAMES_ACCEPT}"></div>
+      <p class="muted">You can change names any time, from Rename schools and teams.</p>
     </section>`;
+}
+// Holds a names list for the new career, in the setup every new career has. moved and lost: from reading a
+// file that was for the other one.
+function draftNames(names, v, nm, moved, lost) {
+  const d = APP.coachDraft, t = toLay(names, NEW_LAYOUT);
+  if (!d) return;
+  Object.assign(d, { nm: "got", names: t.names, from: { v, nm, n: namesCountOf(t.names), moved: movedNames(t.names, moved || t.moved), lost: lost || t.lost } });
+  nmPickClear();
+}
+function pickSource(v) {
+  const x = nameSources().find(y => y.v === v);
+  if (!x || !APP.coachDraft) return;
+  lgBusy = true;
+  sourceNames(v).catch(() => null).then(names => {
+    lgBusy = false;
+    if (!APP.coachDraft || APP.screen !== "newcoach") return;
+    if (!names) { nmPickClear(); nmPickMsg = "Those names couldn't be read."; focusNext = { id: "lgnmsg" }; render(); return; }
+    draftNames(names, v, x.nm); save(); render();
+    announce(`Names from ${x.nm}: ${plural(APP.coachDraft.from.n, "name")}.${movedText(APP.coachDraft.from)}`);
+  });
+}
+// A names file opened on the new coach screen
+function openNewNames(file) {
+  if (!file || !file.text || APP.screen !== "newcoach") return;
+  const say = (msg, bad) => { nmPickMsg = msg; nmPickBad = bad || []; focusNext = { id: "lgnmsg" }; save(); render(); };
+  file.text().then(readNamesSource).then(r => {
+    if (r.err) { say(r.err); return; }
+    const x = readNamesText(r.text, newNames(), [], NEW_LAYOUT, r.lay);
+    if (!x.n) { say(x.bad.length ? `No names loaded. ${plural(x.bad.length, "line")} couldn't be read.` : NO_NAMES, x.bad); return; }
+    draftNames(x.names, "file", "your file", x.moved, x.lost);
+    const d = APP.coachDraft;
+    d.file = { names: d.names, from: d.from };
+    say(`${plural(d.from.n, "name")} loaded for this career.${x.bad.length ? ` ${plural(x.bad.length, "line")} couldn't be read, listed below.` : ""}${movedText(d.from)}`, x.bad);
+  }, () => say("That file couldn't be read."));
+}
+// Starting over in the same slot: the names stay, ready for the new career, in the setup every new career has
+function keepNames() {
+  const t = toLay(NAMES, NEW_LAYOUT);
+  NAMES = t.names; storeNames(); nmPickClear();
+  if (APP.coachDraft && (t.moved.length || t.lost.length)) APP.coachDraft.kept = { moved: movedNames(t.names, t.moved), lost: t.lost };
+}
+// What a new career starts with: the picked names, in the setup every new career has
+function startNames(d) {
+  const pick = draftNm(d);
+  return pick === "got" ? toLay(d.names, NEW_LAYOUT).names : pick === "keep" ? toLay(namesNow(), NEW_LAYOUT).names : Object.assign(newNames(), { lay: NEW_LAYOUT });
 }
 
 /* ---------- Start anywhere (Milestone 10) ---------- */
@@ -272,7 +255,7 @@ function vPickAny() {
     </section>`;
   };
   let body = "";
-  if (!W) body = "<p>That world isn't here.</p>";
+  if (!W) body = "<p>Those teams aren't here.</p>";
   else if (lv === "hs") {
     const cls = CLASSES.includes(P.cls) ? P.cls : "6A", d = P.d || 0;
     body = `${hiSeg("pacls", CLASSES.map(x => [x, x]), cls, "Class")}
@@ -314,14 +297,7 @@ function legacyAct(a, ds) {
     case "takeany": if (startAt(ds.v)) { APP.pa = null; APP.screen = "season"; scrollTop(); } return true;
     case "newsdone": if (APP.screen === "whatsnew") { APP.screen = newsBack(); scrollTop(); } return true;
     case "changelog": if (APP.screen !== "changelog") APP.clBack = APP.screen === "whatsnew" ? newsBack() : APP.screen; APP.screen = "changelog"; scrollTop(); return true;
-    case "careers": case "worlds": if (!["careers", "worlds"].includes(APP.screen)) APP.lgBack = APP.screen; readSlots(); if (!worldsRead) readWorlds(); APP.screen = "careers"; APP.lgw = null; lgMsg = ""; worldShown = null; prepWorldCodes(); scrollTop(); return true;
-    case "lgwsel": if (worldById(ds.v)) { APP.lgw = ds.v; worldShown = null; focusNext = { id: "lgwhead" }; } return true;
-    case "lgnewin": {
-      const n = freeSlot();
-      if (!n || (ds.v !== "new" && !worldById(ds.v))) return true;
-      if (newInSlot(n)) { APP.coachDraft.world = ds.v; save(); scrollTop(); }
-      return true;
-    }
+    case "careers": if (APP.screen !== "careers") APP.lgBack = APP.screen; readSlots(); APP.screen = "careers"; lgMsg = ""; scrollTop(); return true;
     case "coaches": if (!CAREER) return true; if (!["coaches", "coachrec"].includes(APP.screen)) APP.coachesBack = APP.screen; APP.screen = "coaches"; scrollTop(); return true;
     case "lgrec": if (CAREER) { APP.hallView = ds.v; APP.screen = "coachrec"; scrollTop(); } return true;
     case "lgplay": {
@@ -334,29 +310,28 @@ function legacyAct(a, ds) {
       });
       return true;
     }
-    case "lgnew": if (newInSlot(+ds.v)) scrollTop(); return true;
+    case "lgnew": if (newInSlot(+ds.v)) { nmPickClear(); scrollTop(); } return true;
     case "lgdel": { const n = +ds.v; if (!confirmed(`lgdel${n}`)) return true; if (deleteSlot(n)) lgSay(`Deleted career ${n}.`); return true; }
-    case "lgworldpick": {
+    // The names a new career starts with
+    case "lgnames": {
       const d = APP.coachDraft;
-      if (!d || (ds.v !== "new" && !worldById(ds.v))) return true;
-      d.world = ds.v;
-      announce(ds.v === "new" ? "A brand-new world." : `${worldById(ds.v).name}.`);
+      if (!d || lgBusy) return true;
+      if (ds.v === "keep" || ds.v === "own") {
+        if (ds.v === "keep" && !namesCount()) return true;
+        Object.assign(d, { nm: ds.v, names: null, from: null }); nmPickClear();
+        announce(ds.v === "keep" ? `The names you have now: ${plural(namesCount(), "name")}.${movedText(d.kept)}` : "The game's own names.");
+      } else if (ds.v === "file") { if (d.file) { Object.assign(d, { nm: "got", names: d.file.names, from: d.file.from }); nmPickClear(); announce(`The file you uploaded: ${plural(d.file.from.n, "name")}.${movedText(d.file.from)}`); } }
+      else pickSource(ds.v);
       return true;
     }
-    case "lgwfile": downloadWorld(ds.v); return true;
-    case "lgwcopy": copyWorld(ds.v); return true;
-    case "lgwdel": { if (!confirmed(`lgwdel${ds.v}`)) return true; const W = worldById(ds.v); if (W && deleteWorld(ds.v)) lgSay(`Deleted ${W.name}.`); return true; }
-    case "lgwload": if (!worldImport.trim()) lgSay("Paste a world code into the Paste a world code box first."); else if (!lgBusy) loadWorldText(worldImport); return true;
     case "lgretire": if (!confirmed("lgretire")) return true; if (setRetire(true)) announce(`${coachFullName(CAREER.coach)} will retire after the ${SEASON.year} season.`); return true;
     case "lgunretire": if (setRetire(false)) announce(`${coachFullName(CAREER.coach)} keeps coaching.`); return true;
-    case "lgnext": if (CAREER && CAREER.wait) { APP.coachDraft = newDraft(); draftErr = false; APP.screen = "newcoach"; scrollTop(); } return true;
+    case "lgnext": if (CAREER && CAREER.wait) { APP.coachDraft = newDraft(); draftErr = false; nmPickClear(); APP.screen = "newcoach"; scrollTop(); } return true;
   }
   return false;
 }
-// Typing: a world's name, a world code, and ages. Nothing redraws.
+// Typing: ages. Nothing redraws.
 function legacyTyped(k, v) {
-  if (k.startsWith("wname|")) { if (renameWorld(k.slice(6), v)) save(); return true; }
-  if (k === "wimport") { worldImport = String(v); return true; }
   if (k === "dage") { (APP.coachDraft = APP.coachDraft || newDraft()).age = String(v).replace(/[^0-9]/g, "").slice(0, 2); save(); return true; }
   if (k === "cage") { if (CAREER && setCoachAge(CAREER.coach, v)) save(); return true; }
   return false;

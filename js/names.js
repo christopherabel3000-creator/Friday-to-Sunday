@@ -1,7 +1,7 @@
 // Friday to Sunday: names you choose (Milestone 4). Any school, high school or college, any college
 // conference and any bowl can be renamed. The game itself ships only made-up names; the names you type
-// are yours, kept on this device and in your saves, and can be copied out as a list and loaded back
-// in, to share or to move to another device.
+// are yours, kept with the career they're in (Milestone 19), and can be downloaded or copied out as a
+// list and loaded into any career, on any device.
 // Milestone 10: a school's prestige and color, rivalry names, and conference swaps go with the names,
 // and a fill-in template lists every slot in the world, to fill in (by hand or with an AI chatbot) and
 // load back, with a report of any line the game couldn't read.
@@ -11,10 +11,12 @@
 // NAMES: { s: { id: { t: name, m: mascot, a: abbreviation, p: prestige, k: color } }, c: { id: name },
 // b: { bowl's own name: name }, l: { league, bowl, A, P } (the pro league's name, its championship game
 // and its two conferences), r: { "a|b": a rivalry's name, or "-" for one that was ended },
-// x: [[a, b]] (college programs that swapped places, in order) }.
+// x: [[a, b]] (college programs that swapped places, in order), lay: the college setup the ids are for }.
 // School and conference ids follow the shape of the state and the college world (c0 is always the
 // first program in the first power conference, d1s1 the first 1A school in District 1), so a list
-// works in any career.
+// works in any career. The colleges have two shapes (cworld.js COL_LAYOUTS: careers from before
+// December 10, 2026 have the older one), and names go from one to the other conference by conference
+// (toLay).
 const NAMES_KEY = "friday-to-sunday-names", NAME_LEN = 40;
 const newNames = () => ({ s: {}, c: {}, b: {}, l: {}, r: {}, x: [] });
 let NAMES = newNames();
@@ -59,22 +61,61 @@ function normNames(n) {
   for (const k in n.l || {}) { const t = cleanNameText(n.l[k]); if (t && k in LEAGUE_PARTS) out.l[k] = t; }
   for (const k in n.r || {}) { const ids = rvKeyIds(k), v = n.r[k] === "-" ? "-" : cleanNameText(n.r[k]); if (ids && v) out.r[rvKey(ids[0], ids[1])] = v; }
   (Array.isArray(n.x) ? n.x : []).slice(0, SWAP_MAX).forEach(p => { if (Array.isArray(p) && okId(p[0]) && okId(p[1]) && p[0] !== p[1]) out.x.push([p[0], p[1]]); });
+  if (n.lay === 1 || n.lay === 2) out.lay = n.lay;
   return out;
 }
 function loadNames() { try { const n = JSON.parse(localStorage.getItem(NAMES_KEY) || "null"); if (n) NAMES = normNames(n); } catch (e) { /* no names yet */ } }
-// Names belong to the world of the career you're in (Milestone 9): a rename goes into that world too
-function storeNames() { try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch (e) { /* best-effort */ } if (typeof worldNamesChanged === "function") worldNamesChanged(); }
-// A save brings its names to the device: all of them to a device with none of its own, and otherwise
-// whatever the device doesn't have yet (a name you've typed on the device stays)
-function adoptNames(n) {
-  if (namesEmpty(n)) return;
-  if (namesEmpty(NAMES)) { NAMES = normNames(n); storeNames(); return; }
-  const x = normNames(n);
-  let added = 0;
-  for (const id in x.s) { const own = NAMES.s[id] || {}; for (const k in x.s[id]) if (own[k] == null) { own[k] = x.s[id][k]; added++; } NAMES.s[id] = own; }
-  ["c", "b", "l", "r"].forEach(k => { NAMES[k] = NAMES[k] || {}; for (const id in x[k]) if (!NAMES[k][id]) { NAMES[k][id] = x[k][id]; added++; } });
-  if (!(NAMES.x || []).length && x.x.length) { NAMES.x = x.x; added++; }
-  if (added) storeNames();
+function storeNames() { try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch (e) { /* best-effort (the save has them too) */ } }
+
+/* ---------- Between the two college setups ---------- */
+// How the colleges line up from one setup to the other, level by level: the biggest conference with the
+// biggest, and so on down, program by program, and the independents with the independents. A program with
+// no place there takes an open spot at its level, and what's left over has none.
+// { c: { id: id }, k: { id: id }, moved: programs in another conference, lost: programs with no spot }
+const LAY_MAPS = {};
+function layMap(from, to) {
+  const key = `${from}:${to}`;
+  if (LAY_MAPS[key]) return LAY_MAPS[key];
+  const A = colBase(from), B = colBase(to), M = { c: {}, k: {}, moved: new Set(), lost: new Set() };
+  COL_ORDER.forEach(cls => {
+    const big = L => L.confs.filter(c => c.cls === cls).sort((x, y) => y.ids.length - x.ids.length), a = big(A), b = big(B), left = [], open = [];
+    const line = (x, y) => { x.forEach((id, i) => { if (i < y.length) M.c[id] = y[i]; else left.push(id); }); open.push(...y.slice(x.length)); };
+    a.forEach((c, i) => { if (b[i]) { M.k[c.id] = b[i].id; line(c.ids, b[i].ids); } else left.push(...c.ids); });
+    b.slice(a.length).forEach(c => open.push(...c.ids));
+    line(A.indep[cls] || [], B.indep[cls] || []);
+    left.forEach(id => { const o = open.shift(); if (o) { M.c[id] = o; M.moved.add(id); } else M.lost.add(id); });
+  });
+  return (LAY_MAPS[key] = M);
+}
+// What a names list calls a college, for the lists of the ones that moved or have no spot
+const nameIn = (n, id) => { const x = n.s[id] || {}; return x.t || x.m || "A college you hadn't renamed"; };
+// A names list for the other setup: { names, moved: [[id, its id there]], lost: [names that have no spot] }
+function toLay(n, to) {
+  const x = normNames(n), from = x.lay || NEW_LAYOUT, moved = [], lost = [];
+  x.lay = to;
+  if (from === to) return { names: x, moved, lost };
+  const M = layMap(from, to), out = Object.assign(normNames(x), { s: {}, c: {}, r: {}, x: [] });
+  const at = id => (/^c\d+$/.test(id) ? M.c[id] : /^k\d+$/.test(id) ? M.k[id] : id);
+  for (const id in x.s) { const o = at(id); if (!o) { lost.push(nameIn(x, id)); continue; } out.s[o] = x.s[id]; if (M.moved.has(id)) moved.push([id, o]); }
+  for (const id in x.c) { const o = at(id); if (o) out.c[o] = x.c[id]; }
+  for (const k in x.r) { const [a, b] = rvKeyIds(k).map(at); if (a && b) out.r[rvKey(a, b)] = x.r[k]; }
+  x.x.forEach(([a, b]) => { if (at(a) && at(b)) out.x.push([at(a), at(b)]); });
+  return { names: out, moved, lost };
+}
+// Which setup a list is for: files from version 1.12 on say so. Before that, a template's notes give each
+// conference's size, and an id only one setup has gives it away. 0 when there's no telling.
+const SETUP_LINE = lay => `# College setup ${lay} (keep this line: it tells the game which conferences these are)`;
+function layOfText(text) {
+  const t = String(text || ""), said = /^\s*#\s*College setup ([12])\b/mi.exec(t);
+  if (said) return +said[1];
+  if (/real 2026 college football alignment/i.test(t)) return 2;
+  const size = [1, 2].map(lay => Object.fromEntries(colBase(lay).confs.map(c => [c.id, c.ids.length]))), fit = [0, 0];
+  let notes = 0;
+  for (const m of t.matchAll(/\((k\d+)\), (\d+) programs?/g)) { notes++; size.forEach((z, i) => { if (z[m[1]] === +m[2]) fit[i]++; }); }
+  if (notes && fit[0] !== fit[1]) return fit[0] > fit[1] ? 1 : 2;
+  const ids = [1, 2].map(lay => { const L = colBase(lay); return new Set(Object.keys(L.conf).concat(L.confs.map(c => c.id))); });
+  for (const m of t.matchAll(/^[^#\n]*?\b(?:school|conference|rivalry|swap)\s+([ck]\d+)/gmi)) { if (ids[0].has(m[1]) !== ids[1].has(m[1])) return ids[0].has(m[1]) ? 1 : 2; }
+  return 0;
 }
 
 /* ---------- Applying them ---------- */
@@ -280,19 +321,22 @@ function undoSwap(i) {
 //   league bowl: Championship Sunday
 //   rivalry c0 c13: The Copper Kettle   (or "none" to end one)
 //   swap c3 c140
-function namesText() {
+function namesText(N) {
+  N = N || NAMES;
   const out = [];
-  for (const id in NAMES.s) {
-    const x = NAMES.s[id];
+  for (const id in N.s) {
+    const x = N.s[id];
     out.push(`school ${id}: ${x.t || ""} / ${x.m || ""}${x.a ? ` / ${x.a}` : ""}${x.p != null ? ` / prestige ${x.p}` : ""}${x.k ? ` / color ${x.k}` : ""}${x.v === 1 ? " / academy" : x.v === 0 ? " / not academy" : ""}`);
   }
-  for (const id in NAMES.c) out.push(`conference ${id}: ${NAMES.c[id]}`);
-  for (const b in NAMES.b) out.push(`bowl ${b}: ${NAMES.b[b]}`);
-  for (const k in NAMES.l) out.push(`league ${k}: ${NAMES.l[k]}`);
-  for (const k in NAMES.r || {}) { const [a, b] = k.split("|"); out.push(`rivalry ${a} ${b}: ${NAMES.r[k] === "-" ? "none" : NAMES.r[k]}`); }
-  (NAMES.x || []).forEach(([a, b]) => out.push(`swap ${a} ${b}`));
+  for (const id in N.c) out.push(`${/^pd/.test(id) ? "division" : "conference"} ${id}: ${N.c[id]}`);
+  for (const b in N.b) out.push(`bowl ${b}: ${N.b[b]}`);
+  for (const k in N.l) out.push(`league ${k}: ${N.l[k]}`);
+  for (const k in N.r || {}) { const [a, b] = k.split("|"); out.push(`rivalry ${a} ${b}: ${N.r[k] === "-" ? "none" : N.r[k]}`); }
+  (N.x || []).forEach(([a, b]) => out.push(`swap ${a} ${b}`));
   return out.join("\n");
 }
+// The same list as a file to keep or share, with the setup it's for ("" with no names)
+const namesFileText = () => (namesCount() ? [`# Friday to Sunday names. Upload this file from Rename schools and teams, in any career.`, SETUP_LINE(namesNow().lay), namesText()].join("\n") : "");
 // A line as a person or a chatbot might write it: list markers, bold and code marks, and a note after
 // " #" come off
 function cleanNamesLine(raw) {
@@ -303,12 +347,21 @@ function cleanNamesLine(raw) {
 }
 // Loads a list (adding to the names you have). Returns how many lines it read.
 const loadNamesText = text => namesLoad(text).n;
-// Loads a list or a filled-in template: { n: lines read, bad: [{ line, text, why }] }. Anything equal
-// to what the world already has is left as it is, so loading a template back changes only what was
-// changed in it. With a career under way, every id is checked against its world.
-function namesLoad(text) {
-  const n = normNames(NAMES), bad = [], worlds = [SEASON, OTHER, THIRD].filter(w => w && w.schools), check = worlds.length > 0, force = [];
+// Reads a list or a filled-in template on top of the names in base: { names, n: lines read, bad: [{ line,
+// text, why }], force: schools whose prestige it sets, moved and lost: colleges that changed conference or
+// had no spot, coming from the other setup }. lay: the setup the list is for, when it's known; to: the one
+// it's going to. Anything equal to what the career already has is left as it is, so loading a template
+// back changes only what was changed in it, and loading the same list twice changes nothing more. With no
+// career (worlds is empty), ids are checked against the setup alone.
+function readNamesText(text, base, worlds, to, lay) {
+  const n = normNames(base), bad = [], force = [], moved = [], lost = [], swaps = [];
   let k = 0;
+  const from = lay || layOfText(text) || to, M = from !== to ? layMap(from, to) : null, shape = colBase(to);
+  const find = id => { for (const W of worlds) if (W.schools[id]) return W.schools[id]; return null; };
+  const isId = id => (worlds.length ? !!find(id) : /^c\d+$/.test(id) ? id in shape.conf : /^p\d+$/.test(id) ? +id.slice(1) < 32 : !!hsParts(id));
+  const isConf = id => (worlds.length ? worlds.some(W => (W.confs || []).some(c => c.id === id)) : /^k\d+$/.test(id) ? shape.confs.some(c => c.id === id) : /^pd[0-7]$/.test(id));
+  // An id in the other setup, as it is in this one (null when it has no spot here)
+  const at = id => (M && /^[ck]\d+$/.test(id) ? (id[0] === "c" ? M.c[id] || (M.lost.has(id) ? null : id) : M.k[id] || (colBase(from).confs.some(c => c.id === id) ? null : id)) : id);
   const say = (i, raw, why) => bad.push({ line: i + 1, text: String(raw).trim().slice(0, 70), why });
   const confOf = id => { for (const W of worlds) { const c = (W.confs || []).find(x => x.id === id); if (c) return c; } return null; };
   String(text || "").split(/\r?\n/).forEach((raw, i) => {
@@ -316,9 +369,10 @@ function namesLoad(text) {
     if (!line) return;
     let m = line.match(/^school\s+([A-Za-z0-9]+)\s*:\s*(.*)$/i);
     if (m) {
-      const id = m[1], hit = findNamed(id), s = hit && hit[1];
-      if (check && !s) { say(i, raw, `there's no school ${id} in this world`); return; }
-      const parts = m[2].split("/").map(x => x.trim()), t = cleanNameText(parts[0]), ms = cleanNameText(parts[1]), cur = Object.assign({}, n.s[id]);
+      const id = at(m[1]), s = id && find(id), parts = m[2].split("/").map(x => x.trim()), t = cleanNameText(parts[0]), ms = cleanNameText(parts[1]);
+      if (!id) { lost.push(t || m[1]); k++; return; }
+      if (!isId(id)) { say(i, raw, `there's no school ${m[1]}`); return; }
+      const was = n.s[id] || {}, cur = Object.assign({}, was);
       let a = "", p = null, col = null, v = null;
       parts.slice(2).forEach(x => {
         let q;
@@ -332,17 +386,21 @@ function namesLoad(text) {
       const own = (k1, k0) => (s ? (s[k0] != null ? s[k0] : s[k1]) : null);
       if (t) { if (s && t === own("town", "town0")) delete cur.t; else if (!s || t !== s.town) cur.t = t; }
       if (ms) { if (s && ms === own("mascot", "mascot0")) delete cur.m; else if (!s || ms !== s.mascot) cur.m = ms; }
+      // (a new name with the old abbreviation, or with none, gets one made from it)
       if (a) { if (s && t && t !== s.town && a === s.abbr) delete cur.a; else if (!s || a !== s.abbr) cur.a = a; }
+      else if (t && cur.a && t !== (was.t || own("town", "town0"))) delete cur.a;
       if (p != null && (!s || p !== Math.round(s.trad))) { cur.p = p; force.push(id); }
       if (col && (!s || col[1] !== s.colorName)) cur.k = col[1];
       if (v != null) cur.v = v;
       if (Object.keys(cur).length) n.s[id] = cur; else delete n.s[id];
+      if (M && M.moved.has(m[1]) && !moved.some(x => x[1] === id)) moved.push([m[1], id]);
       k++; return;
     }
     m = line.match(/^(conference|division)\s+([A-Za-z0-9]+)\s*:\s*(.+)$/i);
     if (m) {
-      const id = m[2], t = cleanNameText(m[3]), c = confOf(id);
-      if (check && !c) { say(i, raw, `there's no ${m[1].toLowerCase()} ${id} in this world`); return; }
+      const id = at(m[2]), t = cleanNameText(m[3]), c = id && confOf(id);
+      if (!id) { k++; return; }
+      if (!isConf(id)) { say(i, raw, `there's no ${m[1].toLowerCase()} ${m[2]}`); return; }
       if (c && t === (c.name0 != null ? c.name0 : c.name) && !(c.cls === "PRO" && c.cf)) delete n.c[id];
       else if (!c || t !== c.name) n.c[id] = t;
       k++; return;
@@ -351,12 +409,13 @@ function namesLoad(text) {
     if (m) { const t = cleanNameText(m[2]); if (t === LEAGUE_PARTS[m[1]]) delete n.l[m[1]]; else if (t) n.l[m[1]] = t; k++; return; }
     m = line.match(/^rivalry\s+([A-Za-z0-9]+)\s*(?:vs\.?|and|&|,)?\s+([A-Za-z0-9]+)\s*:\s*(.+)$/i);
     if (m) {
-      const [, a, b] = m, nm = cleanNameText(m[3]), end = /^(none|no|no rivalry|end|ended|-)$/i.test(nm);
-      const why = rvCheckPair(a, b);
+      const a = at(m[1]), b = at(m[2]), nm = cleanNameText(m[3]), end = /^(none|no|no rivalry|end|ended|-)$/i.test(nm);
+      if (!a || !b) { k++; return; }
+      const why = rvCheckPair(a, b) || (!isId(a) || !isId(b) ? `there's no school ${isId(a) ? m[2] : m[1]}` : "");
       if (why) { say(i, raw, why); return; }
-      const key = rvKey(a, b), now = rvNow(a, b);
+      const key = rvKey(a, b), now = worlds.length ? rvNow(a, b) : null;
       if (end) { n.r[key] = "-"; k++; return; }
-      // (a rivalry the world already has, under the same name, stays as it is)
+      // (a rivalry the career already has, under the same name, stays as it is)
       if (now && now.nm === nm) { k++; return; }
       const many = id => Object.keys(n.r).filter(x => x !== key && n.r[x] !== "-" && x.split("|").includes(id)).length;
       if (many(a) >= RV_MAX || many(b) >= RV_MAX) { say(i, raw, `a school can have at most ${RV_MAX} rivals`); return; }
@@ -365,9 +424,10 @@ function namesLoad(text) {
     }
     m = line.match(/^swap\s+([A-Za-z0-9]+)\s*(?:with|and|&|,)?\s+([A-Za-z0-9]+)\s*$/i);
     if (m) {
-      const [, a, b] = m, C = colWorld();
-      if (a === b || !/^c\d+$/.test(a) || !/^c\d+$/.test(b) || (C && (!C.schools[a] || !C.schools[b]))) { say(i, raw, "only two different college programs can swap places"); return; }
-      n.x.push([a, b]); k++; return;
+      const a = at(m[1]), b = at(m[2]);
+      if (/^c\d+$/.test(m[1]) && /^c\d+$/.test(m[2]) && m[1] !== m[2] && (!a || !b)) { k++; return; }
+      if (a === b || !/^c\d+$/.test(a) || !/^c\d+$/.test(b) || !isId(a) || !isId(b)) { say(i, raw, "only two different college programs can swap places"); return; }
+      swaps.push([a, b]); k++; return;
     }
     m = line.match(/^bowl\s+(.+?)\s*:\s*(.+?)\s*$/i);
     if (m) {
@@ -378,18 +438,44 @@ function namesLoad(text) {
     }
     say(i, raw, "it isn't in a form the game reads");
   });
-  if (k) {
-    force.forEach(id => { const hit = findNamed(id); if (hit) delete hit[1].pEd; });
-    NAMES = normNames(n); storeNames(); nameAll();
-    if (force.length) refreshExpect();
+  // A swap the career already has isn't made again (a second one would send both programs back)
+  const have = {};
+  n.x.forEach(([a, b]) => { have[rvKey(a, b)] = (have[rvKey(a, b)] || 0) + 1; });
+  swaps.forEach(([a, b]) => { const key = rvKey(a, b); if (have[key]) have[key]--; else n.x.push([a, b]); });
+  n.lay = to;
+  return { names: normNames(n), n: k, bad, force, moved, lost };
+}
+// What changed between two names lists, in words: "32 colleges, 2 conferences and a bowl" ("" for nothing)
+function namesDiff(a, b) {
+  const by = { col: 0, hs: 0, pro: 0, conf: 0, div: 0, bowl: 0, lg: 0, riv: 0, swap: 0 }, out = [];
+  const each = (x, y, f) => new Set(Object.keys(x || {}).concat(Object.keys(y || {}))).forEach(id => { if (JSON.stringify((x || {})[id]) !== JSON.stringify((y || {})[id])) f(id); });
+  each(a.s, b.s, id => { by[rvLvlOf(id) || "hs"]++; });
+  each(a.c, b.c, id => { by[/^pd/.test(id) ? "div" : "conf"]++; });
+  each(a.b, b.b, () => { by.bowl++; }); each(a.l, b.l, () => { by.lg++; }); each(a.r, b.r, () => { by.riv++; });
+  by.swap = Math.abs((b.x || []).length - (a.x || []).length);
+  [["col", "college"], ["hs", "high school"], ["pro", "pro team"], ["conf", "conference"], ["div", "division"], ["bowl", "bowl"], ["lg", "pro league name"], ["riv", "rivalry", "rivalries"], ["swap", "conference swap"]]
+    .forEach(([k, one, many]) => { if (by[k]) out.push(plural(by[k], one, many)); });
+  return andList(out);
+}
+// Loads a list into the career you're in (or, before one, into the names the next one starts with):
+// { n, bad, moved, lost, diff, later: whether it has changes that wait for the next schedule }
+function namesLoad(text, lay) {
+  const worlds = [SEASON, OTHER, THIRD].filter(w => w && w.schools), was = normNames(namesNow());
+  const r = readNamesText(text, NAMES, worlds, was.lay, lay);
+  if (r.n) {
+    r.force.forEach(id => { const hit = findNamed(id); if (hit) delete hit[1].pEd; });
+    NAMES = r.names; storeNames(); nameAll();
+    if (r.force.length) refreshExpect();
   }
-  return { n: k, bad };
+  r.diff = namesDiff(was, NAMES);
+  r.later = JSON.stringify([was.r, was.x]) !== JSON.stringify([NAMES.r, NAMES.x]);
+  return r;
 }
 const namesCount = () => namesCountOf(NAMES);
 
 /* ---------- The fill-in template ---------- */
-// Every slot in the world, by part ("all", "col", "hs", "pro" or "riv"), with notes that say what each
-// block is, ready to fill in and load back. It needs a career, whose worlds it reads.
+// Every team and conference in the career, by part ("all", "col", "hs", "pro" or "riv"), with notes that
+// say what each block is, ready to fill in and load back. It needs a career, whose teams it reads.
 const TEMPLATE_HELP = [
   "# Lines starting with # are notes: the game skips them, and blank lines too.",
   "# Keep each line's id (the part before the colon) and change what comes after it. Leave out any line",
@@ -413,9 +499,10 @@ const TEMPLATE_HELP = [
 const TEMPLATE_LEVEL = { P4: "Power", G5: "FBS", FCS: "FCS", D2: "Division II", D3: "Division III" };
 function namesTemplate(part) {
   part = ["all", "col", "hs", "pro", "riv"].includes(part) ? part : "all";
-  const H = hsWorld(), C = colWorld(), P = proWorld(), W = typeof curWorld === "function" ? curWorld() : null, out = [];
+  const H = hsWorld(), C = colWorld(), P = proWorld(), out = [];
   if (!H && !C && !P) return "";
-  out.push(`# Friday to Sunday names template${W ? `: ${W.name}` : ""}${part === "all" ? "" : part === "col" ? ", college" : part === "hs" ? ", high school" : part === "pro" ? ", pros" : ", rivalries"}`);
+  out.push(`# Friday to Sunday names template${part === "all" ? "" : part === "col" ? ", college" : part === "hs" ? ", high school" : part === "pro" ? ", pros" : ", rivalries"}`);
+  if (C) out.push(SETUP_LINE(C.lay || 1));
   out.push(...TEMPLATE_HELP);
   const sLine = s => `school ${s.id}: ${s.town} / ${s.mascot} / ${s.abbr} / prestige ${Math.round(s.trad == null ? 50 : s.trad)} / color ${s.colorName}${isAcademy(s) ? " / academy" : ""}`;
   if ((part === "all" || part === "col") && C) {
@@ -431,7 +518,7 @@ function namesTemplate(part) {
     });
     out.push("# ----- Bowls. The first six host the playoff games. -----");
     allBowls().forEach(b => out.push(`bowl ${b}: ${bowlAs(b)}`));
-    if ((NAMES.x || []).length) { out.push("# Swaps in this world, in order (notes only: a swap line swaps them again):"); NAMES.x.forEach(([a, b]) => out.push(`#   swap ${a} ${b}`)); }
+    if ((NAMES.x || []).length) { out.push("# Conference swaps so far, in order (these are notes: the career already has them):"); NAMES.x.forEach(([a, b]) => out.push(`#   swap ${a} ${b}`)); }
   }
   if ((part === "all" || part === "hs") && H) {
     out.push("# ========== High school ==========", "# Six classes, 1A (the smallest) to 6A, each with 8 districts of 8 schools. Districts 1 to 4 play each other in", "# the non-district weeks, as do districts 5 to 8.");

@@ -1,57 +1,38 @@
-// Friday to Sunday: your worlds, your five careers, and a coach's whole life (Milestone 9).
-// A world is the seed every school in it is built from, with its name and the names you've given its
-// schools, so careers can share one and it can be downloaded and shared. Up to five careers are kept
-// at once. A coach has an age, can retire, and goes on the world's coaches page before the next coach
-// starts at the bottom.
+// Friday to Sunday: your five careers, the names each one keeps, and a coach's whole life (Milestone 9,
+// and Milestone 19, which took saved worlds out). Up to five careers are kept at once, each in its own
+// save slot with its own teams and names. A coach has an age, can retire, and goes on the coaches page
+// before the next coach starts at the bottom, with every team where it stands.
 "use strict";
 
 const WORLDS_KEY = "friday-to-sunday-worlds", SLOTS_KEY = "friday-to-sunday-slots", SLOT_COUNT = 5;
 const slotKey = n => `friday-to-sunday-slot-${n}`;
-const WORLD_NAME_LEN = 30, AGE_MIN = 22, AGE_MAX = 75, AGE_START = 30, AGE_LEGACY = 35;
+const AGE_MIN = 22, AGE_MAX = 75, AGE_START = 30, AGE_LEGACY = 35;
 
-/* ---------- Worlds ---------- */
-// WORLDS: [{ id, name, seed, names, at }], kept on the device like a save (store.js)
-let WORLDS = [];
-let worldsRead = false;
-const worldById = id => WORLDS.find(w => w.id === id) || null;
-const cleanWorldName = v => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, WORLD_NAME_LEN);
-function newWorldId() {
-  let id;
-  do { id = "w" + randKey().slice(0, 8).toLowerCase(); } while (worldById(id));
-  return id;
-}
-// "World 2": the first number no world of yours has
-function nextWorldName() {
-  for (let n = 1; ; n++) { const nm = `World ${n}`; if (!WORLDS.some(w => w.name === nm)) return nm; }
-}
-function uniqueWorldName(nm) {
-  if (!WORLDS.some(w => w.name === nm)) return nm;
-  for (let n = 2; ; n++) { const x = `${nm} ${n}`; if (!WORLDS.some(w => w.name === x)) return x; }
-}
-function readWorlds() {
+/* ---------- The names a career keeps ---------- */
+// Every career's names are in its own save. Until version 1.12 they belonged to a saved world that careers
+// could share, kept under WORLDS_KEY: OLD_WORLDS is that list, [{ id, name, names, lay, at, spare }]. A career
+// from then says which one it was in (CAREER.world) until the first time it's opened, when it takes the
+// names with it (settleNames). A world no career was in is a spare: its names stay on the list of names to
+// load, so nothing anybody typed is lost.
+let OLD_WORLDS = [];
+const oldWorld = id => (id ? OLD_WORLDS.find(w => w.id === id) || null : null);
+function readOldWorlds() {
   let ls = null;
   try { ls = localStorage.getItem(WORLDS_KEY); } catch (e) { /* none */ }
   try {
     const d = JSON.parse(newerSave(ls, idbLoaded.worlds) || "null");
-    WORLDS = d && Array.isArray(d.list) ? d.list.filter(w => w && w.id && typeof w.seed === "number").map(w => ({ id: String(w.id), name: cleanWorldName(w.name) || "World", seed: w.seed >>> 0, names: normNames(w.names), at: w.at || 0, lay: w.lay === 2 ? 2 : 1 })) : [];
-  } catch (e) { WORLDS = []; }
-  worldsRead = true;
+    OLD_WORLDS = d && Array.isArray(d.list) ? d.list.filter(w => w && w.id).map(w => ({ id: String(w.id), name: cleanNameText(w.name) || "An older career", names: normNames(w.names), at: w.at || 0, lay: w.lay === 2 ? 2 : 1, spare: w.spare === 1 || w.spare === 0 ? w.spare : null })) : [];
+  } catch (e) { OLD_WORLDS = []; }
 }
-function storeWorlds() {
-  try { storeText(WORLDS_KEY, JSON.stringify({ at: Date.now(), list: WORLDS })); } catch (e) { /* best-effort */ }
+function storeOldWorlds() { try { storeText(WORLDS_KEY, JSON.stringify({ at: Date.now(), list: OLD_WORLDS })); } catch (e) { /* best-effort */ } }
+// Once, on the first start after the update: which of them no career is in
+function sortOldWorlds() {
+  if (!OLD_WORLDS.some(w => w.spare == null)) return;
+  const used = new Set([CAREER && CAREER.world]);
+  for (const n in SLOTS) if (SLOTS[n]) used.add(SLOTS[n].world);
+  OLD_WORLDS.forEach(w => { if (w.spare == null) w.spare = !used.has(w.id) && namesCountOf(w.names) ? 1 : 0; });
+  storeOldWorlds();
 }
-function addWorld(w) {
-  // (its college layout: 1 unless it says otherwise, cworld.js COL_LAYOUTS)
-  const W = { id: w.id && !worldById(w.id) ? w.id : newWorldId(), name: uniqueWorldName(cleanWorldName(w.name) || nextWorldName()), seed: w.seed >>> 0, names: normNames(w.names), at: Date.now(), lay: w.lay === 2 ? 2 : 1 };
-  WORLDS.push(W);
-  storeWorlds();
-  return W;
-}
-// The seed of the world you're in: every season carries it as world
-const careerSeed = () => { const w = [SEASON, OTHER, THIRD].find(x => x && x.world != null); return w ? w.world : null; };
-const curWorld = () => (CAREER && CAREER.world ? worldById(CAREER.world) : null);
-// What a save carries of its world, so a save code brings it along
-const worldInfo = () => { const W = curWorld(); return W ? { id: W.id, name: W.name, seed: W.seed, lay: W.lay || 1 } : null; };
 // Two names lists in one: the first one's names win, and the second fills in what it doesn't have
 // (rivalry names go together the same way; swaps come from the first list, or the second if it has none)
 function mergeNames(a, b) {
@@ -59,104 +40,81 @@ function mergeNames(a, b) {
   for (const id in x.s) { const own = out.s[id] || {}; for (const k in x.s[id]) if (own[k] == null) own[k] = x.s[id][k]; out.s[id] = own; }
   ["c", "b", "l", "r"].forEach(k => { for (const id in x[k]) if (!out[k][id]) out[k][id] = x[k][id]; });
   if (!out.x.length && x.x.length) out.x = x.x;
+  if (!out.lay && x.lay) out.lay = x.lay;
   return out;
 }
-// After a career is loaded (at startup, from a slot, or from a save code): the career belongs to a world,
-// and the names in play are that world's. A career from before worlds becomes one, named My world, with
-// the names it had.
-function settleWorld(saveNames, saveWorld) {
-  if (!worldsRead) readWorlds();
-  if (!CAREER) {
-    if (saveNames) adoptNames(saveNames);
-    // Names typed before there were worlds, with no career: kept as a world of their own
-    if (!WORLDS.length && namesCount()) addWorld({ name: "My world", seed: newSeed(), names: NAMES });
-    return;
-  }
-  let W = CAREER.world ? worldById(CAREER.world) : null;
-  if (!W && saveWorld && saveWorld.id) W = worldById(saveWorld.id) || addWorld({ id: saveWorld.id, name: saveWorld.name, seed: saveWorld.seed, names: saveNames, lay: saveWorld.lay || colLayFor(saveWorld.seed) });
-  if (!W) {
-    const seed = careerSeed();
-    W = (seed != null && WORLDS.find(w => w.seed === seed)) || addWorld({ name: WORLDS.length ? nextWorldName() : "My world", seed: seed != null ? seed : newSeed(), names: mergeNames(NAMES, saveNames), lay: seed != null ? colLayFor(seed) : 1 });
-  }
-  CAREER.world = W.id;
-  NAMES = mergeNames(W.names, saveNames);
-  W.names = normNames(NAMES);
-  storeWorlds();
-  try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch (e) { /* best-effort */ }
+const namesCountOf = n => ["s", "c", "b", "l", "r"].reduce((t, k) => t + Object.keys((n && n[k]) || {}).length, 0) + ((n && n.x) || []).length;
+// The names in play, with the college setup their ids are for (cworld.js COL_LAYOUTS). Every save takes them
+// from here, so they're marked before a career is ever put away or replaced.
+function namesNow() {
+  const C = colWorld();
+  if (C) NAMES.lay = C.lay || 1; else if (!NAMES.lay) NAMES.lay = NEW_LAYOUT;
+  return NAMES;
 }
-// A rename goes into the world of the career you're in (names.js calls this)
-function worldNamesChanged() {
-  const W = curWorld();
-  if (!W) return;
-  W.names = normNames(NAMES); W.at = Date.now();
-  storeWorlds();
+// After a save is put in place (at startup, from a slot, or from a save code): the names in play are that
+// save's, and the ones from the world it was in, if it's from before 1.12. device: the names kept on the
+// device count too (a save from before there were slots).
+function settleNames(saveNames, device) {
+  const old = CAREER ? oldWorld(CAREER.world) : null;
+  NAMES = old ? mergeNames(old.names, saveNames) : device ? mergeNames(NAMES, saveNames) : normNames(saveNames);
+  if (CAREER) delete CAREER.world;
+  namesNow();
+  storeNames();
 }
-// The careers in each world: the one you're playing and the ones put away
-function careersIn(id) {
+// The names in a career put away in a slot, or null
+function slotNames(n) {
+  return readSlot(n).then(text => {
+    let d = null;
+    try { d = JSON.parse(text || "null"); } catch (e) { d = null; }
+    if (!d) return null;
+    const C = [d.season, d.other, d.third].find(w => w && w.lvl === "col"), old = d.career ? oldWorld(d.career.world) : null;
+    const x = old ? mergeNames(old.names, d.names) : normNames(d.names);
+    x.lay = C ? C.lay || 1 : x.lay || (old ? old.lay : NEW_LAYOUT);
+    return x;
+  }, () => null);
+}
+// How many names a career has: counted when it was put away, or its old world's
+function slotNameCount(n) {
+  const x = SLOTS[n];
+  if (!x || x.empty) return 0;
+  if (x.names != null) return x.names;
+  const old = oldWorld(x.world);
+  return old ? namesCountOf(old.names) : 0;
+}
+// Everywhere names can be loaded from besides a file: your other careers, then the spares.
+// [{ v: "s2" or "w" and an id, nm: "career 2", who, n }]
+function nameSources() {
   const out = [];
-  for (let n = 1; n <= SLOT_COUNT; n++) {
-    const x = n === APP.slot ? slotSummaryNow() : SLOTS[n];
-    if (x && !x.empty && x.world === id) out.push(n);
-  }
+  for (let n = 1; n <= SLOT_COUNT; n++) if (n !== (APP.slot || 1) && slotNameCount(n)) out.push({ v: `s${n}`, nm: `career ${n}`, who: SLOTS[n].coach || "a new coach", n: slotNameCount(n) });
+  OLD_WORLDS.forEach(w => { if (w.spare === 1) out.push({ v: `w${w.id}`, nm: w.name, who: "", n: namesCountOf(w.names) }); });
   return out;
 }
-function renameWorld(id, v) {
-  const W = worldById(id), t = cleanWorldName(v);
-  if (!W || !t) return false;
-  W.name = t; W.at = Date.now();
-  storeWorlds();
+const sourceNames = v => (v[0] === "w" ? Promise.resolve(oldWorld(v.slice(1)) ? Object.assign(normNames(oldWorld(v.slice(1)).names), { lay: oldWorld(v.slice(1)).lay }) : null) : slotNames(+v.slice(1)));
+function deleteSpare(id) {
+  const w = oldWorld(id);
+  if (!w || w.spare !== 1) return false;
+  OLD_WORLDS = OLD_WORLDS.filter(x => x !== w);
+  storeOldWorlds();
   return true;
 }
-function deleteWorld(id) {
-  const W = worldById(id);
-  if (!W || careersIn(id).length) return false;
-  WORLDS = WORLDS.filter(w => w !== W);
-  storeWorlds();
-  return true;
-}
-// A world as a code: FTW1Z. and the world gzipped, in base64 (FTW1. without compression), like a save code
-const WORLD_HEAD = "FTW1.", WORLD_HEAD_Z = "FTW1Z.";
-const worldData = W => ({ fts: "world", v: 1, id: W.id, name: W.name, seed: W.seed, names: W.names, lay: W.lay || 1 });
-async function encodeWorld(W) {
-  const bytes = new TextEncoder().encode(JSON.stringify(worldData(W)));
-  if (typeof CompressionStream === "function") {
-    try { return WORLD_HEAD_Z + bytesToB64(await pipeBytes(bytes, new CompressionStream("gzip"))); } catch (e) { /* the plain code below */ }
-  }
-  return WORLD_HEAD + bytesToB64(bytes);
-}
-// { world } or { err } to read out
-async function decodeWorld(text) {
-  const m = String(text || "").replace(/\s+/g, "").match(/FTW1(Z?)\.([A-Za-z0-9+/]+=*)/);
-  if (!m) return { err: "That doesn't look like a Friday to Sunday world. A world code starts with FTW1 and a period. Make sure you copied all of it." };
+// A world file or code from before 1.12 (FTW1Z. and the world gzipped, in base64; FTW1. without compression):
+// its names still load. { names } or { err } to read out.
+const isWorldCode = text => /FTW1Z?\.[A-Za-z0-9+/]/.test(String(text || "").slice(0, 400));
+async function worldCodeNames(text) {
+  const m = String(text || "").replace(/\s+/g, "").match(/FTW1(Z?)\.([A-Za-z0-9+/]+=*)/), bad = { err: "That file is incomplete or damaged. Make sure you have all of it." };
+  if (!m) return bad;
   let d;
   try {
     let bytes = b64ToBytes(m[2]);
     if (m[1]) {
-      if (typeof DecompressionStream !== "function") return { err: "This browser can't open that world code. The latest Safari, Chrome, Edge or Firefox can." };
+      if (typeof DecompressionStream !== "function") return { err: "This browser can't open that file. The latest Safari, Chrome, Edge or Firefox can." };
       bytes = await pipeBytes(bytes, new DecompressionStream("gzip"));
     }
     d = JSON.parse(new TextDecoder().decode(bytes));
-  } catch (e) { return { err: "That world code is incomplete or damaged. Make sure you copied all of it." }; }
-  return checkWorld(d);
+  } catch (e) { return bad; }
+  if (!d || d.fts !== "world" || !d.names) return bad;
+  return { names: Object.assign(normNames(d.names), { lay: d.lay === 2 ? 2 : 1 }) };
 }
-function checkWorld(d) {
-  if (!d || d.fts !== "world" || d.v !== 1 || typeof d.seed !== "number") return { err: "That isn't a Friday to Sunday world." };
-  return { world: { id: typeof d.id === "string" && /^[a-z0-9]{2,20}$/.test(d.id) ? d.id : null, name: cleanWorldName(d.name) || "Shared world", seed: d.seed >>> 0, names: normNames(d.names), lay: d.lay === 2 ? 2 : 1 } };
-}
-// Loads a world: a new one is added; one you have already (the same world, by its id) takes the
-// loaded names, keeping any of yours it doesn't have. Returns { msg, id }.
-function takeWorld(w) {
-  const have = w.id ? worldById(w.id) : null;
-  if (have) {
-    have.names = mergeNames(w.names, have.names); have.at = Date.now();
-    storeWorlds();
-    if (curWorld() === have) { NAMES = normNames(have.names); try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch (e) { /* fine */ } nameAll(); }
-    return { id: have.id, msg: `Updated ${have.name} with the names in that world: ${plural(namesCountOf(have.names), "name")} now.` };
-  }
-  const W = addWorld(w);
-  return { id: W.id, msg: `Added ${W.name}, with ${plural(namesCountOf(W.names), "name")}. Start a career in it from Careers and worlds.` };
-}
-const namesCountOf = n => ["s", "c", "b", "l", "r"].reduce((t, k) => t + Object.keys((n && n[k]) || {}).length, 0) + ((n && n.x) || []).length;
 
 /* ---------- Five careers ---------- */
 // The career you're playing is the save the game has always kept, and APP.slot says which slot it is.
@@ -172,9 +130,9 @@ function storeSlots() { try { storeText(SLOTS_KEY, JSON.stringify({ at: Date.now
 // What the Careers screen says about the career you're playing
 function slotSummaryNow() {
   if (!CAREER) return { empty: true };
-  const c = CAREER.coach, me = SEASON && SEASON.myId ? SEASON.schools[SEASON.myId] : null, W = curWorld();
+  const c = CAREER.coach, me = SEASON && SEASON.myId ? SEASON.schools[SEASON.myId] : null;
   return { coach: c && c.last ? coachFullName(c) : "", age: c ? coachAge(c) : null, school: me ? schoolName(me) : "", wait: !!CAREER.wait,
-    year: SEASON ? SEASON.year : null, seasons: CAREER.seasons.length, world: CAREER.world || null, wname: W ? W.name : "", at: Date.now() };
+    year: SEASON ? SEASON.year : null, seasons: CAREER.seasons.length, names: namesCount(), at: Date.now() };
 }
 // Puts the career you're playing away in its slot
 function parkCurrent() {
@@ -193,10 +151,10 @@ function readSlot(n) {
   const idb = typeof indexedDB !== "undefined" && indexedDB ? idbGet(slotKey(n)).catch(() => null) : Promise.resolve(null);
   return Promise.all([idb, nativeRead(slotKey(n))]).then(([a, b]) => newerSave(newerSave(ls, a), b) || null);
 }
-// Puts the game in place: the save's app, game, season, career and worlds, and its world's names
+// Puts the game in place: the save's app, game, season, career and worlds, and its names
 function applySave(d) {
   APP = d.app; S = d.game && d.game.teams ? d.game : null; SEASON = d.season || null; CAREER = d.career || null; OTHER = d.other || null; THIRD = d.third || null;
-  settleWorld(d.names, d.world);
+  settleNames(d.names);
   nameAll();
   if (!APP.ex) newExhibition();
   relinkCareer();
@@ -218,11 +176,11 @@ function switchSlot(n, done) {
     done(`Playing career ${n}: ${saveSummary(currentSave())}.`);
   }, () => done("That career couldn't be read."));
 }
-// A new career in an empty slot: the one you're playing is put away first
+// A new career in an empty slot: the one you're playing is put away first, and its names with it
 function newInSlot(n) {
   if (n < 1 || n > SLOT_COUNT || n === APP.slot || (SLOTS[n] && !SLOTS[n].empty)) return false;
   parkCurrent();
-  S = null; SEASON = null; CAREER = null; OTHER = null; THIRD = null;
+  S = null; SEASON = null; CAREER = null; OTHER = null; THIRD = null; NAMES = newNames(); namesNow(); storeNames();
   APP = { v: 1, screen: "newcoach", ex: null, view: null, slot: n, coachDraft: newDraft() };
   newExhibition();
   draftErr = false;
@@ -297,7 +255,7 @@ function retireNow() {
   }
   SEASON.myId = null;
   successorWorld();
-  CAREER = { v: 1, coach: K.coach, seasons: K.seasons, hall: (K.hall || []).concat([entry]), world: K.world, wait: true, xp: 0 };
+  CAREER = { v: 1, coach: K.coach, seasons: K.seasons, hall: (K.hall || []).concat([entry]), wait: true, xp: 0 };
   // (God mode is the career's, and stays with it: god.js)
   if (K.god) CAREER.god = true;
   return entry;
@@ -335,9 +293,9 @@ function successorWorld() {
   REBUILT.clear();
   setExpectations("1A");
 }
-// The next coach: everything new but the world and its coaches page. He starts at the pick.
+// The next coach: everything new but the teams, their names and the coaches page. He starts at the pick.
 function makeSuccessor(first, last, bg, off, def, age) {
-  const keep = Object.assign({ hall: CAREER.hall || [], world: CAREER.world }, CAREER.god ? { god: true } : {});
+  const keep = Object.assign({ hall: CAREER.hall || [] }, CAREER.god ? { god: true } : {});
   newCareer(first, last, bg, off, def);
   Object.assign(CAREER, keep);
   CAREER.coach.born = SEASON.year - cleanAge(age);
@@ -372,7 +330,7 @@ function startAt(id) {
   if (lv === "col") recBoard();
   return true;
 }
-// Every coach in this career's world, the one coaching now first, then the retired ones, latest first
+// Every coach this career has had, the one coaching now first, then the retired ones, latest first
 function allCoaches() {
   if (!CAREER) return [];
   const out = [];

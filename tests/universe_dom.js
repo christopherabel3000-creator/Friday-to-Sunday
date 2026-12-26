@@ -70,12 +70,6 @@ function type(page, id, v) {
   el.dispatchEvent(new page.w.Event("input", { bubbles: true }));
 }
 const storageOf = w => { const out = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); out[k] = w.localStorage.getItem(k); } return out; };
-async function newCoach(p, first, last, age, world) {
-  type(p, "cfirst", first); type(p, "clast", last); type(p, "cage-new", String(age));
-  if (world) tap(p, "lgworldpick", world);
-  tap(p, "makecoach");
-  await settle();
-}
 
 (async () => {
   let copied = "";
@@ -112,14 +106,14 @@ async function newCoach(p, first, last, age, world) {
   tap(p, "back");
   ok(p.w.eval("APP.screen") === "season", "then the season");
   // The names screen: the template, a list, rivalries and realignment
-  tap(p, "gohome"); tap(p, "names"); tap(p, "nmtab", "share");
+  tap(p, "gohome"); tap(p, "names");
   tap(p, "nmtmpl", "col"); await settle(); await settle();
   ok(/^# Friday to Sunday names template/.test(copied) && copied.split("\n").filter(l => l.startsWith("school c")).length === 670, "copying the college template puts it on the clipboard");
   ok(focused(p.d) && focused(p.d).id === "nmmsg" && /template is copied/.test(focused(p.d).textContent) && p.d.getElementById("nmtmplout"), "and says so, with the template in a box too");
-  checkScreen(p, "names, share");
+  checkScreen(p, "names, with the template copied");
   type(p, "nmin", "school c0: Lakeshore Tech / Herons / LTU / prestige 90 / color Navy\nrivalry c0 c1: The Big One\nsomething else");
-  tap(p, "nmload");
-  ok(focused(p.d) && focused(p.d).id === "nmmsg" && /Loaded 2 lines\. 1 line couldn't be read/.test(focused(p.d).textContent) && /Line 3/.test(p.d.body.textContent), "loading: what it read, and the line it couldn't");
+  tap(p, "nmload"); await settle(); await settle();
+  ok(focused(p.d) && focused(p.d).id === "nmmsg" && /Loaded 2 lines\. Changed: 1 college and 1 rivalry\. 1 line couldn't be read/.test(focused(p.d).textContent) && /Line 3/.test(p.d.body.textContent), "loading: what it read, and the line it couldn't");
   ok(p.w.eval("SEASON.schools.c0.town") === "Lakeshore Tech" && p.w.eval("SEASON.schools.c0.trad") === 90 && p.w.eval("SEASON.schools.c0.colorName") === "Navy", "your own program takes the name, prestige and color");
   checkScreen(p, "names, after a load");
   tap(p, "nmtab", "riv");

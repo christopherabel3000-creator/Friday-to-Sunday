@@ -17,9 +17,15 @@ const WINDOW = new Set(["name", "status", "top", "parent", "self", "window", "do
   "crossOriginIsolated", "trustedTypes", "cookieStore", "clientInformation", "styleMedia", "defaultStatus", "content", "credentialless", "onload", "Option",
   "Image", "Audio", "Notification", "Sound", "external", "console", "Map", "Set", "JSON", "Math", "Date", "Error"]);
 const ALLOWED = new Set(["Sound"]); // ours, and no browser defines it
+// Nothing is shown in all capitals (DESIGN.md, Accessibility). The one exception is the box for a save code.
+for (const m of fs.readFileSync(path.join(ROOT, "style.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g))
+  if (/text-transform\s*:\s*(uppercase|capitalize)|font-variant[a-z-]*\s*:[^;]*small-caps/.test(m[2]) && m[1].trim() !== ".codein") fail(`${m[1].trim()} in style.css puts its text in capitals`);
+// A row of choices goes on to another line when it doesn't fit a phone, instead of running off the edge
+if (!/\.seg \{[^}]*flex-wrap: wrap/.test(fs.readFileSync(path.join(ROOT, "style.css"), "utf8"))) fail(".seg in style.css doesn't wrap, so a long row of choices runs off a phone's screen");
 const seen = new Map();
 for (const src of scripts()) {
   const code = fs.readFileSync(path.join(ROOT, src), "utf8");
+  if (/text-transform\s*:\s*(uppercase|capitalize)/.test(code)) fail(`${src} puts text in capitals`);
   let ast;
   try { ast = acorn.parse(code, { ecmaVersion: "latest", sourceType: "script" }); } catch (e) { fail(`${src} doesn't parse: ${e.message}`); continue; }
   for (const node of ast.body) {

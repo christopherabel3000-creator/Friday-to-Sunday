@@ -1,12 +1,16 @@
-// Friday to Sunday: the names screen (Milestone 4). Rename any school, conference or bowl, grouped by
-// level and conference (or class and district), the pro league's teams, divisions and names (Milestone
-// 5), with a search, and the list to copy out or load in.
+// Friday to Sunday: the names screen (Milestone 4). From the top (Milestone 19): upload a names file, use
+// the names from another save slot, download yours or the template, then rename by hand: any school,
+// conference or bowl, grouped by level and conference (or class and district), the pro league's teams,
+// divisions and names (Milestone 5), with a search; and at the bottom, pasting and copying a list.
 // Milestone 10: each school's prestige and color, rivalries, conference swaps (Realignment), and the
-// fill-in template to copy or download, with a report after loading.
+// fill-in template, with a report after loading.
 "use strict";
 
-let nmSearch = "", nmImport = "", nmMsg = "", nmBad = [], nmTmpl = null, nmPresDirty = false;
-const NM_TABS = [["col", "College"], ["hs", "High school"], ["pro", "Pros"], ["bowls", "Bowls"], ["riv", "Rivalries"], ["swap", "Realignment"], ["find", "Search"], ["share", "Share"]];
+let nmSearch = "", nmImport = "", nmMsg = "", nmBad = [], nmMoved = [], nmLost = [], nmTmpl = null, nmShown = false, nmPresDirty = false, nmBusy = false;
+const NM_TABS = [["col", "College"], ["hs", "High school"], ["pro", "Pros"], ["bowls", "Bowls"], ["riv", "Rivalries"], ["swap", "Realignment"], ["find", "Search"]];
+// The kinds of file the picker offers: plain text, which is what a chatbot or a notes app saves
+const NAMES_ACCEPT = ".txt,.md,.csv,text/plain,text/markdown,text/csv";
+const NO_NAMES = "No names found. Each line looks like: school c12: Lakeshore State / Panthers / LSU";
 const TEMPLATE_PARTS = [["all", "the whole template"], ["col", "the college template"], ["hs", "the high school template"], ["pro", "the pro template"], ["riv", "the rivalries"]];
 // A school's fields, in a group named for the school: name, mascot, abbreviation, prestige and color
 function nameFields(s, tl, ml) {
@@ -49,6 +53,7 @@ function rivalryField(W, r) {
 }
 function vNames() {
   const N = APP.nm = APP.nm || { tab: "col" }, W = colWorld(), H = hsWorld();
+  if (!NM_TABS.some(t => t[0] === N.tab)) N.tab = "col";
   let body = "";
   if (N.tab === "col") {
     if (!W) body = `<p>Start a career to rename the colleges.</p>`;
@@ -88,7 +93,7 @@ function vNames() {
     body = `<h3 id="nmhead" tabindex="-1">Bowls</h3><p class="muted">The first six host the playoff games.</p>${allBowls().map((b, k) => `<div class="form"><label for="nmb${k}">${esc(b)}</label><input type="text" id="nmb${k}" data-in="nm|b||${esc(b)}" value="${esc(bowlAs(b))}" maxlength="${NAME_LEN}" autocomplete="off" autocapitalize="words" spellcheck="false"></div>`).join("")}`;
   } else if (N.tab === "riv") body = rivalriesTab(N);
   else if (N.tab === "swap") body = swapsTab(N);
-  else if (N.tab === "find") {
+  else {
     const q = cleanNameText(nmSearch).toLowerCase(), hits = [];
     if (q.length >= 2) [W, H, proWorld()].forEach(se => { if (se) for (const id in se.schools) { const s = se.schools[id], txt = `${schoolName(s)} ${s.town0 || ""} ${s.mascot0 || ""}`.toLowerCase(); if (txt.includes(q) && hits.length < 30) hits.push(s); } });
     const confHits = q.length >= 2 ? [W, proWorld()].filter(Boolean).flatMap(se => se.confs).filter(c => `${c.name} ${c.name0 || ""}`.toLowerCase().includes(q)).slice(0, 10) : [];
@@ -96,18 +101,51 @@ function vNames() {
       <button class="btn ghost" data-a="nmgo">Search</button>
       <h3 id="nmhead" tabindex="-1">${esc(q.length < 2 ? "Type at least two letters" : hits.length + confHits.length ? `${plural(hits.length + confHits.length, "match", "matches")}${hits.length >= 30 ? ", the first 30 schools" : ""}` : "Nothing matches")}</h3>
       ${confHits.map(confField).join("")}${hits.map(s => isPro(s.cls) ? nameFields(s, "City", "Nickname") : nameFields(s)).join("")}`;
-  } else body = shareTab();
+  }
   return `
     <div class="masthead">
       <p class="eyebrow">Names</p>
       <h2 data-focus tabindex="-1">Rename schools and teams</h2>
-      <p class="muted">Any school, conference, bowl or pro team, and the pro league itself, can have a name you choose, and every school a prestige and a color. The game itself comes with made-up names. Names you type belong to this career's world${curWorld() ? `, ${esc(curWorld().name)}` : ""}: every career in it gets them, and the world can be downloaded from Careers and worlds on the main menu. Clear a box to go back to the game's name.</p>
+      <p class="muted">The game comes with made-up names. Upload a file to change a lot of them at once, or rename by hand further down. Names belong to the career you're in.</p>
     </div>
     ${nmMsg ? `<p class="banner" id="nmmsg" tabindex="-1">${esc(nmMsg)}</p>` : ""}
-    ${nmBad.length ? `<section class="panel"><h3>Lines the game couldn't read</h3><ul class="hlist">${nmBad.slice(0, 12).map(b => `<li>${esc(`Line ${b.line}: ${b.why}. It reads: ${b.text}`)}</li>`).join("")}</ul>${nmBad.length > 12 ? `<p>${esc(`And ${plural(nmBad.length - 12, "more line")}.`)}</p>` : ""}</section>` : ""}
-    ${nmSeg("nmtab", NM_TABS, N.tab, "Show")}
-    <section class="panel">${body}</section>
+    ${loadReport()}
+    <section class="panel"><h3><label for="namesfile">Upload a names file</label></h3>
+      <input type="file" id="namesfile" accept="${NAMES_ACCEPT}">
+      <p class="muted">A text file with one name to a line. It adds to the names you have, and replaces any for the same team.</p>
+    </section>
+    ${sourcesPanel()}
+    <section class="panel"><h3>Download</h3>
+      <button class="btn ghost" data-a="nmfile"${namesCount() ? "" : " disabled"}>Download my names</button>
+      <p class="muted">${esc(namesCount() ? `The ${plural(namesCount(), "name")} you've changed, as a file to keep or share.` : "You haven't changed any names yet.")}</p>
+      ${W || H ? `<button class="btn ghost" data-a="nmtmplfile">Download the template</button>
+      <p class="muted">Every team, conference, bowl and rivalry, as it is now. Change what you like, or have an AI chatbot do it with the ids kept, then upload it here.</p>` : `<p class="muted">Start a career to download the template, a file with every team to fill in.</p>`}
+    </section>
+    <section class="panel"><h3>Rename by hand</h3>
+      <p class="muted">Clear a box to go back to the game's name.</p>
+      ${nmSeg("nmtab", NM_TABS, N.tab, "Show")}
+      ${body}
+    </section>
+    ${pastePanel()}
+    <button class="btn ghost" data-a="nmreset"${namesCount() ? "" : " disabled"}>${confirming === "nmreset" ? "Tap again to go back to the game's names" : "Go back to the game's own names"}</button>
     <button class="btn ghost" data-a="back">Back</button>`;
+}
+// After loading: the lines the game couldn't read, and the colleges that changed conference or had no spot
+// because the names were for the other college setup
+function loadReport() {
+  return `${nmBad.length ? `<section class="panel"><h3>Lines the game couldn't read</h3><ul class="hlist">${nmBad.slice(0, 12).map(b => `<li>${esc(badLine(b))}</li>`).join("")}</ul>${nmBad.length > 12 ? `<p>${esc(`And ${plural(nmBad.length - 12, "more line")}.`)}</p>` : ""}</section>` : ""}${movedFolds(nmMoved, nmLost)}`;
+}
+const badLine = b => `Line ${b.line}: ${b.why}. It reads: ${b.text}`;
+const nameFold = (head, list) => (list && list.length ? `<details><summary>${esc(head)}</summary><ul class="hlist">${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul></details>` : "");
+const movedFolds = (moved, lost) => nameFold(`${plural((moved || []).length, "college")} in a different conference`, moved) + nameFold(`${plural((lost || []).length, "college")} with no spot`, lost);
+// Names from your other careers (and from worlds saved before each career kept its own)
+function sourcesPanel() {
+  const src = nameSources();
+  return `<section class="panel"><h3>Names from another save slot</h3>
+    ${src.length ? src.map(x => { const k = `nmslot${x.v}`; return `<button class="btn ghost" data-a="nmslot" data-v="${esc(x.v)}"${nmBusy ? " disabled" : ""}>${esc(confirming === k ? `Tap again to load ${plural(x.n, "name")} from ${x.nm}` : `${capFirst(x.nm)}${x.who ? `, ${x.who}` : ""}, ${plural(x.n, "name")}`)}</button>${x.v[0] === "w" ? `
+      <p class="muted">Saved before each career kept its own names. <button class="btn ghost slim" data-a="nmspare" data-v="${esc(x.v.slice(1))}">${esc(confirming === `nmspare${x.v.slice(1)}` ? "Tap again to delete them" : `Delete the names from ${x.nm}`)}</button></p>` : ""}`; }).join("")
+      : `<p class="muted">Your other careers show up here once they have names of their own.</p>`}
+    </section>`;
 }
 // Rivalries by level and conference (or class and district), each with its name and series, and a
 // rivalry to start between two schools
@@ -135,7 +173,7 @@ function rivalriesTab(N) {
   }
   return `${nmSeg("nmrlv", [["col", "College"], ["hs", "High school"], ["pro", "Pros"]], lv, "Level")}
     <h3 id="nmhead" tabindex="-1">Rivalries</h3>
-    <p class="muted">Rivals play every year: high schools in the week their districts meet, college rivals in one conference in the last week of conference play, and others in week 1, 2 or 3. A school can have two rivals. Starting one ends the school's rivalry from the start of the world.</p>
+    <p class="muted">Rivals play every year: high schools in the week their districts meet, college rivals in one conference in the last week of conference play, and others in week 1, 2 or 3. A school can have two rivals. Starting one replaces the rivalry a school began with.</p>
     ${list}
     <section class="panel"><h3>Start a rivalry</h3>
       <p class="muted">High school rivals must be in one class, in districts that play each other: the same district, districts 1 to 4, or districts 5 to 8. Pro rivals must share a division.</p>
@@ -153,27 +191,21 @@ function swapsTab() {
     <p class="muted">Two college programs trade places: each takes the other's conference and level, and every conference keeps its size. A swap takes effect when the next college season starts. Each program keeps its players and its history.</p>
     ${twoPicker(true)}
     <button class="btn" data-a="nmswap"${APP.nm.two && APP.nm.two.a && APP.nm.two.b ? "" : " disabled"}>Swap these two from next season</button>
-    <section class="panel"><h3>Swaps in this world</h3>${X.length ? `<ol class="hlist">${X.map(([a, b], i) => `<li>${esc(`${W.schools[a] ? schoolName(W.schools[a]) : a} and ${W.schools[b] ? schoolName(W.schools[b]) : b}.`)} <button class="btn ghost slim" data-a="nmswapundo" data-v="${i}">${confirming === `nmswapundo${i}` ? "Tap again to take it back" : "Take this swap back"}</button></li>`).join("")}</ol>
+    <section class="panel"><h3>Swaps so far</h3>${X.length ? `<ol class="hlist">${X.map(([a, b], i) => `<li>${esc(`${W.schools[a] ? schoolName(W.schools[a]) : a} and ${W.schools[b] ? schoolName(W.schools[b]) : b}.`)} <button class="btn ghost slim" data-a="nmswapundo" data-v="${i}">${confirming === `nmswapundo${i}` ? "Tap again to take it back" : "Take this swap back"}</button></li>`).join("")}</ol>
       <p class="muted">${esc(`With every swap, next season: ${X.slice(-3).map(([a, b]) => W.schools[a] && W.schools[b] ? swapText(W, a, b) : "").filter(Boolean).join("; ")}.`)}</p>` : "<p>None yet.</p>"}</section>`;
 }
-// The list of your names, and the fill-in template
-function shareTab() {
-  const txt = namesText(), have = !!(hsWorld() || colWorld() || proWorld());
-  return `<h3 id="nmhead" tabindex="-1">Share your names</h3>
-    <p class="muted">Copy the list to keep it, share it, or move it to another device, and paste a list here to load it. Loading adds to the names you have.</p>
-    <div class="form"><label for="nmout">Your names (${namesCount()})</label><textarea id="nmout" readonly spellcheck="false">${esc(txt)}</textarea></div>
-    <button class="btn ghost" data-a="nmcopy"${txt ? "" : " disabled"}>Copy the list</button>
-    <section class="panel"><h3>The fill-in template</h3>
-      <p class="muted">Every school, conference, bowl and rivalry in this world, with notes that say what each line is: fill it in yourself, or give it to an AI chatbot and ask it to keep the ids. Paste the result below, or open it as a file. Real names are yours to type: the game only comes with made-up ones. Players share worlds on the Discord server.</p>
-      ${have ? `<div class="choices">${TEMPLATE_PARTS.map(([k, nm]) => `<button class="btn ghost" data-a="nmtmpl" data-v="${k}">Copy ${nm}</button>`).join("")}</div>
-      <button class="btn ghost" data-a="nmtmplfile">Download the whole template</button>
-      ${nmTmpl ? `<div class="form"><label for="nmtmplout">${esc(`The template: ${(TEMPLATE_PARTS.find(x => x[0] === nmTmpl.part) || ["", ""])[1]}`)}</label><textarea id="nmtmplout" readonly spellcheck="false">${esc(nmTmpl.text)}</textarea></div>` : ""}`
-      : `<p>Start a career to make the template.</p>`}
-    </section>
+// Pasting and copying, for anyone who'd rather not use files: a list to load, your names, and the template
+// whole or by part
+function pastePanel() {
+  const have = !!(hsWorld() || colWorld() || proWorld());
+  return `<section class="panel"><h3>Paste or copy</h3>
     <div class="form"><label for="nmin">Paste a list of names</label><textarea id="nmin" data-in="nmimport" spellcheck="false" autocomplete="off">${esc(nmImport)}</textarea></div>
     <button class="btn ghost" data-a="nmload">Load these names</button>
-    <div class="form"><label for="namesfile">Or open a names file</label><input type="file" id="namesfile" accept=".txt,text/plain"></div>
-    <button class="btn ghost" data-a="nmreset"${namesCount() ? "" : " disabled"}>${confirming === "nmreset" ? "Tap again to go back to the game's names" : "Go back to the game's own names"}</button>`;
+    <button class="btn ghost" data-a="nmcopy"${namesCount() ? "" : " disabled"}>Copy my names</button>
+    ${nmShown && namesCount() ? `<div class="form"><label for="nmout">Your names (${namesCount()})</label><textarea id="nmout" readonly spellcheck="false">${esc(namesFileText())}</textarea></div>` : ""}
+    ${have ? `<div class="choices">${TEMPLATE_PARTS.map(([k, nm]) => `<button class="btn ghost" data-a="nmtmpl" data-v="${k}">Copy ${nm}</button>`).join("")}</div>
+    ${nmTmpl ? `<div class="form"><label for="nmtmplout">${esc(`The template: ${(TEMPLATE_PARTS.find(x => x[0] === nmTmpl.part) || ["", ""])[1]}`)}</label><textarea id="nmtmplout" readonly spellcheck="false">${esc(nmTmpl.text)}</textarea></div>` : ""}` : ""}
+  </section>`;
 }
 // Typing in a box renames as you go, without redrawing the screen
 function nameTyped(k, v) {
@@ -196,22 +228,64 @@ function clipText(txt, done) {
   try { if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) p = navigator.clipboard.writeText(txt); } catch (e) { p = null; }
   if (p && p.then) p.then(() => done(true), () => done(false)); else done(false);
 }
-// What loading a list says: how many lines it read, and how many it couldn't
-function namesLoaded(r) {
-  nmBad = r.bad;
-  nmMsg = r.n ? `Loaded ${plural(r.n, "line")}.${r.bad.length ? ` ${plural(r.bad.length, "line")} couldn't be read: they're listed below.` : ""} Swaps and new rivalries take effect when the next season's schedule is made.`
-    : r.bad.length ? `No names loaded. ${plural(r.bad.length, "line")} couldn't be read: they're listed below.` : "No names found. Each line looks like: school c12: Lakeshore State / Panthers / LSU";
+// What's in a file or a pasted list: its text, with the college setup it's for when that's known. A world
+// file from before 1.12 gives up its names, and a save says where it goes. { text, lay } or { err }.
+async function readNamesSource(text) {
+  if (isWorldCode(text)) {
+    const r = await worldCodeNames(text);
+    return r.err ? r : { text: namesText(r.names), lay: r.names.lay };
+  }
+  if (/FTS1Z?\.[A-Za-z0-9+/]{20}/.test(String(text))) return { err: "That's a save, not a names file. Open it from Cloud saves and save codes, on the main menu." };
+  return { text: String(text), lay: 0 };
+}
+// What loading says: what changed, and anything that couldn't be read or fit. from: "career 2" for a slot's
+function namesLoaded(r, from) {
+  const C = colWorld(), nm = id => { const s = C && C.schools[id]; return s ? `${s.town}, now in ${s.conf ? `the ${(C.confs.find(c => c.id === s.conf) || { name: "" }).name}` : "no conference"}` : ""; };
+  nmBad = r.bad; nmMoved = r.moved.map(x => nm(x[1])).filter(Boolean); nmLost = r.lost;
+  const setup = r.moved.length || r.lost.length ? ` They're for the ${namesNow().lay === 1 ? "newer" : "older"} college setup, so ${andList([r.moved.length ? `${plural(r.moved.length, "college is", "colleges are")} in a different conference` : "", r.lost.length ? `${plural(r.lost.length, "college has", "colleges have")} no spot` : ""].filter(Boolean))}. The lists are below.` : "";
+  const bad = r.bad.length ? ` ${plural(r.bad.length, "line")} couldn't be read, listed below.` : "";
+  nmMsg = !r.n ? (r.bad.length ? `No names loaded.${bad}` : NO_NAMES)
+    : `Loaded ${from ? `the names from ${from}` : plural(r.n, "line")}. ${r.diff ? `Changed: ${r.diff}.` : "Nothing changed: you already have these names."}${setup}${bad}${r.later ? " Swaps and new rivalries start with next season's schedule." : ""}`;
+  if (!hsWorld() && r.n) nmMsg += " They're ready for the next career you start here.";
   focusNext = { id: "nmmsg" };
+}
+const nmSay = msg => { nmMsg = msg; nmBad = []; nmMoved = []; nmLost = []; focusNext = { id: "nmmsg" }; };
+// Loads a file's text or a pasted one, wherever it came from; ok() once it has names
+function loadNamesFrom(text, ok) {
+  readNamesSource(text).then(r => {
+    if (r.err) nmSay(r.err);
+    else { const x = namesLoad(r.text, r.lay); namesLoaded(x); if (x.n && ok) ok(); }
+    save(); render();
+  }, () => { nmSay("Those names couldn't be read."); render(); });
 }
 function openNamesFile(file) {
   if (!file || !file.text || APP.screen !== "names") return;
-  file.text().then(t => { namesLoaded(namesLoad(t)); save(); render(); }, () => { nmMsg = "That file couldn't be read."; focusNext = { id: "nmmsg" }; render(); });
+  file.text().then(t => loadNamesFrom(t), () => { nmSay("That file couldn't be read."); render(); });
+}
+// The names from another slot, or from a world saved before each career kept its own
+function loadSource(v) {
+  const x = nameSources().find(y => y.v === v);
+  if (!x || nmBusy) return;
+  nmBusy = true;
+  sourceNames(v).catch(() => null).then(names => {
+    nmBusy = false;
+    if (APP.screen !== "names") return;
+    if (names) namesLoaded(namesLoad(namesText(names), names.lay), x.nm); else nmSay("Those names couldn't be read.");
+    save(); render();
+  });
+}
+// A names file or the template, handed to the share sheet or downloaded
+function saveNamesFile(name, txt, what) {
+  saveTextFile(name, txt).then(r => {
+    nmSay(r === "shared" ? `${what} saved as a file.` : r === "canceled" ? "No file was saved." : r === "download" ? `${what} downloading as a text file.` : "The file couldn't be made. Copy the text instead, at the bottom of this screen.");
+    render();
+  });
 }
 function namesAct(a, ds) {
   const N = APP.nm = APP.nm || { tab: "col" };
   switch (a) {
-    case "names": APP.namesBack = APP.screen === "names" ? APP.namesBack : APP.screen; APP.screen = "names"; nmMsg = ""; nmBad = []; nmTmpl = null; scrollTop(); return true;
-    case "nmtab": if (NM_TABS.some(t => t[0] === ds.v)) { N.tab = ds.v; nmMsg = ""; nmBad = []; focusNext = { id: ds.v === "find" ? "nmsearch" : "nmhead" }; } return true;
+    case "names": APP.namesBack = APP.screen === "names" ? APP.namesBack : APP.screen; APP.screen = "names"; readSlots(); nmSay(""); focusNext = null; nmTmpl = null; nmShown = false; scrollTop(); return true;
+    case "nmtab": if (NM_TABS.some(t => t[0] === ds.v)) { N.tab = ds.v; nmSay(""); focusNext = { id: ds.v === "find" ? "nmsearch" : "nmhead" }; } return true;
     case "nmlvl": N.lvl = ds.v; N.conf = null; focusNext = { id: "nmhead" }; return true;
     case "nmconf": N.conf = ds.v; focusNext = { id: "nmconfhead" }; return true;
     case "nmcls": N.cls = ds.v; N.dist = 0; focusNext = { id: "nmhead" }; return true;
@@ -240,30 +314,27 @@ function namesAct(a, ds) {
       N.two = { a: null, b: null, q: "" }; focusNext = { id: "nmmsg" }; return true;
     }
     case "nmswapundo": { if (!confirmed(`nmswapundo${ds.v}`)) return true; if (undoSwap(+ds.v)) { nmMsg = "That swap is taken back, from next season."; focusNext = { id: "nmmsg" }; } return true; }
-    // The list and the template
+    // Names from another slot, the files, and copying and pasting
+    case "nmslot": if (confirmed(`nmslot${ds.v}`)) loadSource(ds.v); return true;
+    case "nmspare": { if (!confirmed(`nmspare${ds.v}`)) return true; const w = oldWorld(ds.v); if (w && deleteSpare(ds.v)) nmSay(`Deleted the names from ${w.name}.`); return true; }
+    case "nmfile": { const txt = namesFileText(); if (txt) saveNamesFile("friday-to-sunday-names.txt", txt, "Your names are"); return true; }
     case "nmcopy": {
-      const txt = namesText();
-      clipText(txt, ok => { nmMsg = ok ? "Your names are copied." : "Select the text in the Your names box and copy it."; focusNext = { id: "nmmsg" }; render(); });
+      const txt = namesFileText();
+      if (!txt) return true;
+      nmShown = true;
+      clipText(txt, ok => { nmSay(ok ? "Your names are copied. They're also in a box at the bottom of this screen." : "Your names are in a box at the bottom of this screen. Select all of the text and copy it."); render(); });
       return true;
     }
     case "nmtmpl": {
       const part = TEMPLATE_PARTS.some(x => x[0] === ds.v) ? ds.v : "all", txt = namesTemplate(part);
       if (!txt) return true;
       nmTmpl = { part, text: txt };
-      clipText(txt, ok => { nmMsg = ok ? `The template is copied: ${plural(txt.split("\n").length, "line")}. It's also in the box under the buttons.` : "The template is in the box under the buttons. Select all of its text and copy it."; focusNext = { id: "nmmsg" }; render(); });
+      clipText(txt, ok => { nmSay(ok ? `The template is copied: ${plural(txt.split("\n").length, "line")}. It's also in a box at the bottom of this screen.` : "The template is in a box at the bottom of this screen. Select all of its text and copy it."); render(); });
       return true;
     }
-    case "nmtmplfile": {
-      const txt = namesTemplate("all"), W = curWorld();
-      if (!txt) return true;
-      saveTextFile(`friday-to-sunday-template${W ? `-${W.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}` : ""}.txt`, txt).then(r => {
-        nmMsg = r === "shared" ? "The template is saved as a text file. Open it here when it's filled in." : r === "canceled" ? "No file was saved." : r === "download" ? "The template should be downloading as a text file. Open it here when it's filled in." : "The template file couldn't be made. Copy the template instead.";
-        focusNext = { id: "nmmsg" }; render();
-      });
-      return true;
-    }
-    case "nmload": { const r = namesLoad(nmImport); namesLoaded(r); if (r.n) { nmImport = ""; save(); } return true; }
-    case "nmreset": if (!confirmed("nmreset")) return true; resetNames(); save(); nmMsg = "Back to the game's own names."; nmBad = []; focusNext = { id: "nmmsg" }; return true;
+    case "nmtmplfile": { const txt = namesTemplate("all"); if (txt) saveNamesFile("friday-to-sunday-template.txt", txt, "The template is"); return true; }
+    case "nmload": if (!nmImport.trim()) nmSay("Paste a list into the Paste a list of names box first."); else loadNamesFrom(nmImport, () => { nmImport = ""; }); return true;
+    case "nmreset": if (!confirmed("nmreset")) return true; resetNames(); save(); nmSay("Back to the game's own names."); return true;
   }
   return false;
 }

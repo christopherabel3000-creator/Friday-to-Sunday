@@ -29,7 +29,7 @@ function hiChamps(lv, grp) {
 }
 const awardLine = a => `${awardName(a[0])}: ${a[2]}, ${a[4]}.`;
 function vHistory() {
-  const A = APP.hi = APP.hi || { tab: "champs", lv: SEASON ? worldLvl(SEASON) : "hs" }, W = curWorld();
+  const A = APP.hi = APP.hi || { tab: "champs", lv: SEASON ? worldLvl(SEASON) : "hs" };
   const lv = ["hs", "col", "pro"].includes(A.lv) ? A.lv : "hs", Wd = hiWorld(lv);
   let body = "";
   if (A.tab === "champs") {
@@ -38,7 +38,7 @@ function vHistory() {
     body = `${hiSeg("hilv", HI_LEVELS, lv, "Level")}
       ${lv === "hs" ? hiSeg("hicls", CLASSES.map(c => [c, c]), grp, "Class") : lv === "col" ? hiSeg("hidv", DIV_IDS.map(d => [d, DIVS[d].name]), grp, "Division") : ""}
       <h3 id="hihead" tabindex="-1">${esc(what)}</h3>
-      ${list.length ? `<ul class="hlist">${list.map(([y, n]) => `<li>${esc(`${y}: ${n}`)}</li>`).join("")}</ul>` : `<p>No champions yet: the first season in this world is still being played.</p>`}`;
+      ${list.length ? `<ul class="hlist">${list.map(([y, n]) => `<li>${esc(`${y}: ${n}`)}</li>`).join("")}</ul>` : `<p>No champions yet: the first season is still being played.</p>`}`;
   } else if (A.tab === "awards") {
     const H = Wd && Wd.hist, years = H ? H.aw.slice().reverse() : [], n = 5 * (A.more || 1);
     body = `${hiSeg("hilv", HI_LEVELS, lv, "Level")}
@@ -85,9 +85,9 @@ function vHistory() {
   }
   return `
     <div class="masthead">
-      <p class="eyebrow">History${W ? ` · ${esc(W.name)}` : ""}</p>
+      <p class="eyebrow">${CAREER && CAREER.coach && CAREER.coach.last ? esc(coachFullName(CAREER.coach)) : "Career"}</p>
       <h2 data-focus tabindex="-1">History</h2>
-      <p class="muted">Champions, awards, every program's story, its rivalries and your record books, since this world began.</p>
+      <p class="muted">Champions, awards, every program's story, its rivalries and your record books, since your first season.</p>
     </div>
     ${hiSeg("hitab", HI_TABS, A.tab, "Show")}
     <section class="panel">${body}</section>
@@ -112,7 +112,7 @@ function vProgram() {
     <section class="panel"><h3>All time</h3>
       ${P ? `<p>${esc(`${allTime}. Postseason: ${P.pw}-${P.pl}.`)}</p>
         <p>${esc(`${title}: ${P.ch.length ? yearsText(P.ch) : "none yet"}.`)}</p>
-        <p>${esc(`${sub}: ${P.dt.length ? yearsText(P.dt) : "none yet"}.`)}</p>` : `<p>Its first season in this world's books comes when this one ends.</p>`}
+        <p>${esc(`${sub}: ${P.dt.length ? yearsText(P.dt) : "none yet"}.`)}</p>` : `<p>Its first season in the books comes when this one ends.</p>`}
     </section>
     ${rv.length ? `<section class="panel"><h3>Rivalries</h3><ul class="hlist">${rv.map(r => `<li>${esc(`${capFirst(r.nm)}, with the ${schoolName(W.schools[r.id])}. ${rvSeriesText(W, id, r.id)}`)}</li>`).join("")}</ul></section>` : ""}
     ${P && P.co.length ? `<section class="panel"><h3>Coaches</h3><ul class="hlist">${P.co.slice().reverse().map(c => `<li>${esc(`${c[0]}${c[6] ? " (you)" : ""}, ${c[1] === c[2] ? c[1] : `${c[1]} to ${c[2]}`}: ${c[3]}-${c[4]}${c[5] ? `-${c[5]}` : ""}.`)}</li>`).join("")}</ul></section>` : ""}

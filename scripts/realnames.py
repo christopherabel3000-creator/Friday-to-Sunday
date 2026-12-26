@@ -1,5 +1,5 @@
 # Turns a list of the real college football alignment (levels, conferences with their member counts,
-# then "Rivalry Games") into a Friday to Sunday names list for a 2026-layout world (layout 2).
+# then "Rivalry Games") into a Friday to Sunday names file for the 2026 college setup (layout 2).
 # Usage: python3 scripts/realnames.py alignment.txt "names list.txt"
 import re, json, sys
 src = open(sys.argv[1], encoding="utf-8").read().splitlines()
@@ -70,9 +70,10 @@ FBS = {
  "ULM":("ULM",34,"Maroon"),"UConn":("UCONN",44,"Navy"),
 }
 out = ["# Friday to Sunday: the real 2026 college football alignment, as a names list",
-       "# Load it on the names screen (Load a list) in a world made with the 2026 layout: any world created",
-       "# from version 1.6 on. Every program, conference and rivalry lines up slot for slot. In an older world",
-       "# the slots don't line up, so start a new world for it.",
+       "# College setup 2 (keep this line: it tells the game which conferences these are)",
+       "# Upload it from Rename schools and teams, on the main menu. In a career started since December 10, 2026",
+       "# every program, conference and rivalry lines up slot for slot. An older career has the older conferences,",
+       "# so a few programs land in another one, and the game lists them.",
        "# FBS programs come with their scoreboard abbreviation, a prestige (how proud the program is: it sets",
        "# talent, boosters and facilities for a new career) and their main color. The rest keep the game's.",
        "# Real school names and nicknames are trademarks of their schools: this list is for your own play.", ""]

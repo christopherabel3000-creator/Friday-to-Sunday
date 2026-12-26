@@ -14,7 +14,7 @@ function board() {
   return `<header class="board" aria-label="Scoreboard">
     <p class="sr-only">${esc(boardSummary())}</p>
     ${team(0)}
-    <div class="bmid" aria-hidden="true"><span class="q">${S.phase === "final" ? "FINAL" : qLabel(S.quarter)}</span><span class="clk">${noClock() ? "OT" : fmtClock(S.clock)}</span></div>
+    <div class="bmid" aria-hidden="true"><span class="q">${S.phase === "final" ? "Final" : qLabel(S.quarter)}</span><span class="clk">${noClock() ? "OT" : fmtClock(S.clock)}</span></div>
     ${team(1)}
     ${tossing ? `<div class="sit" aria-hidden="true"><b>${S.toss && S.toss.ot ? "Overtime" : "Coin toss"}</b><span>${S.toss && S.toss.ot ? `Tied ${S.teams[0].score}-${S.teams[1].score}` : "Opening kickoff"}</span></div>` : inGame && sitNow() ? `<div class="sit" aria-hidden="true"><b>${esc(sitNow())}</b></div>` : inGame ? `<div class="sit" aria-hidden="true"><b>${S.twoPt && S.phase !== "result" ? "Two-point try" : downText()}</b><span>Ball on ${spotText(S.poss, S.spot)}${S.runClock ? " · Running clock" : ""}</span></div>` : ""}
   </header>`;
@@ -234,7 +234,7 @@ function vCall() {
       ${disgNow ? `<p class="sechead" role="heading" aria-level="3">Show them</p><div class="plays">${lookIdsFor(realCall).map(lookCard).join("")}</div>
       ${fakeLook ? "" : `<p class="muted pkdesc">No look picked: a random one is shown.</p>`}` : ""}` : "";
   const sideToggle = canSide ? `<p class="sechead" role="heading" aria-level="3">Clock</p>
-      <button class="btn ghost" data-a="side" aria-pressed="${sideNow}" ${sideOn(S.sel) ? "" : "disabled"} style="width:100%">${sideNow ? "Sideline: get out of bounds ✓" : "Run it to the sideline"}<span class="sr-only">. </span><br><small style="font-family:var(--body);font-weight:500;font-size:14px;text-transform:none">${sideOn(S.sel) || !S.sel ? "Stops the clock on most gains. Fewer yards, and Cover 2 sits on short throws to the sideline." : "Not available on this play."}</small></button>` : "";
+      <button class="btn ghost" data-a="side" aria-pressed="${sideNow}" ${sideOn(S.sel) ? "" : "disabled"} style="width:100%">${sideNow ? "Sideline: get out of bounds ✓" : "Run it to the sideline"}<span class="sr-only">. </span><br><small style="font-family:var(--body);font-weight:500;font-size:14px">${sideOn(S.sel) || !S.sel ? "Stops the clock on most gains. Fewer yards, and Cover 2 sits on short throws to the sideline." : "Not available on this play."}</small></button>` : "";
   const selName = S.sel ? (S.sel === "punt" ? puntName(S.selPunt) : S.sel === "fg" ? "Field goal" : S.sel === "kneel" ? "Kneel down" : S.sel === "fp" ? "Fake punt" : S.sel === "ffg" ? "Fake field goal" : book[S.sel].name) : "";
   return `${board()}
     ${S.locked && !isOff && !bothHuman() ? "" : bannerHtml()}
@@ -339,7 +339,7 @@ function vResult() {
       <button class="btn" data-a="cont">${label}</button>
     </section>`;
 }
-const SUB_STYLE = "font-family:var(--body);font-weight:500;font-size:15px;text-transform:none;letter-spacing:0;display:block;margin-top:4px;line-height:1.3";
+const SUB_STYLE = "font-family:var(--body);font-weight:500;font-size:15px;letter-spacing:0;display:block;margin-top:4px;line-height:1.3";
 function vPenalty() {
   const P = S.pen, pen = penOf(P.code), ch = S.teams[P.chooser], who = P.two ? P.who : P.r.who;
   const title = `${esc(pen.name)}${who ? ` on ${esc(who.last)}` : ""}, <span>${pen.on === "off" ? "offense" : "defense"}</span>`;
@@ -384,7 +384,7 @@ function vPenalty() {
       </div>
     </section>`;
 }
-const SMALL_STYLE = "font-family:var(--body);font-weight:500;font-size:14px;text-transform:none";
+const SMALL_STYLE = "font-family:var(--body);font-weight:500;font-size:14px";
 function vTry() {
   const c = S.tryChoice, tm = S.teams[c.team], d = xpDist(c.spot);
   return `${board()}

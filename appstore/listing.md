@@ -4,7 +4,9 @@ Everything to paste into App Store Connect for version 1.0. Each section shows A
 
 ## Name (30 characters at most)
 
-Friday to Sunday
+Friday to Sunday, Football Sim
+
+(From version 1.12 on. The label under the icon and the heading on the main menu are still Friday to Sunday.)
 
 ## Subtitle (30)
 
@@ -57,12 +59,12 @@ football,coach,coaching,career,high school,college,simulation,play calling,voice
 
 ## Screenshots
 
-`appstore/screenshots/`: six for iPhone 6.3" (1206 x 2622, the size App Store Connect asks for; it turns down 1320 x 2868) and six for iPad 13" (2064 x 2752), in this order:
+`appstore/screenshots/`: six for iPhone 6.3" (1206 x 2622, the size App Store Connect asks for; it turns down 1320 x 2868) and six for iPad 13" (2064 x 2752), in this order (retaken December 26, 2026 for version 1.12; scripts/asc-submit.py puts them on the App Store page with the version, and the name too):
 
 1. A fourth-and-1 key moment, late in a close game
 2. The week's matchup, position by position
 3. Calling a defense
-4. The final score and box score
+4. The final score (on iPad, the box score)
 5. The practice plan
 6. District standings
 
@@ -118,6 +120,20 @@ Not applicable. The app is not in a regulated industry, and has no gambling or r
 ## Encryption
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
+
+## Version 1.12: What's New (4,000 characters)
+
+Team names are easier to change, and the game has a new full name.
+- The full name is now Friday to Sunday, Football Sim. The icon on your phone still says Friday to Sunday.
+- Uploading a names file is now the first thing under Rename schools and teams. The game then says what changed, and which lines it couldn't read.
+- Load the team names from another save slot, on the same screen.
+- No more worlds to manage. Each career keeps its own teams and names, and all of your names came along. World files from before still upload, for their names.
+- When you create a coach, pick the team names to start with: the ones you have now, the game's own, another save slot's, or a file.
+- Names files now fit careers from before version 1.6, which have older college conferences, and the game lists any college that landed in a different one.
+- Uploading the same file twice no longer undoes its conference swaps.
+- Buttons, headings and press conference answers are no longer in all capitals.
+- Every choice in a row of buttons now fits on a phone's screen. Some were cut off at the right edge, like the last positions in the draft and free agent lists.
+- The button that locks in your call stays in view as you scroll. The tabs used to cover it.
 
 ## Version 1.11: What's New (4,000 characters)
 

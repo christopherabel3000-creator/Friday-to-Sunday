@@ -4,9 +4,9 @@
 
 /* ---------- Creating your coach ---------- */
 // APP.coachDraft holds the coach being created: { first, last, bg, off, def }
-// (age and world: Milestone 9; world is "new" or one of your worlds)
+// (age: Milestone 9; nm: the names it starts with, Milestone 19, ui_legacy.js)
 // (start: "climb", a 1A school as always, or "any", any job: Milestone 10)
-const newDraft = () => ({ first: "", last: "", bg: "qb", off: "bal", def: "bal", age: String(AGE_START), world: "new", start: "climb" });
+const newDraft = () => ({ first: "", last: "", bg: "qb", off: "bal", def: "bal", age: String(AGE_START), nm: "", start: "climb" });
 let draftErr = false;
 // "Offense 52, Defense 40, ..."
 const ratingsLine = c => COACH_RATINGS.map(([k, nm]) => `${nm} ${c[k]}`).join(", ");
@@ -31,10 +31,9 @@ function vNewCoach() {
   const missing = draftErr && (!cleanName(d.first) || !cleanName(d.last));
   const bgBtn = id => `<button class="play" data-a="cbg" data-v="${id}" aria-pressed="${d.bg === id}"><span class="nm">${BACKGROUNDS[id].name}</span><span class="sr-only">. </span><span class="ds">${BACKGROUNDS[id].desc}</span></button>`;
   const perks = bgPerks(c), next = !!(CAREER && CAREER.wait), last = next && CAREER.hall && CAREER.hall[CAREER.hall.length - 1];
-  const W = next ? curWorld() : null;
   return `
     <div class="masthead">
-      <p class="eyebrow">${next ? `The next coach${W ? ` · ${esc(W.name)}` : ""}` : "New career"}</p>
+      <p class="eyebrow">${next ? "The next coach" : "New career"}</p>
       <h2 data-focus tabindex="-1">${next ? "The next coach" : "Your coach"}</h2>
       <p class="muted">${next && last ? `${esc(hallName(last))} has retired. ` : ""}You're a first-time head coach${next ? ` in ${SEASON.year}` : ""}. Every new head coach starts at 40 in each rating, plus what the background brings.</p>
     </div>
@@ -46,7 +45,7 @@ function vNewCoach() {
       ${ageField("cage-new", "dage", d.age)}
       <p class="muted">${AGE_MIN} to ${AGE_MAX}. He gets a year older every season.</p>
     </section>
-    ${worldPickPanel(d)}
+    ${namePickPanel(d)}
     ${startPickPanel(d)}
     <section class="panel" style="--team:var(--ink)">
       <h3>Background</h3>
@@ -58,7 +57,7 @@ function vNewCoach() {
       ${styleSegs(d.off, d.def)}
       <p class="muted styledesc">Each scheme has plays of its own, which your team learns with install time in practice. Its strengths grow as they're learned, and its weak spots count from the first day. A school whose last coach ran your schemes already knows them; anywhere else they start new. You can change schemes later, but the old scheme's plays are shelved at half.</p>
     </section>
-    <button class="btn" data-a="makecoach">Find a job</button>`;
+    <button class="btn" data-a="makecoach"${lgBusy ? " disabled" : ""}>Find a job</button>`;
 }
 // Where to start: the full climb from a 1A school, or anywhere (Milestone 10)
 function startPickPanel(d) {
@@ -77,22 +76,19 @@ function makeCoachNow() {
   APP.pickAny = d.start === "any";
   const age = cleanAge(d.age === "" || d.age == null ? AGE_START : d.age);
   if (S && S.season) S = null;
-  // The next coach after a retirement: the same world, at the pick it's waiting at (legacy.js)
+  // The next coach after a retirement: the same teams, at the pick the state is waiting at (legacy.js)
   if (CAREER && CAREER.wait && SEASON && SEASON.phase === "pick") {
     makeSuccessor(first, last, d.bg, d.off, d.def, age);
     APP.coachDraft = null;
     return true;
   }
   newCareer(first, last, d.bg, d.off, d.def);
-  // The world: one of yours, or a brand-new one saved as a world of its own. Its names are the ones in
-  // play, and the career starts in a district picked at random.
-  if (!worldsRead) readWorlds();
-  const W = (d.world && d.world !== "new" && worldById(d.world)) || addWorld({ name: nextWorldName(), seed: newSeed(), names: {}, lay: NEW_LAYOUT });
-  CAREER.world = W.id;
-  NAMES = normNames(W.names);
-  try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch (e) { /* best-effort */ }
+  // Teams of its own, with the names picked for it (they set each school's prestige as it's built, so they
+  // come first), in a district picked at random
+  NAMES = startNames(d);
+  storeNames();
   APP.coachDraft = null;
-  newSeason(W.seed, null, 1 + Math.floor(Math.random() * DISTRICTS), W.lay || 1);
+  newSeason(newSeed(), null, 1 + Math.floor(Math.random() * DISTRICTS), NEW_LAYOUT);
   nameAll();
   CAREER.coach.born = SEASON.year - age;
   return true;
@@ -381,9 +377,9 @@ function adoptSave(d, cloud) {
   const link = APP && APP.cloud && APP.cloud.key ? APP.cloud : null, slot = (APP && APP.slot) || 1;
   keepBackup();
   APP = d.app; S = d.game && d.game.teams ? d.game : null; SEASON = d.season || null; CAREER = d.career || null; OTHER = d.other || null; THIRD = d.third || null;
-  // The save goes into the career slot you're in, and brings its world (legacy.js)
+  // The save goes into the career slot you're in, and brings its names (legacy.js)
   APP.slot = slot;
-  settleWorld(d.names, d.world); nameAll();
+  settleNames(d.names); nameAll();
   if (!APP.ex) newExhibition();
   if (cloud) APP.cloud = cloud; else if (link) APP.cloud = link;
   relinkCareer();

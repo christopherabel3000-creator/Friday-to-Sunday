@@ -42,7 +42,7 @@ function vTrade() {
   const B = T.with === W.myId ? s : proRoster(W.schools[T.with]), ans = tradeAnswer(W, T, tf), pos = APP.trpos && POS_INFO[APP.trpos] ? APP.trpos : (teamNeeds(B)[0] || "QB");
   const who = mine ? "You" : `The ${A.mascot}`, propose = mine && J.ctl && open;
   return `${head}${offer}
-    <section class="panel"><h3>${esc(`${mine ? "" : `The ${schoolName(A)}, `}with the ${schoolName(W.schools[T.with])}`)}</h3>
+    <section class="panel"><h3>${esc(`${mine ? "With" : `The ${schoolName(A)}, with`} the ${schoolName(W.schools[T.with])}`)}</h3>
       <p class="muted">${esc(`Their needs: ${teamNeeds(B).map(posName).join(", ")}. Cap room ${bigMoney(capRoom(B))}.`)}</p>
       ${tradeSideList(W, T, "give", A, tf, `${who} give`)}
       ${tradeSideList(W, T, "get", B, T.with, `${who} get`)}

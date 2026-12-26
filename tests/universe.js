@@ -33,6 +33,11 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
   ok(r1.bad.length === 5 && /^4: there's no school c999/.test(why) && /5: prestige must be/.test(why) && /6: Plaid isn't one of the game's colors/.test(why) && /8: high school rivals must be in one class/.test(why) && /10: it isn't in a form/.test(why), `the lines it couldn't read, each with why (${why})`);
   ok(g("schoolName(OTHER.schools.c0)") === "Alabama Crimson Tide" && g("OTHER.schools.c0.abbr") === "BAMA" && g("OTHER.schools.c0.colorName") === "Crimson", "a school's name, mascot, abbreviation and color (the first color the game has)");
   ok(g("OTHER.schools.c1.abbr") !== abbr1 && g("OTHER.schools.c1.abbr") === g(`schoolAbbr("Auburn")`), "a new name with the old abbreviation gets one made from the new name");
+  g(`namesLoad("school c0: Alabama / Crimson Tide")`);
+  ok(g("OTHER.schools.c0.abbr") === "BAMA" && g("OTHER.schools.c0.trad") === 95, "the same name again, with nothing after it, leaves the abbreviation and the rest alone");
+  g(`namesLoad("school c0: Tulane / Green Wave")`);
+  ok(g("OTHER.schools.c0.abbr") === g(`schoolAbbr("Tulane")`) && g("OTHER.schools.c0.colorName") === "Crimson", "a different name with no abbreviation gets one made from it");
+  g(`namesLoad("school c0: Alabama / Crimson Tide / BAMA")`);
   ok(g("OTHER.schools.c0.trad") === 95 && trad0 !== 95, "prestige: the program's tradition takes it");
   const dLv = g("prestigeShift(95)") - g(`prestigeShift(${trad0})`);
   ok(g("OTHER.schools.c0.level") === lvl0 + dLv && Math.abs(g("OTHER.schools.c0.rating.off") - off0 - dLv) < .11, `and a program on paper's talent moves with it (${dLv} levels)`);
@@ -57,14 +62,11 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
   ok(g("mySchool().trad") === 90 && g("mySchool().players.length") === myLen && g("mySchool().players[0].r.spd") === myOvr && myTrad !== 90, "your own school takes the prestige, and keeps its players");
   ok(g(`colorByName("Burnt orange")[1]`) === "Orange" && g(`colorByName("light blue")[1]`) === "Columbia blue" && !g(`colorByName("plaid")`), "colors by their names, and common names for them");
   // The screens
-  ["col", "hs", "pro", "bowls", "riv", "swap", "find", "share"].forEach(tab => ok(g(`(() => { APP.nm = { tab: "${tab}", conf: "k0", dist: 1, cls: "1A", rlv: "col" }; return vNames(); })()`).length > 500, `the names screen's ${tab} tab`));
+  ["col", "hs", "pro", "bowls", "riv", "swap", "find"].forEach(tab => ok(g(`(() => { APP.nm = { tab: "${tab}", conf: "k0", dist: 1, cls: "1A", rlv: "col" }; return vNames(); })()`).length > 500, `the names screen's ${tab} tab`));
   const col = g(`(() => { APP.nm = { tab: "col", lvl: "P4", conf: "k0" }; return vNames(); })()`);
   ok(/Prestige, 1 to 99 \(now 95/.test(col) && /<select id="nm-c0-k"/.test(col) && /Scoreboard abbreviation/.test(col), "each school has a prestige box and a color list");
-  const share = g(`(() => { APP.nm = { tab: "share" }; return vNames(); })()`);
-  ok(/Copy the whole template/.test(share) && /Download the whole template/.test(share) && /id="namesfile"/.test(share) && /made-up/.test(share), "Share: the template to copy or download, and a names file to open");
-  g(`APP.screen = "names"; APP.nm = { tab: "share" }; nmImport = ${JSON.stringify("school c7: Ole Miss / Rebels\nnonsense")}`);
-  F.act("nmload");
-  ok(/Loaded 1 line\. 1 line couldn't be read/.test(g("nmMsg")) && /Lines the game couldn't read/.test(g("vNames()")) && /Line 2: it isn(&#39;|')t in a form/.test(g("vNames()")), "after loading, what it read and the lines it couldn't");
+  const top = g(`(() => { APP.nm = { tab: "col" }; return vNames(); })()`), at = t => top.indexOf(t);
+  ok(at("made-up names") > 0 && at('id="namesfile"') > at("made-up names") && at("Names from another save slot") > at('id="namesfile"') && at("Download my names") > at("Names from another save slot") && at("Download the template") > at("Download my names") && at("Rename by hand") > at("Download the template") && at("Paste a list of names") > at("Rename by hand") && at("Copy the whole template") > at("Paste a list of names"), "the names screen in order: a file to upload, another slot's names, downloads, renaming by hand, then pasting and copying");
   // Rivalries and swaps on the names screen
   g(`APP.nm = { tab: "riv", rlv: "hs", cls: "1A", dist: 1 }`);
   ok(/Rivalry: .+ and .+/.test(g("vNames()")) && /Name of the game/.test(g("vNames()")), "the Rivalries tab: each rivalry's name and series");
@@ -137,7 +139,7 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
 // ---- Your non-conference schedule, starting anywhere, and the 2026 playoff ----
 {
   const { g, F } = fresh();
-  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); readWorlds(); readSlots(); APP.coachDraft = newDraft(); APP.screen = "newcoach";`);
+  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); readOldWorlds(); readSlots(); APP.coachDraft = newDraft(); APP.screen = "newcoach";`);
   ok(/Where to start/.test(g("vNewCoach()")) && /The full climb/.test(g("vNewCoach()")), "creating a coach: where to start");
   F.typed("first", "Kim"); F.typed("last", "Lee"); F.act("cstart", { v: "any" }); F.act("makecoach");
   ok(g("APP.screen") === "pickany" && /Pick your first job/.test(g("vPickAny()")), "anywhere: on to any job");
@@ -185,7 +187,7 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
 {
   // Start anywhere: a 6A school in another district, and a pro team
   const { g, F } = fresh();
-  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); readWorlds(); readSlots(); APP.coachDraft = newDraft(); APP.screen = "newcoach";`);
+  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); readOldWorlds(); readSlots(); APP.coachDraft = newDraft(); APP.screen = "newcoach";`);
   F.typed("first", "Jo"); F.typed("last", "Ray"); F.act("makecoach");
   ok(g("APP.screen") === "pick" && /Start anywhere/.test(g("vPick()")), "the full climb's pick offers starting anywhere instead");
   F.act("pickany");
@@ -221,12 +223,22 @@ const turnYear = g => { g(`act("offseason")`); g(`(() => { const M = SEASON.mark
 {
   // A pro coach who wins it all sees his season summary (it once crashed the game on opening)
   const { g } = fresh();
-  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); readWorlds(); readSlots(); newCareer("Al","Fox","qb","bal","bal"); newSeason(55, 2026); startAt("p9"); act("offseason"); (() => { const M = SEASON.market; if (M && !M.done) { M.done = true; M.stage = "done"; } })(); act("nextyear");`);
+  g(`APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); readOldWorlds(); readSlots(); newCareer("Al","Fox","qb","bal","bal"); newSeason(55, 2026); startAt("p9"); act("offseason"); (() => { const M = SEASON.market; if (M && !M.done) { M.done = true; M.stage = "done"; } })(); act("nextyear");`);
   g(`if (SEASON.phase === "preseason") { SEASON.phase = "regular"; SEASON.camp = 0; } for (let i = 0; i < 40 && SEASON.phase !== "over"; i++) { const gm = myGameIn(SEASON.week); if (gm && !played(gm)) simMyGame(); finishWeek(); } SEASON.champion = SEASON.myId; recordCareerSeason();`);
   let html = "";
   try { html = g(`APP.screen = "summary"; APP.screen = startScreen(); SCREENS[APP.screen]()`); } catch (e) { html = String(e.message); }
   ok(new RegExp(`${g("PRO_BOWL")} champions`).test(html), "a pro champion's season summary names the title game");
 }
 
-console.log(`${checks - fails}/${checks} checks passed`);
-if (fails) process.exit(1);
+// ---- Pasting a list: what it read, and the lines it couldn't ----
+(async () => {
+  const { g, F } = fresh();
+  startHS(g, 4242);
+  g(`APP.screen = "names"; APP.nm = { tab: "col" }; nmImport = ${JSON.stringify("school c7: Ole Miss / Rebels\nnonsense")}`);
+  F.act("nmload");
+  await new Promise(r => setTimeout(r, 20));
+  ok(/Loaded 1 line\. Changed: 1 college\. 1 line couldn't be read/.test(g("nmMsg")) && /Lines the game couldn(&#39;|')t read/.test(g("vNames()")) && /Line 2: it isn(&#39;|')t in a form/.test(g("vNames()")), `after loading, what it changed and the lines it couldn't read (${g("nmMsg")})`);
+  ok(g("nmImport") === "" && g("OTHER.schools.c7.town") === "Ole Miss", "and the box empties for the next list");
+  console.log(`${checks - fails}/${checks} checks passed`);
+  if (fails) process.exit(1);
+})();

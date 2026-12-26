@@ -15,11 +15,11 @@ const COL_LEVELS = {
 };
 // Each level's conference sizes, in order, and its independents. Layout 1 is every world made before
 // December 10, 2026, sized like 2026 college football but not conference by conference; it stays as it
-// is forever, so those careers, saved worlds and names lists keep working. Layout 2, for every new world,
+// is forever, so those careers and their names keep working. Layout 2, for every new world,
 // is the real 2026 alignment conference by conference (ACC, Big Ten, Big 12, SEC and Notre Dame; the
 // American, Conference USA, the MAC, the Mountain West, the Pac-12, the Sun Belt and UConn; and so on
-// down to Division III), so a names list of the real schools fits it slot for slot. A world's layout
-// is W.lay on its college season and its saved world (1 when missing).
+// down to Division III), so a names list of the real schools fits it slot for slot. A career's layout
+// is W.lay on its college season (1 when missing), and its names say it too (NAMES.lay, names.js).
 const COL_LAYOUTS = {
   1: { P4: [[18, 17, 16, 16], 1], G5: [[14, 13, 12, 11, 9, 7], 2], FCS: [[12, 11, 11, 10, 10, 10, 10, 10, 9, 9, 9, 9, 8], 0],
     D2: [[14, 13, 13, 12, 12, 12, 12, 12, 11, 11, 11, 11, 10, 10], 0], D3: [[11, 11, 11, 11, 10, 10, 10, 10, 10, 10, 10, 10, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8], 0] },
@@ -31,14 +31,13 @@ const NEW_LAYOUT = 2;
 const NO_PLAYOFF = { 2: { FCS: [2] } };
 const colSizes = (cls, lay) => { const x = (COL_LAYOUTS[lay] || COL_LAYOUTS[1])[cls]; return x[0].concat(x[1] ? [-x[1]] : []); };
 // The layout of the college world being built (BUILD_LAY, while newColSeason runs), or of the world
-// with this seed: the one in play, else your saved world; a brand-new one gets the new layout
+// with this seed in play; a brand-new one gets the new layout
 let BUILD_LAY = 0;
 function colLayFor(seed) {
   if (BUILD_LAY) return BUILD_LAY;
   const W = [SEASON, OTHER, THIRD].find(x => x && x.lvl === "col" && x.world === seed);
   if (W) return W.lay || 1;
-  const R = typeof WORLDS !== "undefined" && Array.isArray(WORLDS) ? WORLDS.find(w => w.seed === seed) : null;
-  return R ? R.lay || 1 : NEW_LAYOUT;
+  return NEW_LAYOUT;
 }
 const COL_ORDER = ["P4", "G5", "FCS", "D2", "D3"];
 // The divisions that crown a champion: FBS (the power conferences and the rest), the FCS, Division II

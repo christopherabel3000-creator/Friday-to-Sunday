@@ -1096,7 +1096,9 @@ Designed December 3, 2026, from a player's suggestions on the contact form: keep
 - A saved world is the same schools plus your names: every career in it gets the same high schools, colleges, conferences and pro teams, with the names, mascots and abbreviations you gave them. It can be downloaded as a file or copied as a code, and loaded on another device or by another player.
 - Five careers can be kept at once.
 
-### Worlds
+### Worlds (until version 1.12)
+
+Milestone 19 took saved worlds out: each career keeps its own teams and names. This is how they worked before.
 
 - Every world is built from one number, its seed, so the same seed always makes the same state, college world and pro league. A saved world is its seed, its name and its names list.
 - Starting a career, you pick a world: one of yours, or a brand-new one (which is saved as a new world, World 2, World 3 and so on, to rename). Two careers in one world start with the same schools, each in a district picked at random, and each world then goes its own way as the seasons are played.
@@ -1106,8 +1108,7 @@ Designed December 3, 2026, from a player's suggestions on the contact form: keep
 
 ### Five careers
 
-- Careers and worlds (one screen since Dec 2026, from the main menu and the Career tab): choose a world (the one you're playing is picked to start), and under it are its careers, each with Play career N or Delete career N, Start a new career in that world, and the world's own tools below (described next). Then Start a career in a brand-new world, and loading a world. Careers saved in no world you have are listed on their own. Before Dec 2026 this was two screens, Careers and Worlds:
-- The Careers screen, from the main menu: five slots. A slot with a career shows its coach, his age, his school, the year, the world and when it was last played, with Play this career (or Playing now) and Delete this career (two taps). An empty slot has Start a new career here.
+- The Careers screen, from the main menu and the Career tab: five slots, in order. A slot with a career shows its coach, his age, his school, the year, how many names it has and when it was last played, with Play career N and Delete career N (two taps). The one you're in says "playing now". An empty slot has Start career N. (Until Milestone 19 the careers were listed by the world they were in.)
 - The career being played is the save the game has always kept. Switching careers puts it away in its slot first, then brings the other one out, so nothing is lost. Each slot keeps its own exhibition, game in progress and cloud save code.
 - A save from before this milestone is the career in slot 1.
 - Start a new career (on the main menu and the season summary) still starts over in the slot you're in, after a second tap, keeping the old career as the backup on the saves screen.
@@ -1120,17 +1121,17 @@ Designed December 3, 2026, from a player's suggestions on the contact form: keep
 ### Retirement
 
 - On your coach's page: Retire at the end of this season (two taps), and once it's set, Keep coaching instead. It can be set any time, and it takes effect when the year turns over, after the offseason, so the season and the offseason finish as they would.
-- When the year turns, your coach's last school hires a new coach (a coordinator just leaves), and the coach goes on the coaches page. Then you create the next coach: name, background, age and schemes, as for a new career, but in the same world. He starts at the bottom: eight 1A schools in a district picked at random, in the year that's just starting, and you pick one. His XP, ratings, reputation and money start fresh.
+- When the year turns, your coach's last school hires a new coach (a coordinator just leaves), and the coach goes on the coaches page. Then you create the next coach: name, background, age and schemes, as for a new career, but with every team where it stands. He starts at the bottom: eight 1A schools in a district picked at random, in the year that's just starting, and you pick one. His XP, ratings, reputation and money start fresh.
 
 ### The coaches page
 
-- From the main menu and your coach's page: every coach in this career's world, the one coaching now first, then the retired ones, most recent first. Each with his background, his years (first season to last), his age when he retired (or now), seasons, record, titles, the schools he coached, career earnings, and Season by season to open his full list.
+- From the main menu and your coach's page: every coach in this career so far, the one coaching now first, then the retired ones, most recent first. Each with his background, his years (first season to last), his age when he retired (or now), seasons, record, titles, the schools he coached, career earnings, and Season by season to open his full list.
 - A career that has never had a coach retire shows just the coach now, with a line on how retiring works.
 
 ### How it's built (Milestone 9)
 
-- legacy.js: worlds, the career slots, age and retirement; ui_legacy.js: the Careers, Worlds and coaches screens, and the retirement panel on the coach's page.
-- A world: { id, name, seed, names, at }, kept on the device under friday-to-sunday-worlds (IndexedDB, localStorage, and the app's own file, like a save). CAREER.world is the id of the career's world; the save also carries { id, name, seed } as world, so a save code can bring it along.
+- legacy.js: the career slots, age and retirement (and, until Milestone 19, worlds); ui_legacy.js: the Careers and coaches screens, and the retirement panel on the coach's page.
+- A world, until Milestone 19: { id, name, seed, names, at }, kept on the device under friday-to-sunday-worlds (IndexedDB, localStorage, and the app's own file, like a save). CAREER.world is the id of the career's world; the save also carries { id, name, seed } as world, so a save code can bring it along.
 - The slots: the career being played is under friday-to-sunday-v1 as before, and APP.slot says which slot it is. Each career put away is under friday-to-sunday-slot-N. friday-to-sunday-slots holds a line about each slot for the Careers screen.
 - newSeason(seed, year, district): a career in a saved world starts with the world's seed and a random district.
 - Age: coach.born, the year he was born; his age in a season is the season's year minus born.
@@ -1152,7 +1153,7 @@ Claude's calls, to change if they play wrong: prestige is the game's tradition o
 
 ### The fill-in template
 
-- Share on the names screen copies (or downloads) a template with every slot in the world: every school with its name, mascot, abbreviation, prestige and color, every conference, division and bowl, the pro league's names, and the rivalries. Comment lines (starting with #) say what each block is: "Power conference 1, Continental Conference (k0), 18 schools", "Class 3A, District 2", and how high school districts meet. A player can fill it in himself or hand it to an AI chatbot with the ids kept, and paste it back.
+- The names screen downloads (or copies, at the bottom) a template with every slot in the career: every school with its name, mascot, abbreviation, prestige and color, every conference, division and bowl, the pro league's names, and the rivalries. Comment lines (starting with #) say what each block is: "Power conference 1, Continental Conference (k0), 18 schools", "Class 3A, District 2", and how high school districts meet. A player can fill it in himself or hand it to an AI chatbot with the ids kept, and upload it or paste it back.
 - Templates come whole or by part: college, high school, pros, rivalries. The whole one downloads as a text file, and a names file can be opened as well as pasted.
 - The loader is forgiving: it skips # notes, blank lines, code fences and list markers, reads "rivalry c0 c13: Name" and "swap c3 c140", and leaves out anything equal to what the world already has (so loading a template back pins only what changed). A new name with the old abbreviation drops the abbreviation, so the game makes one from the new name.
 - After loading, the game says how many lines it read and lists the lines it couldn't, with why: an id that isn't in this world, a color the game doesn't have, prestige outside 1 to 99, a rivalry two high schools couldn't play every year, a swap that isn't two colleges.
@@ -1263,6 +1264,7 @@ The game should take fewer swipes and scrolls to get around, on a phone above al
   - Building: what brings players in, by level. High school: the program fund, facilities, the hallway pitches and your players' college offers. College: recruiting, the transfer portal, NIL and facilities. Pros: the draft, free agency, trades and the cap.
   - Career: your coach (ratings and, from Milestone 15, the skill tree), the contract, your money, the job market when it's open, history and the coaches page.
 - Game day has its own bar instead (added Dec 2026), a navigation landmark named Game with five tabs, left to right: Game (the call sheet, results and every game screen, with Sim to the end and the other footer choices), Play-by-play (every play, newest first), Team stats (the team totals and each team's identity), Box score (each player's stats) and Lineups and subs (the lineup screen; Rosters when the computer coaches both teams). The three stat tabs are screens of their own under a line with the score and quarter, and focus goes to each one's heading. Leaving the Game tab never moves the game on: coming back finds it where it was. A finished game's "Box score and play-by-play" button opens it on the Box score tab.
+- The button that locks in a call sticks just above the bar as you scroll. (Until version 1.12 it stuck to the bottom of the screen, behind the bar.)
 - The bar is a navigation landmark, each tab a button that says which one is current. Each tab remembers the last screen you opened in it; tapping the tab you're on goes back to its first screen.
 - Every screen the game has today is sorted into one of the five tabs. Nothing is removed.
 
@@ -1579,6 +1581,50 @@ Built December 25, 2026, to bring in more players. The code is js/share.js.
 - The Share screen: the post in a text box, Try different words, Share, Copy the text, and the card with its words as its description. The iPhone app uses the share sheet; a browser without one copies the text and downloads the picture.
 - Info.plist says why the app may add to Photos, which Save Image on the share sheet needs.
 - tests/share_dom.js checks all of it but the drawing.
+
+## Milestone 19: names files first, and no more worlds
+
+Designed and built December 26, 2026, at Christopher's request, for version 1.12. It replaces the worlds of Milestone 9 and the Share part of the names screen from Milestone 10.
+
+### Christopher's decisions (December 26, 2026)
+
+- Uploading a names file is right at the top of Rename schools and teams. Nobody has to find Share first.
+- No more worlds. Team names can be loaded from a different save slot instead.
+- The game's full name is "Friday to Sunday, Football Sim".
+- Buttons and headings have only their first letter in capitals (see Accessibility).
+- After a coach retires, the next one still takes over with every team where it stands, the history and the coaches page. It just isn't called a world.
+
+### The names screen, from the top
+
+1. Upload a names file, the first thing under the heading, with a heading of its own.
+2. Names from another save slot: a button for each other career that has names, like "Career 2, Coach Lee Moss, 214 names". It asks for a second tap.
+3. Download: your own names, to keep or share, or the template to fill in.
+4. Rename by hand: College, High school, Pros, Bowls, Rivalries, Realignment and Search, as before.
+5. Paste or copy, for anyone who'd rather not use files, and going back to the game's own names.
+
+- Loading adds to the names a career has. For the same team, the loaded name wins.
+- After loading, focus goes to a message that says what changed ("Changed: 32 colleges and 4 conferences."), how many lines couldn't be read, and how many colleges are in a different conference, with the lists under it.
+- Loading the same file twice changes nothing the second time. Before this, a second load of a file with conference swaps sent the programs back.
+
+### Careers and their names
+
+- Each save slot keeps its own teams and its own names. Renaming a school in one career never touches another.
+- Creating a coach, Team names picks what the career starts with: the names in the slot now (when it has any), the game's own, another slot's, or a file uploaded right there. It lists the lines it couldn't read and the colleges that change conference, as the names screen does. Every new career has its own teams; two careers no longer start with the same made-up schools.
+
+### What players already have
+
+- Nothing typed is lost. Each career takes its world's names with it the first time it's opened. The names of a world with no career stay on the names screen, under the save slots, where they can be loaded or deleted.
+- World files and codes shared before version 1.12 still upload, for their names.
+- Careers from before December 10, 2026 have the older college setup (see The 2026 alignment), and their ids mean different schools. Names go between the two setups conference by conference, the biggest at each level to the biggest: 626 of 672 programs stay with their conference, 42 land in another at the same level, and 4 have no spot. The game lists the ones that moved or didn't fit.
+
+### How it's built (Milestone 19)
+
+- names.js: NAMES.lay is the college setup the ids are for (namesNow() sets it before every save). layMap and toLay take names from one setup to the other. readNamesText reads a file on top of a names list and returns the new list with what it couldn't read; namesLoad applies it to the career; namesDiff says what changed. Files and templates carry a line, "# College setup 2 (keep this line ...)", and layOfText works out the setup of older ones from their notes and ids.
+- legacy.js: OLD_WORLDS is the list from before 1.12, read from friday-to-sunday-worlds and never added to. settleNames gives a career its old world's names, once. sortOldWorlds marks the worlds no career is in, once. nameSources lists everything names can be loaded from.
+- ui_names.js has the names screen, and ui_legacy.js the Careers screen and Team names on the new coach screen.
+- Saves carry names and no longer a world. The save version is still 27: version 1.11 can open a 1.12 save.
+- In the code, a world is still a level's season and schools (SEASON, OTHER and THIRD). Players never see the word.
+- tests/legacy.js checks the update from 1.11, both setups and old world files; tests/legacy_dom.js taps through the screens.
 
 ## What's new after an update
 
@@ -1923,7 +1969,7 @@ Built November 2026. See Milestone 8 near the top.
 
 ### Milestone 9: worlds, five careers, age and retirement
 
-Built December 2026. See Milestone 9 near the top.
+Built December 2026. See Milestone 9 near the top. Milestone 19 took worlds out again.
 
 ### Milestone 10: your universe, its history, and your schedule
 
@@ -1963,8 +2009,10 @@ How it's built (step 5):
 ## Accessibility
 
 - Each new screen moves VoiceOver to its heading, as in Gridiron Duel.
+- Buttons, headings, tabs, table headers and labels are written like a sentence: only the first letter is a capital, apart from names and short forms like QB, GM and XP. Nothing is put in all capitals by the stylesheet, because screen readers and braille displays are given those capitals too (December 26, 2026). The box you type a save code into is the one exception, since the codes are capitals.
 - Scoreboards, standings and ratings read as plain sentences.
 - Choices are buttons and button groups. No sliders and no drag and drop.
+- A row of choices goes on to another line when it doesn't fit a phone. Until version 1.12 the ones that didn't fit were cut off at the edge: a screen reader still found them, but nobody could see or tap them (Realignment, Search and Share on the names screen, and the last positions in the recruit, draft and free agent lists).
 - Rosters are lists grouped under position headings. Tables appear only where columns help, like box scores and standings, with clear headers.
 - Changes in place are announced once, briefly. No repeated instructions.
 

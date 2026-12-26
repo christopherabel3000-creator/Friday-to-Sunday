@@ -3,6 +3,22 @@
 "use strict";
 const CHANGELOG = [
  {
+  "v": "1.12",
+  "intro": "Team names are easier to change, and the game has a new full name.",
+  "items": [
+   "The full name is now Friday to Sunday, Football Sim. The icon on your phone still says Friday to Sunday.",
+   "Uploading a names file is now the first thing under Rename schools and teams. The game then says what changed, and which lines it couldn't read.",
+   "Load the team names from another save slot, on the same screen.",
+   "No more worlds to manage. Each career keeps its own teams and names, and all of your names came along. World files from before still upload, for their names.",
+   "When you create a coach, pick the team names to start with: the ones you have now, the game's own, another save slot's, or a file.",
+   "Names files now fit careers from before version 1.6, which have older college conferences, and the game lists any college that landed in a different one.",
+   "Uploading the same file twice no longer undoes its conference swaps.",
+   "Buttons, headings and press conference answers are no longer in all capitals.",
+   "Every choice in a row of buttons now fits on a phone's screen. Some were cut off at the right edge, like the last positions in the draft and free agent lists.",
+   "The button that locks in your call stays in view as you scroll. The tabs used to cover it."
+  ]
+ },
+ {
   "v": "1.11",
   "intro": "Share your biggest moments.",
   "items": [
