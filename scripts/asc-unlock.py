@@ -49,7 +49,14 @@ else:
     print(f"Made {PRODUCT}.")
 iid = iap["id"]
 
-if not call("GET", f"/v2/inAppPurchases/{iid}/inAppPurchaseLocalizations")["data"]:
+locs = call("GET", f"/v2/inAppPurchases/{iid}/inAppPurchaseLocalizations")["data"]
+print("Languages:", [(l["attributes"].get("locale"), l["attributes"].get("name"), l["attributes"].get("description"), l["attributes"].get("state")) for l in locs])
+mine = next((l for l in locs if l["attributes"].get("locale") == "en-US"), None)
+if mine and (mine["attributes"].get("name"), mine["attributes"].get("description")) != (NAME, DESC):
+    call("PATCH", f"/v1/inAppPurchaseLocalizations/{mine['id']}", {"data": {
+        "type": "inAppPurchaseLocalizations", "id": mine["id"], "attributes": {"name": NAME, "description": DESC}}})
+    print("Name and description updated.")
+if not mine:
     call("POST", "/v1/inAppPurchaseLocalizations", {"data": {
         "type": "inAppPurchaseLocalizations", "attributes": {"locale": "en-US", "name": NAME, "description": DESC},
         "relationships": {"inAppPurchaseV2": ref("inAppPurchases", iid)}}})
@@ -63,7 +70,11 @@ if not call("GET", f"/v2/inAppPurchases/{iid}/inAppPurchaseAvailability", ok=(40
                           "availableTerritories": {"data": [{"type": "territories", "id": t} for t in lands]}}}})
     print(f"Available in {len(lands)} countries and regions, wherever the app is.")
 
-if not call("GET", f"/v2/inAppPurchases/{iid}/iapPriceSchedule", ok=(404,)).get("data"):
+# (a new purchase can have a price schedule with no price in it)
+sched = call("GET", f"/v2/inAppPurchases/{iid}/iapPriceSchedule", ok=(404,)).get("data")
+prices = call("GET", f"/v1/inAppPurchasePriceSchedules/{sched['id']}/manualPrices", params={"include": "inAppPurchasePricePoint"}, ok=(404,)) if sched else {}
+print("Prices set by hand:", [p["attributes"].get("customerPrice") for p in prices.get("included", []) if p["type"] == "inAppPurchasePricePoints"])
+if not prices.get("data"):
     page, point = call("GET", f"/v2/inAppPurchases/{iid}/pricePoints", params={"filter[territory]": "USA", "limit": 200}), None
     while True:
         point = next((p for p in page["data"] if float(p["attributes"]["customerPrice"]) == float(PRICE)), None)
