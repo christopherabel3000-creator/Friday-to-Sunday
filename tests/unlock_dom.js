@@ -115,6 +115,10 @@ function playOut(p) {
   ok(p.get("ACCESS.who") === "old", "a career already on the phone counts, even when Apple can't say");
   p = await open(store({ v: "1", env: "Sandbox" })); ok(p.get("ACCESS.who") === "new", "TestFlight and Apple's reviewers, fresh: a new player");
 
+  // Playing as a new player in a testing build doesn't last into the real app
+  p = await open(store(OLD), Object.assign({}, hs, { [KEY]: JSON.stringify({ v: 1, at: 9e12, who: "new", bought: false, trial: null, test: true }) }));
+  ok(p.get("ACCESS.who") === "old" && !p.get("ACCESS.test"), "a testing build's choice is dropped by the real app");
+
   // A new player
   st = store(NEW); p = await open(st);
   ok(!/College and Pros/.test(text(p)), "nothing about it on a new player's main menu");

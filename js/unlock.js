@@ -61,6 +61,8 @@ function accessStart(had) {
   try { ls = localStorage.getItem(ACCESS_KEY); } catch (e) { /* none */ }
   let d = null;
   try { d = JSON.parse(newerSave(ls, idbLoaded.access) || "null"); } catch (e) { d = null; }
+  // (a choice made in a testing build ends with it: the real app decides afresh)
+  if (d && d.test && !UNLOCK_TESTING) d = null;
   if (d && d.v === 1) ACCESS = Object.assign({ who: null, bought: false, trial: null }, d);
   else if (unlockOn()) { ACCESS.who = had ? "old" : null; storeAccess(); }
   checkAccess();
