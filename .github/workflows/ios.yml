@@ -24,6 +24,11 @@ on:
         description: "Send a signed build to TestFlight"
         type: boolean
         default: true
+      mac:
+        description: "The kind of Mac. When GitHub has no free macos-26, the Intel one is often free"
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
       testing:
         description: "A testing build (version 1.12.9, never sent to the App Store): Settings can play as a new player"
         type: boolean
@@ -35,7 +40,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 45
     defaults:
       run:
