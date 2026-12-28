@@ -3,6 +3,16 @@
 "use strict";
 const CHANGELOG = [
  {
+  "v": "1.13",
+  "intro": "If you already have the game, you have all of it, and you always will. New players now start with high school free.",
+  "items": [
+   "For new players, college and the pros are a one-time purchase called College and Pros, after a free first college season.",
+   "Nothing changes for current players. Everything stays free, including on a new phone with the same Apple account.",
+   "Careers started before this update stay open wherever you load them, from a save code or a cloud save.",
+   "Settings shows what you have, under College and Pros."
+  ]
+ },
+ {
   "v": "1.12",
   "intro": "Team names are easier to change, and the game has a new full name.",
   "items": [

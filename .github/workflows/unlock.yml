@@ -1,0 +1,26 @@
+# Friday to Sunday: set up the College and Pros unlock in App Store Connect (Milestone 20).
+#
+# Run it by hand (Actions, College and Pros unlock, Run workflow) or ask Claude. It makes the in-app
+# purchase, or reports where it stands if it's there (see scripts/asc-unlock.py). It sends nothing for
+# review: that goes together with a version (submit.yml).
+name: College and Pros unlock
+
+on:
+  workflow_dispatch:
+
+jobs:
+  unlock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pyjwt[crypto]" requests
+      - name: The in-app purchase
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python scripts/asc-unlock.py

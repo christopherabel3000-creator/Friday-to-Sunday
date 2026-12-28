@@ -1,7 +1,7 @@
 """Get the app's tips ready for App Store review, through the App Store Connect API.
 
 Run twice. First by .github/workflows/submit.yml before scripts/asc-submit.py: for each tip (an in-app
-purchase whose product ID has ".tip." in it) it uploads appstore/tips-review.png as the review screenshot,
+purchase whose product ID has ".tip." in it) and the College and Pros unlock, it uploads appstore/tips-review.png as the review screenshot,
 if the tip has none yet. Then by asc-submit.py with "submit", once the version is in the review
 submission but before that is sent: Apple takes an app's first in-app purchases only together with a
 version, so each tip is sent for review at that moment.
@@ -13,7 +13,8 @@ import jwt, requests
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE_ID = "com.playbyear.fridaytosunday"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHOT = os.path.join(ROOT, "appstore", "tips-review.png")
+SHOTS = {True: "tips-review.png", False: "unlock-review.png"}  # is it a tip?
+UNLOCK = BUNDLE_ID + ".collegepros"
 
 
 def token():
@@ -38,7 +39,7 @@ def ref(kind, id_):
 
 app_id = call("GET", "/v1/apps", params={"filter[bundleId]": BUNDLE_ID})["data"][0]["id"]
 tips = [t for t in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2", params={"limit": 50})["data"]
-        if ".tip." in t["attributes"]["productId"]]
+        if ".tip." in t["attributes"]["productId"] or t["attributes"]["productId"] == UNLOCK]
 if not tips:
     print("No tips in App Store Connect; nothing to do.")
     sys.exit(0)
@@ -47,12 +48,13 @@ if sys.argv[1:2] == ["status"]:
         state = call("GET", "/v2/inAppPurchases/" + t["id"])["data"]["attributes"]["state"]
         print(t["attributes"]["productId"] + ": " + state)
     sys.exit(0)
-data = open(SHOT, "rb").read()
 SUBMIT = sys.argv[1:2] == ["submit"]
 
 for t in ([] if SUBMIT else tips):
     tid, pid = t["id"], t["attributes"]["productId"]
     # 1. The review screenshot
+    shot_name = SHOTS[".tip." in pid]
+    data = open(os.path.join(ROOT, "appstore", shot_name), "rb").read()
     have = call("GET", f"/v2/inAppPurchases/{tid}/appStoreReviewScreenshot", ok=(404,))
     shot = have.get("data") if isinstance(have, dict) else None
     if not shot or (shot["attributes"].get("assetDeliveryState") or {}).get("state") == "FAILED":
@@ -60,7 +62,7 @@ for t in ([] if SUBMIT else tips):
             call("DELETE", f"/v1/inAppPurchaseAppStoreReviewScreenshots/{shot['id']}")
         res = call("POST", "/v1/inAppPurchaseAppStoreReviewScreenshots", {"data": {
             "type": "inAppPurchaseAppStoreReviewScreenshots",
-            "attributes": {"fileName": "tips-review.png", "fileSize": len(data)},
+            "attributes": {"fileName": shot_name, "fileSize": len(data)},
             "relationships": {"inAppPurchaseV2": ref("inAppPurchases", tid)}}})["data"]
         for op in res["attributes"]["uploadOperations"]:
             part = data[op["offset"]:op["offset"] + op["length"]]

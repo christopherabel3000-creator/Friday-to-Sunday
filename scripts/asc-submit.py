@@ -4,7 +4,7 @@ Run by .github/workflows/submit.yml. It:
   1. reads the version (MARKETING_VERSION) from the Xcode project and its "What's New" text from
      appstore/listing.md (the "## Version X: What's New" section),
   2. makes that version in App Store Connect if it isn't there yet (released as soon as Apple approves it),
-  3. fills in What's New for every language the version has,
+  3. fills in What's New, the description and the promotional text for every language the version has,
   4. sets the app's name from the "## Name" section of appstore/listing.md, if it changed,
   5. replaces the screenshots with the ones in appstore/screenshots/, if they changed,
   6. waits for the newest processed build of that version and attaches it,
@@ -49,6 +49,17 @@ if not m:
 whats_new = m.group(1).strip()
 print(f"Version {version}\nWhat's New:\n{whats_new}\n")
 
+
+def section(title):
+    m = re.search(r"^## " + title + r"[^\n]*\n(.*?)(?=^## |\Z)", listing, re.S | re.M)
+    return m.group(1).strip() if m else sys.exit(f"::error::appstore/listing.md has no '## {title}' section.")
+
+
+description, promo, unlock_note = section("Description"), section("Promotional text"), re.sub(r"^\([^\n]*\)\n+", "", section("Unlock note for the reviewer"))
+for what, text, most in (("What's New", whats_new, 4000), ("description", description, 4000), ("promotional text", promo, 170)):
+    if len(text) > most:
+        sys.exit(f"::error::The {what} is {len(text)} characters; Apple allows {most}.")
+
 app = call("GET", "/v1/apps", params={"filter[bundleId]": BUNDLE_ID})["data"][0]
 app_id = app["id"]
 
@@ -72,8 +83,8 @@ ver_id = mine["id"]
 
 for loc in call("GET", f"/v1/appStoreVersions/{ver_id}/appStoreVersionLocalizations")["data"]:
     call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {
-        "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": whats_new}}})
-    print(f"What's New set for {loc['attributes']['locale']}.")
+        "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": whats_new, "description": description, "promotionalText": promo}}})
+    print(f"What's New, the description and the promotional text set for {loc['attributes']['locale']}.")
 
 # The app's name. It belongs to the app's own page, which gets a copy to edit along with each new version;
 # the copies in LOCKED are live, or already with Apple.
@@ -197,6 +208,15 @@ if not (detail and detail.get("data")):
         "attributes": {k: old[k] for k in fields if old.get(k) is not None},
         "relationships": {"appStoreVersion": ref("appStoreVersions", ver_id)}}})
     print("Copied the review contact and notes from the last version.")
+
+# The reviewer's notes say how the College and Pros unlock works
+detail = call("GET", f"/v1/appStoreVersions/{ver_id}/appStoreReviewDetail")["data"]
+notes = detail["attributes"].get("notes") or ""
+if "COLLEGE AND PROS UNLOCK" not in notes:
+    notes = (unlock_note + "\n\n" + notes.replace("and no paid content or purchases", "and no paid content in that recording"))[:4000]
+    call("PATCH", f"/v1/appStoreReviewDetails/{detail['id']}", {"data": {
+        "type": "appStoreReviewDetails", "id": detail["id"], "attributes": {"notes": notes}}})
+    print("The reviewer's notes explain the unlock.")
 
 # Submit
 open_subs = call("GET", "/v1/reviewSubmissions", params={"filter[app]": app_id, "filter[platform]": "IOS",

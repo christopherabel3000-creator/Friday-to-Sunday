@@ -24,7 +24,7 @@ function tipsPanel() {
   if (!tipsOn()) return "";
   return `<section class="panel">
       <span class="eyebrow">Support</span>
-      <p class="muted">Friday to Sunday is free, with no ads. If you enjoy it, an optional tip helps pay for new features, new sounds and more games.</p>
+      <p class="muted">Friday to Sunday has no ads. If you enjoy it, an optional tip helps pay for new features, new sounds and more games.</p>
       <button class="btn ghost" data-a="tips">Leave a tip</button>
     </section>`;
 }
@@ -89,7 +89,7 @@ function vTips() {
     <div class="masthead">
       <p class="eyebrow">Support</p>
       <h2 data-focus tabindex="-1">Leave a tip</h2>
-      <p class="muted">Friday to Sunday is made by one developer. It's free, with no ads, and tips help pay for new features, new sounds and more games.</p>
+      <p class="muted">Friday to Sunday is made by one developer, with no ads. Tips help pay for new features, new sounds and more games.</p>
     </div>
     ${tipState.msg ? `<section class="panel"><p id="tipmsg" tabindex="-1">${esc(tipState.msg)}</p></section>` : ""}
     <section class="panel">

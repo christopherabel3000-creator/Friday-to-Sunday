@@ -14,7 +14,7 @@ Coach high school to the pros
 
 ## Promotional text (170, can be changed any time without a review)
 
-Start at a tiny high school and coach your way to the Sunday Bowl. Call every play, run practice, recruit, and climb through college to the pros. Built for VoiceOver.
+Start at a tiny high school and coach your way to the Sunday Bowl. Call every play, run practice, recruit, and climb to college and the pros. High school is free. Built for VoiceOver.
 
 ## Description (4,000)
 
@@ -40,6 +40,9 @@ Friday to Sunday was designed from the start to be fully playable with VoiceOver
 
 YOUR GAME, YOUR WAY
 Every school, conference and team is made up, and you can rename any of them. The game works offline and saves as you play. Optional cloud saves and save codes let you move your career to another device.
+
+FREE TO START
+High school is free: every class, every season, as many careers as you like. Your first college season is free too. College and Pros is a one-time purchase that opens the rest of college and the pro league in every career. No subscription.
 
 No ads. No accounts. No tracking.
 
@@ -117,9 +120,25 @@ The app works the same in every region where it is offered. It is in English onl
 6. REGULATED INDUSTRIES AND THIRD-PARTY MATERIAL
 Not applicable. The app is not in a regulated industry, and has no gambling or real-money features. It contains no third-party or licensed material: all teams, schools, players and leagues are made up, with no real names or logos. The name, artwork, text and code are original. The fonts are used under the SIL Open Font License.
 
+## Unlock note for the reviewer
+
+(scripts/asc-submit.py puts this at the top of the notes in App Store Connect.)
+
+COLLEGE AND PROS UNLOCK
+New in version 1.13: one non-consumable in-app purchase, College and Pros. High school coaching is free, and so is each player's first college season. The purchase opens the rest of college and the pro league in every career. People who downloaded the app before version 1.13 keep everything they had without paying (read from StoreKit's app transaction).
+To see it: tap Start a career, enter any coach name, choose Anywhere under Where to start, tap Find a job, choose Pros, open a division, and pick any team. The unlock screen has the price, Unlock and Restore purchase. It can also be opened any time from Settings.
+
 ## Encryption
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
+
+## Version 1.13: What's New (4,000 characters)
+
+If you already have the game, you have all of it, and you always will. New players now start with high school free.
+- For new players, college and the pros are a one-time purchase called College and Pros, after a free first college season.
+- Nothing changes for current players. Everything stays free, including on a new phone with the same Apple account.
+- Careers started before this update stay open wherever you load them, from a save code or a cloud save.
+- Settings shows what you have, under College and Pros.
 
 ## Version 1.12: What's New (4,000 characters)
 

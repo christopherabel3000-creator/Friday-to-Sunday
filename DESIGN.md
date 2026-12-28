@@ -1626,6 +1626,33 @@ Designed and built December 26, 2026, at Christopher's request, for version 1.12
 - In the code, a world is still a level's season and schools (SEASON, OTHER and THIRD). Players never see the word.
 - tests/legacy.js checks the update from 1.11, both setups and old world files; tests/legacy_dom.js taps through the screens.
 
+## Milestone 20: College and Pros
+
+Designed and built December 28, 2026, as version 1.13. In the iPhone app, college and the pros become a one-time purchase, $4.99 in the US, called College and Pros. High school stays free. The website isn't changed: everything is open there until it closes.
+
+### Who has what
+
+- Current players keep everything, free, for good. Apple's record of the first download decides, and a career already on the phone counts too.
+- New players get all of high school, exhibition games at every level, team names, and God mode in high school.
+- The free college season is once for each player, not each career (Christopher's choice). It starts with the first college job, earned or picked in Start anywhere, head coach or coordinator, and runs through the postseason, the summary and the review. The pros have no free season.
+- The purchase covers every career, works offline, and restores on a new phone. Family Sharing is off (it can be turned on later, but never off again).
+- A career started before the unlock keeps everything wherever it's loaded, for that career only. For careers from the website, that means started before January 16, 2027.
+- When Apple can't be asked, or before iOS 16, the game is open.
+
+### What players see
+
+- Start anywhere still lists every team. Picking one that's locked opens the unlock screen: what it is, the price, Unlock, Restore purchase and Not now.
+- After the free season's review the unlock screen comes up once. Not now goes on to the job market, where high school jobs are open, and a small high school can always be asked. Staying, or a college or pro job, opens the unlock screen.
+- A career left there is saved, and opens again with the unlock.
+- An offer for a first college job says the first college season is free. No pop-ups during games, and no reminders.
+- Settings says what you have, with Restore purchase behind it.
+
+### How it's built (Milestone 20)
+
+- unlock.js holds all of it. unlockStops() catches the buttons that lead into college and the pros before act() does them; lockOf() says where a career stands, and viewLocked() puts the unlock screen in place of a locked career's screens.
+- What the phone knows (who, bought, and the free season's career and year) is kept like a save, under friday-to-sunday-access. The free season can't be remembered after the app is deleted, unless the phone is restored from a backup.
+- CAREER.from is when and where a career started. A career without it is from before the unlock.
+
 ## What's new after an update
 
 Built December 18, 2026, at Christopher's request: the first time the game opens after an update, it opens on the new version's notes (every version since the one the device last showed), with a button at each end to go on to where the player was. It shows once per version, on the web and in the app. Somebody new to the game doesn't see it. The notes are the App Store's, from appstore/listing.md.

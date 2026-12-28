@@ -8,6 +8,8 @@
 let CAREER = null;
 function newCareer(first, last, bg, off, def) {
   CAREER = { v: 1, coach: makeCoach(first, last, bg, off, def), seasons: [] };
+  // When and where he started: a career from before the College and Pros unlock keeps everything (unlock.js)
+  CAREER.from = { at: Date.now(), app: unlockOn() ? 1 : 0 };
   // 30 to start, until his age is set (Milestone 9)
   CAREER.coach.born = thisYear() - AGE_START;
   return CAREER;

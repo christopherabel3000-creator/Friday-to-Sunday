@@ -94,6 +94,7 @@ function offerPanel() {
       <div class="choices"><button class="btn" data-a="counterstay">Stay, with the raise</button><button class="btn ghost" data-a="accept">Take the new job anyway</button></div>` : ""}
       <p>${esc(fb ? `Nobody else is hiring you this year. The ${jobName(id)}, the weakest roster ${inPros() ? "in the league" : "in Class 1A"}, will take you, and their coach is let go to make room.` : jobRole(id) ? `The ${jobName(id)} want you as their ${COORD_ROLES[jobRole(id)].toLowerCase()}, under Coach ${coachName(s.coach)}. You have to answer now.` : `The ${jobName(id)} want you as their head coach.${isPro(s.cls) ? ` ${M.ctl ? "The job comes with control of the roster: the draft, free agency, trades and cuts are yours." : "Their general manager keeps control of the roster; you coach the team and make requests."}` : ""} You have to answer now.`)}</p>
       <p class="muted">${esc(jobText(id))}</p>
+      ${unlockOfferNote(id)}
       ${negHtml(M, fb)}
       ${M.counter ? "" : `<div class="choices"><button class="btn" data-a="accept">Take the job</button>${fb ? "" : `<button class="btn ghost" data-a="decline">Turn it down</button>`}<button class="btn ghost" data-a="joblook" data-v="${id}">A closer look</button></div>`}
     </section>`;
@@ -136,6 +137,7 @@ function vMarket() {
     </div>
     ${marketMsg ? `<p class="panel" id="mktmsg" tabindex="-1">${esc(marketMsg)}</p>` : ""}
     ${proNote ? `<p class="panel">${esc(proNote)}</p>` : ""}
+    ${unlockMarketNote()}
     ${M.offer ? offerPanel() : ""}
     <section class="panel">${pool.length > 1 ? seg("jobsort", JOB_SORTS, sort, "Sort by") : ""}${classes.length > 1 || cls !== "all" ? seg("jobcls", [["all", "All"]].concat(classes.map(c => [c, c === "PRO" ? "Pros" : c])), cls, "Class") : ""}${seg("jobrole", JOB_ROLES, role, "Role")}${downNote ? `<p class="muted">${esc(downNote)}</p>` : ""}</section>
     ${jobs.length ? jobs.map(card).join("") : emptyHtml()}

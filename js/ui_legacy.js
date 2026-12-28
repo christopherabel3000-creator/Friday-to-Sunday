@@ -279,7 +279,7 @@ function vPickAny() {
       <p class="muted">Any high school, college program or pro team. Your coach still starts at 40 in every rating, plus his background, and every school expects what it always does, so a big job is a hard start. A pro team's general manager runs the roster until a contract gives you control.</p>
     </div>
     ${hiSeg("palv", [["hs", "High school"], ["col", "College"], ["pro", "Pros"]], lv, "Level")}
-    <section class="panel">${body}</section>
+    <section class="panel">${unlockPickNote(lv)}${body}</section>
     <button class="btn ghost" data-a="pickclimb">Back to the 1A schools</button>`;
 }
 

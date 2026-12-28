@@ -36,6 +36,7 @@ Milestones 1 to 15 are built (see [DESIGN.md](DESIGN.md)): create your coach, ta
 - The draft: about 400 prospects from the college world, including your former players, rated as ranges that narrow with scouting and the combine; your board, the draft order, the draft room, rookie contracts and undrafted free agents.
 - Free agency in the NFL's order: re-signing, the tag, the new league year, five days of the market, compensatory picks.
 - Trades: players and picks for three drafts ahead, valued on a pick chart, with the other team's answer in words, offers from computer teams, trades between them, the deadline after week 9, and trading down on draft day.
+- College and Pros (Milestone 20), in the iPhone app only: high school is free, and college and the pros are a one-time purchase after one free college season for each player. Anyone who had the app before version 1.13 keeps everything, and so does any career started before it. The website has no purchases (js/unlock.js).
 - Names: rename any school, conference, bowl, pro team or division (and each team's scoreboard abbreviation), and the pro league, its conferences and its championship game, from the main menu, with a search. Uploading a names file is the first thing on the screen (Milestone 19), and names can be loaded from another save slot, downloaded, pasted or copied. Each career keeps its own names.
 - Key moments: a third way to play a game. The computer calls it until it's close late (the fourth quarter or overtime, within 8 points), then you take over with a summary of where things stand and the scoring so far.
 - Boosters at every school: their enthusiasm follows results, and keen boosters make a bad season cost more job security.
@@ -103,6 +104,12 @@ The game's fonts are kept in `fonts/` (SIL Open Font License, `fonts/OFL.txt`), 
 The App Store version wraps the same files with [Capacitor](https://capacitorjs.com). Nothing about the game changes: `scripts/build-www.js` copies `index.html`, `privacy.html`, `support.html`, `style.css`, `js/` and `fonts/` into `www/`, and `npx cap sync ios` puts them in the Xcode project in `ios/`. In the app, each save is also kept as a file in the app's Documents folder (js/store.js), which iOS never clears.
 
 There's no Mac needed: `.github/workflows/ios.yml` builds the app on GitHub's Macs. Every push checks that it still builds; running the workflow by hand (Actions, iPhone app, Run workflow) signs it and sends it to TestFlight. Signing needs four repo secrets, listed at the top of the workflow. The app is `com.playbyear.fridaytosunday`.
+
+### The College and Pros unlock
+
+`js/unlock.js` decides who has what. `scripts/asc-unlock.py` (Actions, College and Pros unlock) makes the in-app purchase in App Store Connect, and `scripts/asc-tips.py` sends it for review together with the version. `PAID_FROM_BUILD` is the first build with the unlock: Apple's record of a player's first download is a build number, and a lower one means they had the whole game. Never lower the build numbers.
+
+To try the game as a new player, run the iPhone app workflow with "testing" on. That build is version 1.12.9, so it can never be the one sent to the App Store, and its Settings screen can switch between a new and a current player. Purchases in TestFlight aren't charged.
 
 ## Privacy policy
 
@@ -174,6 +181,7 @@ The scripts in `js/` load in order from `index.html` and share their top-level n
 - `node tests/lint.js`: top-level names are unique and safe, and nothing puts text in all capitals
 - `node tests/rules.js`: high school rules, rosters, depth charts, fatigue and rotation, the three punts, checked against the real engine
 - `node tests/practice.js`: playbook mastery in the snap, the computer's calls, a season of growth against potential, installs, contact and recovery, injuries in games and practice, film study and the prep edge
+- `node tests/unlock_dom.js`: the College and Pros unlock in the real page: who has everything, the free college season, what's locked after it, going back to high school, buying, restoring, refunds, and playing offline
 - `node tests/season.js`: the state, the schedule, standings and tiebreakers (clinching checked against every possible finish), the bracket, quick sims against the full engine, your games, whole simmed seasons, and saves mid-season
 - `node tests/career.js`: creating a coach, what each rating does, taking a job with your schemes, faster growth from a background, the season summary, save codes, cloud saves against a stand-in for the database, and saves from before careers
 - `node tests/program.js`: Program building, the summer, hallway recruiting, grades and report cards, and saves from before the offseason program

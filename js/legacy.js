@@ -295,8 +295,10 @@ function successorWorld() {
 }
 // The next coach: everything new but the teams, their names and the coaches page. He starts at the pick.
 function makeSuccessor(first, last, bg, off, def, age) {
-  const keep = Object.assign({ hall: CAREER.hall || [] }, CAREER.god ? { god: true } : {});
+  const keep = Object.assign({ hall: CAREER.hall || [] }, CAREER.god ? { god: true } : {}), from = CAREER.from;
   newCareer(first, last, bg, off, def);
+  // (the same career, so it started when the first coach did: unlock.js)
+  if (from) keep.from = from; else delete CAREER.from;
   Object.assign(CAREER, keep);
   CAREER.coach.born = SEASON.year - cleanAge(age);
   return CAREER;

@@ -294,6 +294,7 @@ function vSettings() {
       <p class="muted">When it's on, Apple's rating prompt can appear after your first season and after a title.</p>
       <a class="btn ghost" data-a="ratego" href="${STORE_URL}?action=write-review" target="_blank" rel="noopener">Rate Friday to Sunday</a>
     </section>` : ""}
+    ${unlockPanel()}
     <button class="btn ghost" data-a="back">Back</button>`;
 }
 
@@ -311,7 +312,7 @@ function vMoreApps() {
     <div class="masthead">
       <p class="eyebrow">Friday to Sunday</p>
       <h2 data-focus tabindex="-1">More apps by me</h2>
-      <p class="muted">All free for iPhone and iPad, and all made for VoiceOver.</p>
+      <p class="muted">All for iPhone and iPad, and all made for VoiceOver.</p>
     </div>
     ${MORE_APPS.map(([id, nm, d]) => `<section class="panel"><h3>${esc(nm)}</h3><p>${esc(d)}</p><a class="btn ghost" href="https://apps.apple.com/app/id${id}" target="_blank" rel="noopener">${esc(nm)} on the App Store</a></section>`).join("")}
     <button class="btn ghost" data-a="back">Back</button>`;

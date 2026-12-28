@@ -3,7 +3,7 @@
 const SAVE_KEY = "friday-to-sunday-v1";
 // Version of the game code. Raise it by 1 with every release (GitHub Pages and itch.io together).
 // Saves record it, so older saves can be upgraded when they load.
-const BUILD = 27;
+const BUILD = 28;
 // The players' Discord server and the contact form (main menu, How to play, support page)
 const DISCORD_URL = "https://discord.gg/AJyaS2CdY";
 const CONTACT_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc91eMuUMB3YPctlmEdd_t9hAssYmMKs3LLN4PpvJBwI7OUrg/viewform";
@@ -635,6 +635,12 @@ function vHelp() {
       "Sim a win and Sim a loss play your game until it ends that way. This week's other games lets you pick who wins any game before it's played.",
       "In the pros, Force a trade makes any trade go through, for your team or between two others, whether or not the other team would take it, at any time of year."
     ]))}
+    ${unlockOn() ? sec("College and Pros", ul([
+      "High school is free, with as many careers as you like. So is your first college season, once for each player.",
+      "College and Pros is a one-time purchase that opens the rest of college and the pros in every career. Anyone who had the game before version 1.13 has it already.",
+      "A career that stops at the end of the free season stays saved. Unlock it any time, or take a high school job.",
+      "Settings, on the main menu, has Restore purchase."
+    ])) : ""}
     ${sec("Careers and retiring", ul([
       "Keep up to five careers, from Careers on the main menu, each with its own teams, names and history. Switching puts the one you're playing away first, so nothing is lost.",
       "Your coach gets a year older every season. His age never changes his ratings or his jobs.",
@@ -667,7 +673,7 @@ const SCREENS = { god: vGod, godres: vGodRes, cap: vCap, gm: vGM, trade: vTrade,
   newcoach: vNewCoach, coach: vCoach, summary: vSummary, saves: vSaves, offseason: byLevel(vOffseason, vCOffseason, vPOffseason), newyear: vNewYear, halls: vHalls,
   history: vHistory, program: vProgram, rbook: vRecordBook, ncsched: vNcSched, pickany: vPickAny,
   review: vReview, carousel: vCarousel, market: vMarket, joblook: vJobLook, turning: vTurning, fund: vFund, signing: vSigning, recruits: vRecruits, board: vBoard, prospect: vProspect, rfind: vFind, portal: vPortal, names: vNames,
-  careers: vCareers, changelog: vChangelog, whatsnew: vWhatsNew, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus, tips: vTips, share: vShare, settings: vSettings, moreapps: vMoreApps, staff: vStaff, duties: vDuties };
+  careers: vCareers, changelog: vChangelog, whatsnew: vWhatsNew, gbox: vGameBox, leaders: vLeaders, coaches: vCoaches, coachrec: vCoachRec, retired: vRetired, build: vBuild, picture: vPicture, polls: vPolls, awards: vAwards, news: vNews, alumni: vAlumni, hof: vHof, life: vLife, campus: vCampus, tips: vTips, unlock: vUnlock, share: vShare, settings: vSettings, moreapps: vMoreApps, staff: vStaff, duties: vDuties };
 // Standings, the top 25, the playoff picture and the bracket (APP.subBack: where they were opened from)
 const SUB_SCREENS = ["standings", "top25", "picture", "bracket", "polls", "awards"];
 // The program's screens: the head coach's, so a coordinator never lands on one
@@ -677,6 +683,8 @@ function currentView() {
   if (PROGRAM_SCREENS.has(APP.screen) && SEASON && SEASON.myId && coordRole()) APP.screen = "season";
   // The week ahead is over once the offseason starts: any way back to it goes to the offseason's own step
   if (APP.screen === "season" && SEASON && SEASON.myId && SEASON.phase === "offseason") APP.screen = offseasonScreen();
+  // College and the pros, without the unlock (unlock.js)
+  if (viewLocked()) return vUnlock;
   if (APP.screen === "game" && S && S.teams) return GTAB_VIEWS[curGTab()] || GAME_VIEWS[S.phase] || vHome;
   return SCREENS[APP.screen] || vHome;
 }
@@ -695,8 +703,9 @@ function render() {
   const top = `<div class="topbar">${homeBtn}<button class="soundbtn" data-a="help" aria-expanded="${helpOpen}">${helpOpen ? "Close How to play" : "How to play"}</button><button class="soundbtn" data-a="mute" aria-pressed="${on}">${icon}Sound ${on ? "on" : "off"}</button></div>`;
   const key = screenKey(view), prev = focusSig(app);
   const warn = saveTrouble() ? `<section class="panel savewarn"><h2 class="h2small">Your game isn't saving</h2><p>This device couldn't save your game, so leaving or reloading the page would lose what you've done since the last save that worked. Make a save code or a cloud save now.</p><button class="btn" data-a="saves">Cloud saves and save codes</button></section>` : "";
-  const onGame = APP.screen === "game" && !helpOpen && S && S.teams && curGTab() === "game";
-  app.innerHTML = top + warn + (onGame ? keyPanel() + drivePanel() : "") + view() + (onGame ? vExtras() : "") + (tabsOn() ? tabBar() : gameTabsOn() ? gameTabBar() : "");
+  const locked = view === vUnlock;
+  const onGame = !locked && APP.screen === "game" && !helpOpen && S && S.teams && curGTab() === "game";
+  app.innerHTML = top + warn + (onGame ? keyPanel() + drivePanel() : "") + view() + (onGame ? vExtras() : "") + (locked ? "" : tabsOn() ? tabBar() : gameTabsOn() ? gameTabBar() : "");
   paintAccent();
   // (the iPhone app never stays zoomed in: index.html)
   if (typeof window !== "undefined" && window.__unzoom) window.__unzoom();
@@ -808,6 +817,8 @@ function act(a, ds) {
   if (simJob) return;
   priorConfirm = confirming; confirming = null;
   const inGame = APP.screen === "game" && S && S.teams;
+  // A step into college or the pros that needs the unlock (unlock.js)
+  if (unlockStops(a, ds)) { save(); render(); return; }
   // The Schedule tab's screens go back to where they were opened from (the schedule, the week ahead)
   if (SUB_SCREENS.includes(a) && !SUB_SCREENS.includes(APP.screen)) APP.subBack = APP.screen;
   switch (a) {
@@ -1104,8 +1115,10 @@ function act(a, ds) {
     case "shortento": if (inGame) { const msg = shortenGame(+ds.v); if (msg) { shortenOpen = false; S.banner = msg; focusNext = { a: "shorten" }; announce(msg); } } break;
     // A season game can't be thrown away: only an exhibition can end early
     case "end": if (inGame && !S.season && confirmed("end")) { S = null; APP.screen = "exhibition"; scrollTop(); } break;
-    default: if (!staffAct(a, ds) && !shareAct(a, ds) && !tipsAct(a, ds) && !tabsAct(a, ds) && !boxAct(a, ds) && !mediaAct(a, ds) && !scoutAct(a, ds) && !lifeAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
+    default: if (!unlockAct(a, ds) && !staffAct(a, ds) && !shareAct(a, ds) && !tipsAct(a, ds) && !tabsAct(a, ds) && !boxAct(a, ds) && !mediaAct(a, ds) && !scoutAct(a, ds) && !lifeAct(a, ds) && !godAct(a, ds) && !collegeAct(a, ds) && !proAct(a, ds) && !tradeAct(a, ds) && !draftAct(a, ds) && !faAct(a, ds) && !boardAct(a, ds) && !portalAct(a, ds) && !namesAct(a, ds) && !legacyAct(a, ds) && !histAct(a, ds) && !schedAct(a, ds) && !jobsAct(a, ds) && !moneyAct(a, ds) && !savesAct(a)) return;
   }
+  // A new player's step into college takes the free season
+  claimTrial();
   // Play-calling handed off or taken back: a screen waiting on the old arrangement moves on (engine.js)
   if (APP.screen === "game") settleDuty();
   // A coordinator's game runs on through the snaps that aren't his to call (ai.js)
@@ -1131,6 +1144,7 @@ function startScreen() {
   if (sc === "newcoach") return APP.coachDraft ? sc : "home";
   if (sc === "coach") return CAREER && !CAREER.wait ? sc : "home";
   if (sc === "careers" || sc === "changelog") return sc;
+  if (sc === "unlock") return season ? seasonScreen() : "home";
   if (sc === "tips") return tipsOn() ? sc : "home";
   if (sc === "share") return shareMoment(APP.share) ? sc : "home";
   if (sc === "gbox") return SEASON && APP.gbox && findGame(SEASON, APP.gbox.wk, APP.gbox.h, APP.gbox.a) ? sc : SEASON ? seasonScreen() : "home";
@@ -1186,6 +1200,8 @@ function startNow() {
   nameAll();
   if (!APP || !APP.ex) { APP = { v: 1, screen: "home", ex: null, view: null, slot: 1 }; newExhibition(); }
   if (!APP.slot) APP.slot = 1;
+  // What's open to this player (unlock.js)
+  accessStart(!!saved || Object.keys(SLOTS).length > 0);
   relinkCareer();
   // The skill tree replaced perks (Milestone 15): an older career gets its perks' XP back to spend
   treeUpgrade();
