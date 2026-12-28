@@ -14,7 +14,7 @@ Coach high school to the pros
 
 ## Promotional text (170, can be changed any time without a review)
 
-Start at a tiny high school and coach your way to the Sunday Bowl. Call every play, run practice, recruit, and climb to college and the pros. High school is free. Built for VoiceOver.
+Start at a tiny high school and coach your way to the Sunday Bowl. Call every play, recruit, and climb to college and the pros. High school is free. Built for VoiceOver.
 
 ## Description (4,000)
 
