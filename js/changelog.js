@@ -3,6 +3,15 @@
 "use strict";
 const CHANGELOG = [
  {
+  "v": "1.14",
+  "intro": "Clearer help with names files.",
+  "items": [
+   "If you upload a plain list of team names, the game now says why it can't load and how to fix it with the template, instead of listing every line.",
+   "Files that aren't plain text, like Word documents, get a clear message too.",
+   "The clock and battery at the top of the screen no longer overlap the game when you scroll."
+  ]
+ },
+ {
   "v": "1.13",
   "intro": "If you already have the game, you have all of it, and you always will. New players now start with high school free.",
   "items": [
