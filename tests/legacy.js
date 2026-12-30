@@ -155,11 +155,17 @@ const oldSave = (g, W) => g(`(w => { const s = JSON.parse(JSON.stringify(current
     ok((await B.g("readNamesSource")(world.slice(0, 90))).err, "a damaged one says so");
     const code = await B.g("encodeSave")(B.g("currentSave()"));
     ok(/That's a save, not a names file/.test((await B.g("readNamesSource")(code)).err), "a save code is turned away, with where to open it");
-    B.F.typed("nmimport", "hello there"); B.F.act("nmload"); await settle();
-    ok(/No names loaded\. 1 line couldn't be read/.test(B.g("nmMsg")) && /Line 1: it isn&#39;t in a form the game reads/.test(B.g("vNames()")), "text that isn't a names list says so");
+    B.F.typed("nmimport", "Division I FBS — Power Four\nACC (17)\nBoston College Eagles\nConference USA (10)"); B.F.act("nmload"); await settle();
+    ok(/^No names loaded\. This list doesn't have the game's team ids.*Download the template on this screen/.test(B.g("nmMsg")) && B.g("nmBad.length") === 0, "a plain list of teams is told once that it needs ids, with no line by line list");
+    B.F.typed("nmimport", "PK\u0003\u0004\u0000\u0000junk"); B.F.act("nmload"); await settle();
+    ok(/isn't a plain text file/.test(B.g("nmMsg")), "a Word document is told to be plain text");
+    B.F.typed("nmimport", "school c1 Michigan"); B.F.act("nmload"); await settle();
+    ok(/No names loaded\. 1 line couldn't be read/.test(B.g("nmMsg")) && /Line 1: it isn&#39;t in a form the game reads/.test(B.g("vNames()")), "a line with an id that still can't be read is listed");
     // A file opened while creating a coach
     B.F.act("newcareer"); B.F.act("newcareer");
     const as = t => ({ text: () => Promise.resolve(t) });
+    B.g("openNewNames")(as("ACC (17)\nBoston College Eagles")); await settle();
+    ok(/doesn't have the game's team ids.*Start a career, open Rename/.test(B.g("nmPickMsg")) && B.g("nmPickBad.length") === 0, "a plain list, while creating a coach, says the same");
     B.g("openNewNames")(as("school c0: Ohio State / Buckeyes / prestige 95\nschool d1s1: Milton / Eagles\nschool c9999: No U / Owls\nswap c3 c140")); await settle();
     const pg = B.g("vNewCoach()");
     ok(B.g("draftNm(APP.coachDraft)") === "got" && /The file you uploaded/.test(pg) && /3 names loaded for this career\. 1 line couldn&#39;t be read, listed below\./.test(pg) && /1 line the game couldn&#39;t read<\/summary><ul class="hlist"><li>Line 3: there&#39;s no school c9999\. It reads: school c9999: No U \/ Owls/.test(pg), "a file opened while creating a coach is the pick, and says how much it read, and why not the rest");

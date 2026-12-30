@@ -11,6 +11,17 @@ const NM_TABS = [["col", "College"], ["hs", "High school"], ["pro", "Pros"], ["b
 // The kinds of file the picker offers: plain text, which is what a chatbot or a notes app saves
 const NAMES_ACCEPT = ".txt,.md,.csv,text/plain,text/markdown,text/csv";
 const NO_NAMES = "No names found. Each line looks like: school c12: Lakeshore State / Panthers / LSU";
+// Why a list with nothing in it to load can't be read, when one answer covers every line: it isn't plain text
+// (a Word document, say), or it's a plain list of teams with no ids, so nothing says which team gets which
+// name. "" when it does have ids, and the lines themselves are the thing to show.
+const ID_LINE = /\b(?:school|conference|division|rivalry|swap)\s+[a-z]{1,2}\d|\bleague\s+(?:league|bowl|A|P)\s*:|\bbowl\s+[^:]+:/i;
+function whyNoNames(text) {
+  const t = String(text || "");
+  if (/\u0000/.test(t) || /^PK\u0003/.test(t)) return "No names loaded. This isn't a plain text file. Save it as plain text, with a name ending in .txt, and upload that.";
+  if (ID_LINE.test(t)) return "";
+  const get = APP.screen === "names" && (hsWorld() || colWorld()) ? "Download the template on this screen" : "Start a career, open Rename schools and teams from the main menu and download the template there";
+  return `No names loaded. This list doesn't have the game's team ids, so the game can't tell which team each name is for. ${get}. Then put your names in it, keeping every id, and upload it. An AI chatbot can do that if you give it the template and your list.`;
+}
 const TEMPLATE_PARTS = [["all", "the whole template"], ["col", "the college template"], ["hs", "the high school template"], ["pro", "the pro template"], ["riv", "the rivalries"]];
 // A school's fields, in a group named for the school: name, mascot, abbreviation, prestige and color
 function nameFields(s, tl, ml) {
@@ -112,7 +123,7 @@ function vNames() {
     ${loadReport()}
     <section class="panel"><h3><label for="namesfile">Upload a names file</label></h3>
       <input type="file" id="namesfile" accept="${NAMES_ACCEPT}">
-      <p class="muted">A text file with one name to a line. It adds to the names you have, and replaces any for the same team.</p>
+      <p class="muted">A text file made from the template, which you can download further down. Each line starts with a team's id, so a plain list of team names won't load. It adds to the names you have, and replaces any for the same team.</p>
     </section>
     ${sourcesPanel()}
     <section class="panel"><h3>Download</h3>
@@ -239,7 +250,9 @@ async function readNamesSource(text) {
   return { text: String(text), lay: 0 };
 }
 // What loading says: what changed, and anything that couldn't be read or fit. from: "career 2" for a slot's
-function namesLoaded(r, from) {
+function namesLoaded(r, from, text) {
+  const why = !r.n && r.bad.length ? whyNoNames(text) : "";
+  if (why) { nmSay(why); return; }
   const C = colWorld(), nm = id => { const s = C && C.schools[id]; return s ? `${s.town}, now in ${s.conf ? `the ${(C.confs.find(c => c.id === s.conf) || { name: "" }).name}` : "no conference"}` : ""; };
   nmBad = r.bad; nmMoved = r.moved.map(x => nm(x[1])).filter(Boolean); nmLost = r.lost;
   const setup = r.moved.length || r.lost.length ? ` They're for the ${namesNow().lay === 1 ? "newer" : "older"} college setup, so ${andList([r.moved.length ? `${plural(r.moved.length, "college is", "colleges are")} in a different conference` : "", r.lost.length ? `${plural(r.lost.length, "college has", "colleges have")} no spot` : ""].filter(Boolean))}. The lists are below.` : "";
@@ -254,7 +267,7 @@ const nmSay = msg => { nmMsg = msg; nmBad = []; nmMoved = []; nmLost = []; focus
 function loadNamesFrom(text, ok) {
   readNamesSource(text).then(r => {
     if (r.err) nmSay(r.err);
-    else { const x = namesLoad(r.text, r.lay); namesLoaded(x); if (x.n && ok) ok(); }
+    else { const x = namesLoad(r.text, r.lay); namesLoaded(x, null, r.text); if (x.n && ok) ok(); }
     save(); render();
   }, () => { nmSay("Those names couldn't be read."); render(); });
 }

@@ -222,6 +222,8 @@ function openNewNames(file) {
   file.text().then(readNamesSource).then(r => {
     if (r.err) { say(r.err); return; }
     const x = readNamesText(r.text, newNames(), [], NEW_LAYOUT, r.lay);
+    const why = !x.n && x.bad.length ? whyNoNames(r.text) : "";
+    if (why) { say(why); return; }
     if (!x.n) { say(x.bad.length ? `No names loaded. ${plural(x.bad.length, "line")} couldn't be read.` : NO_NAMES, x.bad); return; }
     draftNames(x.names, "file", "your file", x.moved, x.lost);
     const d = APP.coachDraft;

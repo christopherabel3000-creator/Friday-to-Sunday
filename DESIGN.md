@@ -1604,6 +1604,7 @@ Designed and built December 26, 2026, at Christopher's request, for version 1.12
 
 - Loading adds to the names a career has. For the same team, the loaded name wins.
 - After loading, focus goes to a message that says what changed ("Changed: 32 colleges and 4 conferences."), how many lines couldn't be read, and how many colleges are in a different conference, with the lists under it.
+- A plain list of teams, with none of the game's ids, gets one message that says why and points to the template, not a list of every line (added December 29, 2026, from a player's report). A file that isn't plain text says that instead.
 - Loading the same file twice changes nothing the second time. Before this, a second load of a file with conference swaps sent the programs back.
 
 ### Careers and their names
