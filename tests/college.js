@@ -186,7 +186,9 @@ function plain(g, extra) {
   // (a new world: the 2026 alignment, conference by conference)
   ok(g("SEASON.lay") === 2 && g("SEASON.confs.length") === 68 && g(`Object.values(SEASON.schools).filter(s => !s.conf).map(s => s.cls).sort().join()`) === "D2,D3,FCS,FCS,G5,P4", "a new world: 68 conferences as in 2026, with Notre Dame, UConn, two FCS, one Division II and one Division III independent");
   ok(g(`COL_ORDER.map(c => SEASON.confs.filter(k => k.cls === c).map(k => k.ids.length).join(",")).join(" | ")`) === "17,18,16,16 | 14,10,13,10,8,14 | 13,13,8,6,9,8,8,10,11,10,10,12,8 | 15,14,13,12,11,10,10,10,10,10,9,9,8,8,7,3 | 12,11,10,10,10,10,9,9,9,9,8,8,8,8,8,8,8,8,8,8,8,8,8,8,7,7,6,6,6", "every conference sized as in 2026");
-  ok(g("SEASON.confs.filter(c => c.nopo).map(c => c.cls + c.ids.length).join()") === "FCS8", "the Ivy League's slot sits out the FCS playoff");
+  ok(g("SEASON.confs.every(c => !c.nopo)"), "no conference sits out its playoff");
+  // (a save from when the Ivy League's slot did: the mark is ignored from here on)
+  g(`SEASON.confs.filter(c => c.cls === "FCS")[2].nopo = 1`);
   // (a world from before keeps its layout for good)
   const old = JSON.parse(g("JSON.stringify((() => { const w = newColSeason(SEASON.world, SEASON.year, null, 1); return { lay: w.lay, n: w.confs.length, ind: Object.values(w.schools).filter(s => !s.conf).length, next: newColSeason(w.world, w.year + 1, Object.assign({}, w, { lay: undefined })).lay }; })())"));
   ok(old.lay === 1 && old.n === 63 && old.ind === 3 && old.next === 1, "an older world keeps the original layout: 63 conferences, and a season after a save without a layout stays on it");
@@ -209,12 +211,12 @@ function plain(g, extra) {
   function DIV_IDS_OK(r) { return ["FBS", "FCS", "D2", "D3"].every(d => !!r.champs[d]); }
   ok(ms2 < 1500, `the season plays out on paper quickly (${ms2} ms)`);
   const post = g(`(() => { const P = SEASON.post, champ = c => confChamp(c.id); return { sizes: DIV_IDS.map(d => P[d].seeds.length), p4: SEASON.confs.filter(c => c.cls === "P4").every(c => P.FBS.seeds.includes(champ(c))),
-    g5: (() => { const ranks = colRanks(COL_TITLE_WEEK); return P.FBS.seeds.includes(Object.keys(SEASON.schools).filter(id => SEASON.schools[id].cls === "G5" && SEASON.schools[id].conf).sort((a, b) => ranks[a] - ranks[b])[0]); })(), fcs: SEASON.confs.filter(c => c.cls === "FCS" && !c.nopo).every(c => P.FCS.seeds.includes(champ(c))),
+    g5: (() => { const ranks = colRanks(COL_TITLE_WEEK); return P.FBS.seeds.includes(Object.keys(SEASON.schools).filter(id => SEASON.schools[id].cls === "G5" && SEASON.schools[id].conf).sort((a, b) => ranks[a] - ranks[b])[0]); })(), fcs: SEASON.confs.filter(c => c.cls === "FCS").every(c => P.FCS.seeds.includes(champ(c))),
     titles: SEASON.weeks[12].games.length, titleConfs: SEASON.confs.filter(c => COL_LEVELS[c.cls].title && c.ids.length >= 8).length,
     bowls: SEASON.weeks[14].games.filter(gm => gm.bowl && !gm.post), byes: P.FBS.rounds[0].length, finals: DIV_IDS.map(d => SEASON.weeks.flatMap(w => w.games).filter(gm => gm.post === d && gm.title).length) }; })()`);
   ok(post.sizes.join() === "12,24,28,32", `the playoffs: FBS 12, FCS 24, Division II 28, Division III 32 (${post.sizes.join(", ")})`);
   // (the 2026 format, Milestone 10: the best-ranked team from the rest of FBS, champion or not)
-  ok(post.p4 && post.g5 && post.fcs, "the four power conference champions and the best-ranked team from the rest of FBS are in, and every FCS champion but the Ivy League's");
+  ok(post.p4 && post.g5 && post.fcs, "the four power conference champions and the best-ranked team from the rest of FBS are in, and every FCS champion, the Ivy League's too, even in a save that had it sitting out");
   ok(post.byes === 4, "in the 12-team playoff, the top four skip the first round");
   ok(post.titles === post.titleConfs && post.titles >= 8, `FBS conferences play title games in week 13 (${post.titles})`);
   ok(post.bowls.length >= 20 && post.bowls.every(gm => gm.neutral && /Bowl$/.test(gm.bowl)), `bowls for the rest of FBS (${post.bowls.length})`);

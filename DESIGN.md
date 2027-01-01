@@ -443,7 +443,7 @@ College and the pros (added Nov 2026): a college or pro salary is far bigger, so
 From a list of every real conference and its members for 2026, the college world's conferences now match real college football slot for slot: 670 programs in 68 conferences, each conference the size of the real one, in the list's order (the ACC, the Big Ten, the Big 12 and the SEC first, then the rest of FBS, the FCS, Division II and Division III), with each level's independents last. The names stay made up.
 
 - Saves are untouched. A world is kept as its seed, and its schools are rebuilt from it, so a world records its layout: `lay` on the season and on each saved world, 2 for the 2026 alignment. Anything without one is layout 1, the first one, so every career and saved world from before keeps its conferences, its schools and its names for good. Only a new career, a new world or starting anywhere uses layout 2.
-- The Ivy League doesn't play in the FCS playoffs, as in real life: its slot (`nopo` on the conference) sits out the field and its automatic bid, and the playoff picture tells an Ivy coach so. The field stays 24.
+- The Ivy League plays in the FCS playoffs, as in real life since 2025: its champion has an automatic bid, and its other teams can earn a place by ranking. The field stays 24. (Until January 2027 its slot sat out, marked `nopo` on the conference; a save may still have the mark, and it's ignored.)
 - With only two FBS independents, conference weeks can leave them nobody to play, so an FBS independent still free that week gets first call on a free FCS program, then the power programs as before.
 - Layout 2 has 71 conference names below the power four (8 added) so none repeats, and a name longer than the names list's 40 characters takes a shorter ending.
 - The real names: a names list made from the same file (scripts/realnames.py) loads onto a layout 2 world and gives every program its real school and nickname, every conference its real name, the FBS programs their abbreviation, prestige and main color, and up to two real rivalries a school. It isn't shipped in the game, since real names are trademarks; a player can load it for his own play.
@@ -528,7 +528,7 @@ Five levels, sized like real college football in 2026 (about 136 FBS programs, 1
 |---|---|---|---|---|
 | Power conferences | 68 | 4 of 16 to 18, plus 1 independent | College Football Playoff and bowls | Tier 1 |
 | The rest of FBS | 70 | 6 of 8 to 14, plus 1 independent | College Football Playoff and bowls | Tier 2 |
-| FCS | 128 | 13, plus 2 independents | 24-team playoff (the Ivy League's slot sits it out) | Tier 2 |
+| FCS | 128 | 13, plus 2 independents | 24-team playoff | Tier 2 |
 | Division II | 160 | 16, plus 1 independent | 28-team playoff | Tier 3 |
 | Division III | 244 | 29, plus 1 independent | 32-team playoff | Tier 3 |
 

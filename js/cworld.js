@@ -27,8 +27,6 @@ const COL_LAYOUTS = {
     D2: [[15, 14, 13, 12, 11, 10, 10, 10, 10, 10, 9, 9, 8, 8, 7, 3], 1], D3: [[12, 11, 10, 10, 10, 10, 9, 9, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 6, 6, 6], 1] }
 };
 const NEW_LAYOUT = 2;
-// Conferences that don't play in their division's playoff, by layout, level and place: the Ivy League
-const NO_PLAYOFF = { 2: { FCS: [2] } };
 const colSizes = (cls, lay) => { const x = (COL_LAYOUTS[lay] || COL_LAYOUTS[1])[cls]; return x[0].concat(x[1] ? [-x[1]] : []); };
 // The layout of the college world being built (BUILD_LAY, while newColSeason runs), or of the world
 // with this seed in play; a brand-new one gets the new layout
@@ -89,11 +87,10 @@ function genColWorld(seed, year, lay) {
   // (in the 2026 layout, a name too long for the names list takes a shorter ending)
   const confName = (a, b) => lay >= 2 && (a + " " + b).length > NAME_LEN ? `${a} ${b.split(" ").pop()}` : `${a} ${b}`;
   COL_ORDER.forEach(cls => {
-    const forms = COL_FORMS[cls], sizes = colSizes(cls, lay), nop = ((NO_PLAYOFF[lay] || {})[cls]) || [];
+    const forms = COL_FORMS[cls], sizes = colSizes(cls, lay);
     sizes.forEach((size, k) => {
       const indep = size < 0, count = Math.abs(size);
       const conf = indep ? null : { id: `k${ci}`, name: cls === "P4" ? POWER_CONFS[k] : confName(confNames[ci % confNames.length], g.pick(CONF_B)), cls, ids: [] };
-      if (conf && nop.includes(k)) conf.nopo = 1;
       if (conf) { confs.push(conf); ci++; }
       const used = new Set();
       for (let j = 0; j < count; j++) {
@@ -350,10 +347,10 @@ function colPostseason() {
   const champs = {};
   SEASON.confs.forEach(c => { champs[c.id] = confChamp(c.id); });
   DIV_IDS.forEach(dv => {
-    // (a conference that sits out the playoff, like the Ivy League, sends nobody)
-    const out = new Set(SEASON.confs.filter(c => c.nopo).flatMap(c => c.ids));
-    const D = DIVS[dv], all = byRank(Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === dv && !out.has(id)));
-    const cc = SEASON.confs.filter(c => D.levels.includes(c.cls) && !c.nopo);
+    // (every conference sends its champion, the Ivy League's too; a save from before 2027 may still have
+    // `nopo` on that conference, from when it sat the playoff out, and it's ignored)
+    const D = DIVS[dv], all = byRank(Object.keys(SEASON.schools).filter(id => divOf(SEASON.schools[id]) === dv));
+    const cc = SEASON.confs.filter(c => D.levels.includes(c.cls));
     let auto;
     // The 2026 format (Milestone 10): the four power conference champions, the best-ranked team from
     // the other FBS conferences (a conference title no longer needed), and a power independent in the top 12
