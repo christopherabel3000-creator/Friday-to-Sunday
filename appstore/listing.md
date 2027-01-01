@@ -132,6 +132,12 @@ To see it: tap Start a career, enter any coach name, choose Anywhere under Where
 
 The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption` is already set to NO in Info.plist, so App Store Connect won't ask.
 
+## Version 1.15: What's New (4,000 characters)
+
+The Ivy League plays in the FCS playoffs.
+- The Ivy League's champion now gets an automatic bid to the FCS playoffs, as in real life, and its other teams can earn a place by ranking.
+- Careers already under way get the change too. If this season's playoffs have already started, it begins next season.
+
 ## Version 1.14: What's New (4,000 characters)
 
 Clearer help with names files.

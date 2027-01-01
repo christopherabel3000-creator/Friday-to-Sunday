@@ -3,6 +3,14 @@
 "use strict";
 const CHANGELOG = [
  {
+  "v": "1.15",
+  "intro": "The Ivy League plays in the FCS playoffs.",
+  "items": [
+   "The Ivy League's champion now gets an automatic bid to the FCS playoffs, as in real life, and its other teams can earn a place by ranking.",
+   "Careers already under way get the change too. If this season's playoffs have already started, it begins next season."
+  ]
+ },
+ {
   "v": "1.14",
   "intro": "Clearer help with names files.",
   "items": [
