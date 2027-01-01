@@ -136,6 +136,7 @@ The app only uses standard HTTPS, so it's exempt. `ITSAppUsesNonExemptEncryption
 
 The Ivy League plays in the FCS playoffs.
 - The Ivy League's champion now gets an automatic bid to the FCS playoffs, as in real life, and its other teams can earn a place by ranking.
+- The Playoff picture now includes Ivy League teams, and shows an Ivy coach the path to the title.
 - Careers already under way get the change too. If this season's playoffs have already started, it begins next season.
 
 ## Version 1.14: What's New (4,000 characters)
